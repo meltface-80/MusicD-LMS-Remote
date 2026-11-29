@@ -314,10 +314,13 @@ private fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Un
             "search" -> Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.tn_search), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             }
-            else -> if (row.symbol != null) Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
+            else -> {
                 // the MPP's own rows (Listen Later's folders, its Settings): Mallard's icon in brass, not the plugin's picture
-                Icon(painterResource(symbolIcon(row.symbol)), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-            } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client)
+                val sym = row.symbol   // a local: core's property can't be smart-cast across the module
+                if (sym != null) Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(symbolIcon(sym)), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client)
+            }
         }
         Column(Modifier.weight(1f)) {
             Text(row.title, color = if (row.kind == "text") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
