@@ -126,6 +126,12 @@
   .ov-acts .mt-acts .act { min-width: 0; padding: 0 .7rem; justify-content: center; font-size: clamp(.8rem, 1.1vw, .95rem); }
   .ov-title { text-align: left; }
   .ov-sub, .ov-line { text-align: left; }
+  /* A tablet, 1000 wide and over: the widths as they were (Rouen's, "Tablet, keep column widths as they are"); the
+     narrower ones above are a fold's (album-page.css, Mallard's AlbumWords.columns, the same). */
+  @media (min-width: 1000px) {
+    .ov-body { --av-left: clamp(280px, 24vw, 420px); --av-right: clamp(340px, 32vw, 560px); column-gap: clamp(28px, 2.6vw, 48px);
+      padding-left: calc(32px + env(safe-area-inset-left)); padding-right: calc(32px + env(safe-area-inset-right)); }
+  }
   .ov-side, .ov-info, .ov-about { display: contents; }
   .ov-art { grid-column: 1; grid-row: 1; width: var(--av-left); height: var(--av-left); min-height: var(--av-left); margin: 0; border-radius: 3px; box-shadow: none; }
   .ov-head { grid-column: 1; grid-row: 2; }
