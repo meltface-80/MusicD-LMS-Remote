@@ -36,9 +36,11 @@ on:
 permissions:
   contents: write
 
+# A RELEASE run ("stable") has a group of its own and is never cancelled: on v0.4.0 the push build of the same
+# merge started after it and, sharing the group, cancelled the release.
 concurrency:
-  group: mallard-${{ github.ref }}
-  cancel-in-progress: true
+  group: mallard-${{ github.ref }}${{ inputs.stable && '-stable' || '' }}
+  cancel-in-progress: ${{ !inputs.stable }}
 
 defaults:
   run:
