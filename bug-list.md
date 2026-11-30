@@ -181,3 +181,6 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
     playback; the owner pulls logs when this comes up.
 46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them.
+47. **Music on Device** (owner, 30 Nov, list item 20): local playback of the music stored on the phone — a "Music on
+    Device" Home carousel opening its own album grid screen — exactly as Mandarin does it (Mallard; the web page cannot
+    reach a phone's own storage).
