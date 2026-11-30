@@ -143,7 +143,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     "Remove from X library"; not in the service's library, a ⊕ in a circle where the heart is (the same as Add); added,
     the hollow heart, Remove staying in ⋯.
 31. **Smart Picks from every source** (list item 4): confirm it isn't Qobuz alone — every streaming plugin LMS has, and
-    local albums.
+    local albums. Confirmed: Qobuz alone today. Owner, 30 Nov: picks stay DISCOVERY (artists not owned) — "from your
+    library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service).
 32. **The artist page lists every album by the artist** (list item 5): not only the streaming favourites — as Mandarin
     and Rouen; those not in a service's library marked by its logo, with item 30's Add.
 33. **Versions** (list item 6): one album's versions grouped by artist and title, whatever the edition words
