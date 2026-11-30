@@ -165,6 +165,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the MPP). Listening History on the side menu too. The side menu in this order: Local Music, Qobuz, TIDAL, Smart Picks,
     Listening History, Pitchfork, Playlists, Dynamic Playlists; then Rescan library (Lyrion's rescan, then Mallard's) and
     Settings. Import a playlist moves to the Playlists screen's top right; Random albums, Home and Favourites leave it.
+    Owner, 30 Nov: Local Music is ON HOLD (local music is still to be added to Lyrion). Labels and Merged albums stay,
+    each shown only when needed: Labels while the feature is on, Merged albums only once an album has been merged.
 40. **Random albums stay put** (list item 13): the carousel and its wall show the same albums, the same on every return,
     new only on a refresh or at midnight.
 41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
