@@ -137,6 +137,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 28. **Smart Picks: where each album is from** (owner, 30 Nov, list item 1): every pick shows its source — the service's
     logo (Qobuz, TIDAL…) or the library's book — at the tile's top right as the Library grid's tiles do, on the Home
     carousel, the grid and the Smart Picks screen; the screen (smaller art) also says "from Qobuz" / "from your library".
+    Done (web `source-badge.js`, Mallard `TileSource` + core `Sources`; the server's `pickSource`): *on dev (testing).*
 29. **Add a streaming album to its service's library from Mallard** (list item 2): a pick played rather than added, and
     then opened, has no way to add it; adding any streaming album goes to that service through Lyrion.
 30. **The album page's streaming library controls** (list item 3): for any streaming album, ⋯ has "Add to X library" /
