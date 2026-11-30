@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Away from home, Mallard now holds the whole playing track (up to 30 minutes, at most 48 MB) as soon as the network allows, a Qobuz or TIDAL track too, then the next one; it was 5 minutes. Playback still starts as quickly as before.
 - Changed - The side menu is in a new order, in the web app and Mallard: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists, then Labels (while on), Merged albums (once an album is merged) and Apps; Rescan library; Settings. Home, Random albums and Favourites left it (Home reaches them), and Import a playlist moved to the Playlists screen's top right.
 - Added - Listening History in the side menu, in the web app and Mallard, while Lyrion has its plugin.
 - Added - A New Releases row on Home, in the web app and Mallard: this week's releases from the ListenBrainz Fresh Releases plugin (Settings → Home Screen).

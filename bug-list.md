@@ -184,7 +184,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Confirmed (30 Nov): it doesn't. Only the library's own files are fetched ahead (by their LMS id); a streamed track
     plays from the bytes LMS streams to the phone's player, and LMS hands a player one track ahead at most. LMS has no
     command that gives out a service track's address, so nothing can fetch further ahead without side effects. Offered:
-    keep the current and next streamed track whole in Mallard's cache (awaiting the owner).
+    keep the current and next streamed track whole in Mallard's cache (awaiting the owner). Owner, 30 Nov: yes, one
+    whole track, playback still starting near instantly; no hidden player. Done: Mallard's player now holds up to 30
+    minutes (still at most 48 MB) ahead instead of 5, so the playing track is fetched whole as fast as the network
+    allows, a streamed one too, then the next one LMS hands over; it starts playing at 1.5 s held, as before:
+    *on dev (testing).*
 39. **Home carousels and the side menu** (list item 12): Home rows (in Settings → Home Screen) for Listen Later, Wish List
     (their folders) and New Releases (which changes each Friday by the plugin's settings — confirm what it does through
     the MPP). Listening History on the side menu too. The side menu in this order: Local Music, Qobuz, TIDAL, Smart Picks,
