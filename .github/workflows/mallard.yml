@@ -12,6 +12,8 @@ name: Mallard (Android)
 #   mallard-latest  a Mallard RELEASE, by hand: Run workflow on main with
 #                   "stable" ticked (code base*1000+999), also kept as an
 #                   immutable mallard-v<version>.
+# (Never pass --latest=false here: on v0.4.0 an edit with it made GitHub re-pick the repository's Latest, choosing
+# a server release the owner had not marked. --prerelease alone keeps a Mallard release from ever being Latest.)
 # EVERY Mallard release is a PRE-release and never "latest": releases/latest is
 # the SERVER's (lib/updater.js reads it), and a Mallard release there would be
 # offered to every server install. Tags never start with "v" for the same reason.
@@ -198,11 +200,11 @@ jobs:
           .github/mallard-manifest.sh mallard-test.apk "$VERSION" "$CODE" mallard-test mallard-test.apk "$NOTES" > mallard.json
           cat mallard.json
           if ! gh release view mallard-test > /dev/null 2>&1; then
-            gh release create mallard-test --target "$GITHUB_SHA" --prerelease --latest=false \
+            gh release create mallard-test --target "$GITHUB_SHA" --prerelease \
               --title "Mallard test build" --notes "The newest Mallard test build from the dev branch."
           fi
           gh release upload mallard-test mallard-test.apk mallard.json --clobber
-          gh release edit mallard-test --prerelease --latest=false \
+          gh release edit mallard-test --prerelease \
             --notes "Mallard $VERSION test build from dev @ ${GITHUB_SHA::7}. Install mallard-test.apk on an Android 8.0+ phone; installed, Mallard offers each new test build itself."
 
       - name: Publish a Mallard release (by hand, from main)
@@ -221,9 +223,9 @@ jobs:
           for T in "$TAG" mallard-latest; do
             .github/mallard-manifest.sh mallard.apk "$VERSION" "$CODE" "$T" mallard.apk "$NOTES" > mallard.json
             if ! gh release view "$T" > /dev/null 2>&1; then
-              gh release create "$T" --target "$GITHUB_SHA" --prerelease --latest=false \
+              gh release create "$T" --target "$GITHUB_SHA" --prerelease \
                 --title "Mallard $VERSION" --notes "Mallard $VERSION. Install mallard.apk on an Android 8.0+ phone."
             fi
             gh release upload "$T" mallard.apk mallard.json --clobber
-            gh release edit "$T" --prerelease --latest=false --title "Mallard $VERSION"
+            gh release edit "$T" --prerelease --title "Mallard $VERSION"
           done
