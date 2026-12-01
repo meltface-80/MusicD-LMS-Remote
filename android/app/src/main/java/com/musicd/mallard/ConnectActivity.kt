@@ -63,8 +63,8 @@ class ConnectActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         col.addView(TextView(this).apply {
-            text = "Connect to your Mallard server (port 3390 unless you changed it). " +
-                "Leave the address empty and this phone will look for it on your Wi-Fi."
+            text = "Connect to Mallard: in Lyrion (Lyrion's own port, 9000 unless you changed it), or the Mallard server " +
+                "(port 3390). Leave the address empty and this phone will look for both on your Wi-Fi."
             setTextColor(0xFFBFC7CE.toInt())
             textSize = 15f
             setPadding(0, px(8), 0, 0)
@@ -162,14 +162,16 @@ class ConnectActivity : Activity() {
                 if (isFinishing) return@post
                 result.onSuccess { h ->
                     Store.setServer(this, address)
-                    setBusy(false, "Connected — ${h.rooms} players" + (if (h.lms.isNotEmpty()) " on ${h.lms}." else "."))
+                    setBusy(false, "Connected to " + (if (h.inLyrion) "Mallard in Lyrion" else "the Mallard server") +
+                        " — ${h.rooms} players" + (if (h.lms.isNotEmpty()) " on ${h.lms}." else "."))
                     startActivity(Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
                     finish()
                 }.onFailure { e ->
-                    setBusy(false, "Couldn't reach the Mallard server at $address.\n\n" +
+                    setBusy(false, "Couldn't reach Mallard at $address.\n\n" +
                         (e.message ?: e.javaClass.simpleName) +
-                        "\n\nCheck the address and port, that the server is running, and that this phone is on the same network.")
+                        "\n\nCheck the address and port (Lyrion's, with its Mallard plugin, or the Mallard server's), that it is " +
+                        "running, and that this phone is on the same network.")
                 }
             }
         }
@@ -181,29 +183,33 @@ class ConnectActivity : Activity() {
             status.text = "This phone isn't on a local network. Join your Wi-Fi, or type the server's address."
             return
         }
-        setBusy(true, "Looking for the Mallard server on port $port…")
+        // Lyrion's port and the server's both, when either default was asked (item 70: Mallard lives in Lyrion now).
+        val ports = ServerAddress.searchPorts(port)
+        val portsSaid = ports.joinToString(" and ")
+        setBusy(true, "Looking for Mallard on port $portsSaid…")
         work.execute {
             val hosts = mine.take(2).flatMap { runCatching { Finder.candidates(it) }.getOrDefault(emptyList()) }.distinct()
-            val hits = Finder.find(hosts, onFound = { h -> main.post { addFound(ServerAddress(h, port)) } }) { h ->
-                runCatching { ServerClient(ServerAddress(h, port), 900).health(); true }.getOrDefault(false)
+            val where = java.util.concurrent.ConcurrentHashMap<String, Boolean>()   // "host:port" → in Lyrion
+            val hits = Finder.find(Finder.targets(hosts, ports), onFound = { t -> main.post { addFound(ServerAddress.parse(t, ""), where[t] == true) } }) { t ->
+                runCatching { where[t] = ServerClient(ServerAddress.parse(t, ""), 900).health().inLyrion; true }.getOrDefault(false)
             }
             main.post {
                 if (isFinishing) return@post
                 when (hits.size) {
-                    0 -> setBusy(false, "No Mallard server answered on port $port. Type its address instead.")
-                    1 -> tryConnect(ServerAddress(hits[0], port))
-                    else -> setBusy(false, "Found ${hits.size} servers — pick one.")
+                    0 -> setBusy(false, "Nothing answered as Mallard on port $portsSaid. Type its address instead.")
+                    1 -> tryConnect(ServerAddress.parse(hits[0], ""))
+                    else -> setBusy(false, "Found Mallard in ${hits.size} places — pick one.")
                 }
             }
         }
     }
 
-    private fun addFound(address: ServerAddress) {
+    private fun addFound(address: ServerAddress, inLyrion: Boolean) {
         if (isFinishing) return
         for (i in 0 until found.childCount) if ((found.getChildAt(i).tag as? String) == address.toString()) return
         found.addView(Button(this).apply {
             tag = address.toString()
-            text = address.toString()
+            text = "$address — " + (if (inLyrion) "Mallard in Lyrion" else "Mallard server")
             gravity = Gravity.CENTER
             setOnClickListener { tryConnect(address) }
         })

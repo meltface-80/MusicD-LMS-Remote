@@ -870,7 +870,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     inlines and the app links. In Chromium against a real Lyrion: on the plugin's origin a settings page and a page
     navigated to inside the frame are fixed once, dark, never wider than the frame; a page not Lyrion's is untouched; on
     the server's origin its proxied page still fixed once (breaking the script was caught). Seen on the way (the server's
-    proxy, not changed): after /settings/server/basic.html the frame leaves the server's origin: *in a pull request.*
+    proxy, not changed): after /settings/server/basic.html the frame leaves the server's origin: *merged (#322).*
+    Step 6 checked whole: every screen driven in a browser against the server and against the plugin (each side-menu
+    row, each Settings pane, an album and Play Now, search, the Shelf, the wall): no API request failed and no page
+    error on either side, the same menu on both.
+    STEP 7, part a: MALLARD FINDS MALLARD IN LYRION. Mallard already took the plugin's /api/status (its check is that
+    `paired` is there) and calls only paths the plugin answers, but for the phone player and Tailscale (Steps 78-79) and
+    label logos (out). The Wi-Fi search asked only the typed port: it asks Lyrion's 9000 as well as the server's 3390
+    when either is typed (the typed one first), and says which each answer is ("Mallard in Lyrion" — /api/status app
+    "mallard" — or "Mallard server"); Settings' foot says "Mallard in Lyrion v…" when the update comes through Lyrion.
+    Core tests (LyrionConnectTest; all three seen failing on a break). Next: Lyrion's password (Mallard has no sign-in),
+    and Lyrion's settings pages fitted in Mallard's own viewer: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
