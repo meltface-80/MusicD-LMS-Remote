@@ -73,7 +73,8 @@ jobs:
         run: |
           gzip -9n -c "out/musicdnet$EXE" > "musicdnet-$ARCH.gz"
           mkdir -p pack && mv "musicdnet-$ARCH.gz" pack/
-          echo "$(sha256sum < "out/musicdnet$EXE" | cut -d' ' -f1) $(sha256sum < "pack/musicdnet-$ARCH.gz" | cut -d' ' -f1) $(stat -c %s "pack/musicdnet-$ARCH.gz") $ARCH$EXE" > "pack/$ARCH.line"
+          # sha256 for a Perl with Digest::SHA, sha1 for one without (Lyrion bundles only Digest::SHA1)
+          echo "$(sha256sum < "out/musicdnet$EXE" | cut -d' ' -f1) $(sha256sum < "pack/musicdnet-$ARCH.gz" | cut -d' ' -f1) $(stat -c %s "pack/musicdnet-$ARCH.gz") $ARCH$EXE $(sha1sum < "out/musicdnet$EXE" | cut -d' ' -f1) $(sha1sum < "pack/musicdnet-$ARCH.gz" | cut -d' ' -f1)" > "pack/$ARCH.line"
           cat "pack/$ARCH.line"
       - uses: actions/upload-artifact@v4
         with: { name: "musicdnet-${{ matrix.arch }}", path: pack }
@@ -95,7 +96,7 @@ jobs:
           S=${GITHUB_SHA::7}
           mkdir up
           for f in got/*.gz; do a=$(basename "$f" .gz); cp "$f" "up/musicdnet-$S-${a#musicdnet-}.gz"; done
-          # the manifest: "<binary sha256> <gz sha256> <gz bytes> <arch>[.exe]" per platform, for the plugin to pin
+          # the manifest, per platform: "<binary sha256> <gz sha256> <gz bytes> <arch>[.exe] <binary sha1> <gz sha1>"
           cat got/*.line | sort -k4 > "up/musicdnet-$S.manifest"
           cat "up/musicdnet-$S.manifest"
           if ! gh release view musicdnet-engine > /dev/null 2>&1; then
