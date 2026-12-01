@@ -42,8 +42,8 @@ jobs:
         run: tools/opusenc/build.sh "${{ matrix.target }}" "$PWD/out/${{ matrix.arch }}/${{ matrix.file }}"
       - name: Smoke test (encode a tone, read it back)
         run: |
-          sudo apt-get install -y -q qemu-user-static opus-tools wine64 >/dev/null 2>&1 || true
-          ffmpeg -hide_banner -loglevel error -f lavfi -i sine=f=440:d=3:r=48000 -ac 2 -c:a pcm_f32le tone.wav
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static opus-tools wine64 >/dev/null
+          python3 -I tools/opusenc/tone.py tone.wav
           case "${{ matrix.arch }}" in
             MSWin32*) run="wine64 out/${{ matrix.arch }}/${{ matrix.file }}" ;;
             x86_64-linux|i386-linux) run="out/${{ matrix.arch }}/${{ matrix.file }}" ;;
@@ -58,15 +58,14 @@ jobs:
 
   darwin:
     name: darwin
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build (both CPUs in one file)
         run: tools/opusenc/build.sh darwin "$PWD/out/darwin/opusenc"
       - name: Smoke test
         run: |
-          brew install --quiet ffmpeg >/dev/null 2>&1 || true
-          ffmpeg -hide_banner -loglevel error -f lavfi -i sine=f=440:d=3:r=48000 -ac 2 -c:a pcm_f32le tone.wav
+          python3 -I tools/opusenc/tone.py tone.wav
           out/darwin/opusenc --bitrate 256 --vbr tone.wav tone.opus && ls -la tone.opus
           lipo -info out/darwin/opusenc
       - uses: actions/upload-artifact@v4
