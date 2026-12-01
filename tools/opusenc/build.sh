@@ -5,7 +5,8 @@
 # log, built from Xiph's own release tarballs, each checked against tools/opusenc/SHA256SUMS before it is unpacked.
 #   tools/opusenc/build.sh <target> <out file, absolute>
 # <target> is a Zig target (Linux, Windows: cross-compiled, static) or "darwin" (a macOS runner, both CPUs in one file).
-# opusenc only: it reads WAV (Lyrion's own sox hands it 48 kHz float), so no FLAC and no opusfile.
+# opusenc only: it reads WAV (Lyrion's own sox hands it 48 kHz float), so no FLAC. opus-tools' configure insists on
+# opusfile (for opusdec/opusinfo), so it is built too, without its network code.
 set -euo pipefail
 TARGET=$1; OUT=$2; HERE=$(cd "$(dirname "$0")" && pwd)
 case $OUT in /*) ;; *) echo "the out file must be an absolute path" >&2; exit 2 ;; esac
@@ -13,6 +14,7 @@ WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 URLS=(
   "https://github.com/xiph/ogg/releases/download/v1.3.5/libogg-1.3.5.tar.gz"
   "https://github.com/xiph/opus/releases/download/v1.5.2/opus-1.5.2.tar.gz"
+  "https://github.com/xiph/opusfile/releases/download/v0.12/opusfile-0.12.tar.gz"
   "https://downloads.xiph.org/releases/opus/libopusenc-0.2.1.tar.gz"
   "https://downloads.xiph.org/releases/opus/opus-tools-0.2.tar.gz"
 )
@@ -24,11 +26,12 @@ build_for() {   # <cc> <host triple> <prefix> [extra LDFLAGS]
   local cc=$1 host=$2 prefix=$3 ldflags=${4:-}
   mkdir -p "$prefix"
   local one
-  for one in libogg-1.3.5 opus-1.5.2 libopusenc-0.2.1 opus-tools-0.2; do
+  for one in libogg-1.3.5 opus-1.5.2 opusfile-0.12 libopusenc-0.2.1 opus-tools-0.2; do
     rm -rf "$WORK/b" && mkdir -p "$WORK/b" && tar xzf "$WORK/src/$one.tar.gz" -C "$WORK/b"
     local flags=(--host="$host" --prefix="$prefix" --enable-static --disable-shared)
     case $one in
       opus-1*) flags+=(--disable-doc --disable-extra-programs) ;;
+      opusfile*) flags+=(--disable-http --disable-doc --disable-examples) ;;
       libopusenc*) flags+=(--disable-doc --disable-examples) ;;
       opus-tools*) flags+=(--without-flac) ;;
     esac
