@@ -904,6 +904,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     phone asked for (Opus as set, or the file itself, bit-perfect) — from Lyrion's own play order, for library files and
     Qobuz/TIDAL alike, and the phone fetches each into its cache before it is needed. Owner, 1 Dec: "the plugin will have
     to bring Opus support as LMS does not" — the plugin carries its own Opus encoder for each platform Lyrion runs on.
+    Asked whether to rely on an encoder already installed instead, owner: "I want it in the plugin, that's the whole
+    idea." So: opusenc built by .github/workflows/opusenc.yml (never by hand) from Xiph's release tarballs, pinned in
+    tools/opusenc/SHA256SUMS, for every Lyrion platform; the copies the plugin carries are taken from that run's artifact.
+    Lyrion's own decoder + sox (rate -v 48000, float) + opusenc 256k measured the same as the server's ffmpeg Opus
+    (21.6 dB against a clean 48 kHz copy, sample-exact length) on a 30 s 24/96 test signal.
     Design next.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
