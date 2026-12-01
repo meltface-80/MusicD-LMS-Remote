@@ -7,7 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Added - Mallard in Lyrion has a test channel, as Mallard's app does: every change on dev publishes the plugin, numbered as a test build (1.4.70.N), at one fixed address Lyrion follows — https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml. Add it in Lyrion's plugin repositories and each new test build is offered as an update. A test build's Plugins → Repositories offers that address in one tap.
+- Added - Mallard in Lyrion has a test channel, as Mallard's app does: every plugin change on dev is published, under its own version (1.4.70, 1.4.71 …), at one fixed address Lyrion follows — https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml. Add it in Plugins → Repositories and each new build is offered as an update.
 - Fixed - Two backups made in the same second are listed in the same order by the server and by Mallard in Lyrion (it depended on the order the disk listed them).
 - Fixed - Mallard said "Can't reach Mandarin" on the Shelf when Lyrion was slow to answer; it names itself (Mallard) everywhere now.
 - Changed - Plugins → Repositories describes the plugin as it is now (Mallard lives in Lyrion), not as the small favourites helper it began as (Mallard helper 1.4.70).
