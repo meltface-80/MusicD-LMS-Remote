@@ -5,6 +5,10 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+- Changed - Mallard's Update Now downloads the new version with Android's own download service, keeping one copy and checking it, and Android's "downloaded" notification installs it with one tap (the browser kept every download as another file).
+
 ## v1.0.90
 
 **Mallard now runs inside Lyrion.** Mallard is a Lyrion plugin (Mallard v1.5.0), and this is the last release of the
