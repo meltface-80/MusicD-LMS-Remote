@@ -417,6 +417,7 @@ tags, no automatic releases, no cluttered history.
   STEP 78 (owner, 1 Dec, PRIORITY): away from home the PLUGIN pulls each track (library file, Qobuz, TIDAL), makes it as
   Mallard is set (Opus, or the file itself bit-perfect) and ALWAYS STAYS Mallard's cache-ahead count of tracks past the
   playing one, ready for the phone to take into its cache — the same for bit-perfect. This must happen.
+  LYRION HAS NO OPUS ENCODER (owner): the plugin BRINGS its own, for every platform Lyrion runs on.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
   THIRD copy rule: `lib/plugin-parity.test.js` runs the JavaScript and the Perl (`lms-plugin/test/parity.pl`) over one
