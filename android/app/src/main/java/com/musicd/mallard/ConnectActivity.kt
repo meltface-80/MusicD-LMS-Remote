@@ -38,6 +38,10 @@ class ConnectActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var found: LinearLayout
     private lateinit var connect: Button
+    // Lyrion's username and password (Mallard in Lyrion behind Lyrion's own password), shown when Lyrion asks for them.
+    private lateinit var login: LinearLayout
+    private lateinit var userBox: EditText
+    private lateinit var passBox: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,6 +99,28 @@ class ConnectActivity : Activity() {
         }
         col.addView(hostBox)
 
+        login = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (Store.loginUser(this@ConnectActivity) != null) View.VISIBLE else View.GONE
+        }
+        login.addView(label("Lyrion's username"))
+        userBox = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            setText(Store.loginUser(this@ConnectActivity).orEmpty())
+        }
+        login.addView(userBox)
+        login.addView(label("Lyrion's password"))
+        passBox = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            setText(Store.loginPassword(this@ConnectActivity).orEmpty())
+        }
+        login.addView(passBox)
+        col.addView(login)
+
         connect = Button(this).apply {
             text = "Connect"
             setOnClickListener { go() }
@@ -140,6 +166,9 @@ class ConnectActivity : Activity() {
             return
         }
         found.removeAllViews()
+        // What is in the login boxes goes with every try (none while they are hidden: Lyrion without a password).
+        if (login.visibility == View.VISIBLE) com.musicd.mallard.client.ServerLogin.set(userBox.text.toString(), passBox.text.toString())
+        else com.musicd.mallard.client.ServerLogin.set(null, null)
         val hostText = hostBox.text.toString().trim()
         if (hostText.isNotEmpty()) {
             val address = try {
@@ -162,12 +191,21 @@ class ConnectActivity : Activity() {
                 if (isFinishing) return@post
                 result.onSuccess { h ->
                     Store.setServer(this, address)
+                    if (login.visibility == View.VISIBLE) Store.setLogin(this, userBox.text.toString(), passBox.text.toString()) else Store.setLogin(this, null, null)
                     setBusy(false, "Connected to " + (if (h.inLyrion) "Mallard in Lyrion" else "the Mallard server") +
                         " — ${h.rooms} players" + (if (h.lms.isNotEmpty()) " on ${h.lms}." else "."))
                     startActivity(Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
                     finish()
                 }.onFailure { e ->
+                    if ((e as? ServerClient.ServerException)?.needsLogin == true) {
+                        val again = login.visibility == View.VISIBLE
+                        login.visibility = View.VISIBLE
+                        setBusy(false, if (again) "Lyrion didn't take that username and password. Check them (Lyrion → Settings → Security) and connect again."
+                            else "Lyrion asks for its username and password (it has one: Lyrion → Settings → Security). Type them above and connect again.")
+                        (if (userBox.text.isEmpty()) userBox else passBox).requestFocus()
+                        return@post
+                    }
                     setBusy(false, "Couldn't reach Mallard at $address.\n\n" +
                         (e.message ?: e.javaClass.simpleName) +
                         "\n\nCheck the address and port (Lyrion's, with its Mallard plugin, or the Mallard server's), that it is " +
@@ -196,7 +234,7 @@ class ConnectActivity : Activity() {
             main.post {
                 if (isFinishing) return@post
                 when (hits.size) {
-                    0 -> setBusy(false, "Nothing answered as Mallard on port $portsSaid. Type its address instead.")
+                    0 -> setBusy(false, "Nothing answered as Mallard on port $portsSaid. Type its address instead (and if Lyrion has a password, type its address: it asks for it then).")
                     1 -> tryConnect(ServerAddress.parse(hits[0], ""))
                     else -> setBusy(false, "Found Mallard in ${hits.size} places — pick one.")
                 }
