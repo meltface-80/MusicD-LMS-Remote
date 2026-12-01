@@ -1768,7 +1768,7 @@ tags, no automatic releases, no cluttered history.
   albums share goes to the one crediting the row's artist, else to neither).
   Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
   A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
-  and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
+  and a rebuild a Tune change asks for favourites nothing and NEVER re-ranks today's artists (owner, 1 Dec: those already shown today stay out). Both apps draw Tune
   (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
   build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
   Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).
