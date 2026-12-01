@@ -896,6 +896,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     its rules to public/lms-embed-fix.js (seen failing on a break), and Mallard's exact script, run in Chromium on the
     sandbox Lyrion's own settings page, fixes it once, dark, never wider than the screen, and leaves a non-Lyrion page
     alone: *in a pull request.*
+    STEP 78 — THIS PHONE AWAY FROM HOME, FROM THE PLUGIN (owner, 1 Dec, "this is priority"): "the plugin pulls the files
+    from Qobuz or TIDAL or my local files and transcodes accordingly to the settings in the Mallard app. If I have set
+    five tracks caching, the plugin always stays five tracks ahead of the track currently playing and sends the cache to
+    the app on the phone. This must happen. Caching tracks would also be the same if sent bit-perfectly." So: the plugin
+    keeps the phone's cache-ahead count (Mallard's setting) of tracks READY past the playing one — each in the form the
+    phone asked for (Opus as set, or the file itself, bit-perfect) — from Lyrion's own play order, for library files and
+    Qobuz/TIDAL alike, and the phone fetches each into its cache before it is needed. Design next.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
