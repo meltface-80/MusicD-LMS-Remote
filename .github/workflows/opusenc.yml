@@ -42,10 +42,10 @@ jobs:
         run: tools/opusenc/build.sh "${{ matrix.target }}" "$PWD/out/${{ matrix.arch }}/${{ matrix.file }}"
       - name: Smoke test (encode a tone, read it back)
         run: |
-          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static opus-tools wine64 >/dev/null
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static opus-tools wine wine64 >/dev/null
           python3 -I tools/opusenc/tone.py tone.wav
           case "${{ matrix.arch }}" in
-            MSWin32*) run="wine64 out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+            MSWin32*) export WINEDEBUG=-all; run="wine out/${{ matrix.arch }}/${{ matrix.file }}" ;;
             x86_64-linux|i386-linux) run="out/${{ matrix.arch }}/${{ matrix.file }}" ;;
             aarch64-linux) run="qemu-aarch64-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
             *) run="qemu-arm-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
