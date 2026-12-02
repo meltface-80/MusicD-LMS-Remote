@@ -139,7 +139,7 @@ internal fun CentredCover(cover: ImageBitmap?, a: Album, width: Dp, badges: @Com
 }
 
 /** The tabs in their place in the page, under Play Now and Queue; HeldTabs holds them at the top as it scrolls (item 375). */
-internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, discs: Boolean, onTab: (String) -> Unit) {
+internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
     item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
 }
 
@@ -177,7 +177,7 @@ internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithConte
 /** The tabs held just under the corner buttons' room ([top]), over the line the page is cut off at: the same row as in
     its place, scrolled sideways as it is, there only while held (the line below that room). */
 @Composable
-internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, discs: Boolean, onTab: (String) -> Unit) {
+internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
     val l = line.value ?: return
     if (l <= topPx) return
     Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
@@ -187,7 +187,7 @@ internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.un
     Centred, with room at each side for Back at the corner (item 373), never a bar behind them; across the row a step
     sideways where a narrow phone hasn't room for them all. */
 @Composable
-internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs: Boolean, onTab: (String) -> Unit) {
+internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
