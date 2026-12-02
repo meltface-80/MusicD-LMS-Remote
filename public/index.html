@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="/artist-disc.css">
   <link rel="stylesheet" href="/album-page.css">
   <link rel="stylesheet" href="/smart-picks-tune.css">
+  <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
 </head>
 <body>
@@ -285,6 +286,10 @@
         <button class="menu-item hidden" type="button" data-target="merged-albums-toggle" id="menu-item-merged">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/><path d="M11 12h2"/></svg>
           <span>Merged albums</span>
+        </button>
+        <button class="menu-item hidden" type="button" id="menu-item-tags">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+          <span>Tags</span>
         </button>
         <button class="menu-item" type="button" id="menu-item-apps">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0z"/></svg>
@@ -1833,6 +1838,7 @@
   <script src="/app-search.js"></script>
   <script src="/artist-disc.js"></script>
   <script src="/album-versions.js"></script>
+  <script src="/tags.js"></script>
   <script src="/album-discs.js"></script>
   <script src="/settings-backup.js"></script>
   <script src="/settings-move.js"></script>
