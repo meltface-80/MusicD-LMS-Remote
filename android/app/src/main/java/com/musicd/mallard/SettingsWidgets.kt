@@ -153,7 +153,6 @@ internal fun Toggle(on: Boolean, modifier: Modifier, known: Boolean = true) {
     }
 }
 
-/**
 /** Every settings row at least this tall (SetupRow). */
 internal val ROW_HEIGHT = 52.dp
 /** Every list on a settings page this wide (SelectBox; a list on a line of its own may say otherwise). */
