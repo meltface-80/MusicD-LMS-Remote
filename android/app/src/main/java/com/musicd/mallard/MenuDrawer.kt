@@ -63,6 +63,7 @@ import com.musicd.mallard.client.AppEntry
 import com.musicd.mallard.client.AppList
 import com.musicd.mallard.client.CollectionRoute
 import com.musicd.mallard.client.services
+import com.musicd.mallard.client.tags
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Features
 import com.musicd.mallard.client.features
@@ -129,6 +130,8 @@ internal object MenuKept {
     val history = mutableStateOf(false)
     /** Lyrion lists radio for this player: the Radio row (owner, 2 Dec: removed the radio plugin, the row stayed). */
     val radio = mutableStateOf(true)
+    /** A tag exists (item 83): the Tags row. Asked with the menu, and set by the Tags sheets as they read the tags. */
+    val tags = mutableStateOf(false)
     @Volatile private var at = 0L
     @Volatile private var servicesAt = 0L
     @Volatile private var busy = false
@@ -156,6 +159,7 @@ internal object MenuKept {
                     if (all && attempt == 0) {
                         launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
                         launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
+                        launch { withContext(Dispatchers.IO) { runCatching { c.tags() }.getOrNull() }?.let { tags.value = it.isNotEmpty() } }
                     }
                     // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
                     if (!services) launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name; services = true } }
@@ -190,6 +194,7 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
+        "tags" -> TagsAsk.list()
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
         "playlists" -> overHome(nav, CollectionRoute.playlists(z))
         "settings" -> overHome(nav, ShellRoute.settings())
@@ -272,6 +277,7 @@ private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: Str
         MenuItem(Modifier.clip(ITEM).clickable { onItem("liveplaylists") }, R.drawable.mn_live, "Dynamic Playlists")
         if (features.on("labels")) MenuItem(Modifier.clip(ITEM).clickable { onItem("labels") }, R.drawable.mn_labels, "Labels")
         if (features.merged) MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
+        if (MenuKept.tags.value) MenuItem(Modifier.clip(ITEM).clickable { onItem("tags") }, R.drawable.mn_tags, "Tags")   // once a tag exists (item 83)
         MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps")
         if (MenuKept.radio.value) MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio")   // while Lyrion lists radio
         MenuSep()

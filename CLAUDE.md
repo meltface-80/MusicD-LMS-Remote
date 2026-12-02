@@ -603,7 +603,8 @@ tags, no automatic releases, no cluttered history.
 - **Tags** (item 83; `lib/tags.js` = `Tags.pm`, `lib/tag-routes.js` = `ApiTags.pm`): an album's tags keyed by favourites'
   `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
   views keyed by the tags' revision (server `tagsRev`, plugin `ApiTags::revision` in Api.pm `_kept`). Web `tags.js` (album
-  ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`).
+  ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`); Mallard
+  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell; `MenuKept.tags`), core `Tags.kt` (TagsTest = lib/tagsui.test.js).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
