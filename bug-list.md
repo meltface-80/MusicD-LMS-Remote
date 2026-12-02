@@ -1328,3 +1328,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     take discs?/disks?/cd, 1 to 240, "of N", {} too. A bare trailing number is style "bare": a set only with its 1 and 2,
     one year (Now 1/Now 2 are years apart), never after Vol/Part/No/Chapter…, never when the base is the artist's name
     (Peter Gabriel 1–4), never on a base of digits alone ("1999 2").
+    THEN, OWNER: "refer to Mandarin code to see how that's doing things" (Rouen reads Roon's library, so not Rouen).
+    Mandarin (server/Mandarin.Server/Library.Versions.cs) groups versions by the MusicBrainz RELEASE GROUP first — one
+    group, one album; never two of different groups — and only where none is known by act + title without its version
+    words (same year, an edition word, or two sources a year apart). Lyrion keeps no release group, but the release-date
+    finder (item 85) already asks each release with inc=release-groups: it now keeps the group id (`groups` in
+    release-dates.json / the store's release-dates doc), stamps `mbGroup`, and the versions are regrouped when groups land
+    (index.js changed(regroup), Index.pm regroup). albumversions.js / Layers.pm: a pair with both groups known joins iff
+    they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
+    across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
+    "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.

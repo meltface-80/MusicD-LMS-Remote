@@ -379,6 +379,8 @@ tags, no automatic releases, no cluttered history.
   ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
   (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
   EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).
+  MANDARIN'S RELEASE GROUP FIRST (item 121): `mbGroup` (lib/releasedates.js `groups` = ReleaseDates.pm, from the release
+  answer's release-group id): both known → one album iff equal, whatever title or year says. Regrouped when they land.
   Regrouped after loadRecords, when the formats land (the main is the best copy) and after an edit; a list that maps an
   LMS row or a name to a record maps a non-main copy to its main (`versionOf`). The choice: data/album-versions.json.
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the

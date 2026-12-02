@@ -12,8 +12,8 @@ use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Layers;
 
 my $WSC = $Plugins::MallardHelper::JS::WSC;
-my $DISC      = qr/^(.*?)[${WSC}\-–—]*[(\[{][$WSC]*(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*([0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?[$WSC]*[)\]}]([$WSC]*[(\[{][^()\[\]{}]*[)\]}])?[$WSC]*$/si;
-my $BARE_DISC = qr/^(.*?)[${WSC}\-–—]+(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*([0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?$/si;
+my $DISC      = qr/^(.*?)[${WSC}\-–—:,]*[(\[{][$WSC]*(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*([0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?[$WSC]*[)\]}]([$WSC]*[(\[{][^()\[\]{}]*[)\]}])?[$WSC]*$/si;
+my $BARE_DISC = qr/^(.*?)[${WSC}\-–—:,]+(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*([0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?$/si;
 # A disc's number as its marker says it: 2, "Two", "B" (discsets.js discNumber, item 112).
 my @WORDS = qw(one two three four five six seven eight nine ten);
 sub _discNumber { my $w = lc shift; return 0 + $w if $w =~ /^[0-9]+$/; for my $i (0 .. $#WORDS) { return $i + 1 if $WORDS[$i] eq $w } return ord($w) - 96 }
