@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
  * screen asked (NativeShell hosts [TagsOver] once):
  *  - an album's (its ⋯ → Tags…): its tags ticked, every other tag to tick, "+ New tag…"; each tick saved at once;
  *  - a selection's (its menu → Tags…): each tag with Add / Remove for every album chosen, "+ New tag…";
- *  - the list (the side menu's Tags row, shown once a tag exists: [MenuKept.tags]): each tag and its count — a tap opens
+ *  - the list (the side menu's Tags row, under Smart Picks and Bookmarks): each tag and its count — a tap opens
  *    the Library on it, Rename (into another tag merges them) and Delete beside.
  * The server keeps them (/api/tags); core Tags says what the page says.
  */
@@ -59,6 +59,15 @@ internal object TagsAsk {
     fun album(offset: Int, title: String, artist: String) { ask.value = Ask("album", listOf(offset), title, artist) }
     fun selection(offsets: List<Int>) { if (offsets.isNotEmpty()) ask.value = Ask("selection", offsets) }
     fun list() { ask.value = Ask("list", emptyList()) }
+    /** The side menu's Bookmarks (owner, 2 Dec): the Library's bookmarks sheet over whatever is on screen. */
+    val bookmarks = mutableStateOf(false)
+}
+
+/** The bookmarks sheet from the side menu: "Bookmark this view" is the Library's view as last kept; a bookmark opens the Library. */
+@Composable
+internal fun BookmarksOver(client: () -> ServerClient?, view: () -> String, onLibrary: (LibraryView) -> Unit) {
+    if (!TagsAsk.bookmarks.value) return
+    BookmarksSheet(LibraryView.parse(view()), client, onOpen = { v -> TagsAsk.bookmarks.value = false; onLibrary(v.copy(prefix = "")) }, onClose = { TagsAsk.bookmarks.value = false })
 }
 
 /** The sheet; [onLibrary] opens the Library on a view (the list's tap). */
@@ -82,7 +91,7 @@ internal fun TagsOver(client: () -> ServerClient?, onLibrary: (LibraryView) -> U
         val c = client() ?: return@LaunchedEffect
         withContext(Dispatchers.IO) {
             runCatching { if (one) c.albumTags(a.offsets[0]).let { it.mine to it.all } else emptyList<String>() to c.tags() }
-        }.fold({ (m, l) -> mine = m.map { it.lowercase() }.toSet(); all = Tags.keep(seen, l); failed = null; MenuKept.tags.value = l.isNotEmpty() },
+        }.fold({ (m, l) -> mine = m.map { it.lowercase() }.toSet(); all = Tags.keep(seen, l); failed = null },
             { failed = Failure.said(it, "no answer") })
     }
     fun write(said: String?, call: (ServerClient) -> Any) {

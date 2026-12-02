@@ -1108,7 +1108,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     server keeps them (lib/bookmarks.js, /api/bookmarks; the plugin's Bookmarks.pm, ApiBookmarks.pm, store "bookmarks").
 83. **[11] Tags**, Roon's logic and style (owner, 2 Dec: "Yes, as described"). Mallard keeps its own tags on albums (Lyrion
     has none): an album's ⋯ → Tags… ticks them (and makes a new one); a selection's Options → Tags… adds or takes one off
-    every album chosen; the side menu's Tags row (shown once a tag exists) lists each with its count — a tap opens the
+    every album chosen; the side menu's Tags row (owner: under Smart Picks and Bookmarks, both always there) lists each with its count — a tap opens the
     Library on it, Rename (into another tag merges them) and Delete beside; the Library's Focus has a Tags group, so
     Dynamic Playlists and bookmarks use them. The server keeps them (lib/tags.js, /api/tags; the plugin's Tags.pm,
     ApiTags.pm, store "tags", plugin 1.5.24); Mallard's TagsSheet.kt + core Tags.kt draw the same: *on dev (testing).*

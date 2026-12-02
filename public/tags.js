@@ -3,7 +3,7 @@
  *   - an album's ⋯ menu → "Tags…": its tags ticked, every other tag to tick, and a field for a new one; each tick is
  *     saved at once (POST /api/tags/set);
  *   - a selection's Options menu → "Tags…": each tag with Add / Remove for every album chosen, and a new one;
- *   - the side menu's Tags row (shown only once a tag exists): each tag and how many albums wear it — a tap opens the
+ *   - the side menu's Tags row (under Smart Picks and Bookmarks): each tag and how many albums wear it — a tap opens the
  *     Library on that tag (its Focus group "Tags", so Dynamic Playlists and bookmarks can use it too); Rename, Delete.
  * The server keeps them (lib/tags.js; the plugin's ApiTags.pm); Mallard draws the same. app.js lends its sheet
  * (__openLibSheet), the Library (__openLibraryView) and the two menu hooks (__albumMenuExtras, __albumSelectExtras).
@@ -31,7 +31,6 @@
     const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    if (Array.isArray(j.tags)) showRow(j.tags.length > 0);
     return j;
   }
   /** [all] with every name this sheet has shown kept in it (count 0 once no album wears it): unticking a tag's last
@@ -160,9 +159,7 @@
       draw();
     });
   }
-  const menuRow = document.getElementById("menu-item-tags");
-  function showRow(on) { if (menuRow) menuRow.classList.toggle("hidden", !on); }
-  async function ask() { try { showRow(((await get("/api/tags")).tags || []).length > 0); } catch (e) { /* kept as it was */ } }
-  if (menuRow) { menuRow.addEventListener("click", listSheet); document.addEventListener("mallard-menu", ask); ask(); }
+  const menuRow = document.getElementById("menu-item-tags");   // the side menu's Tags, under Bookmarks (owner)
+  if (menuRow) menuRow.addEventListener("click", listSheet);
   window.__openTags = listSheet;
 })();
