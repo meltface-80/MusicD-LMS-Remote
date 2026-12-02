@@ -50,7 +50,7 @@ object Tags {
     }
 
     /** What Set sends: [add] put on and [remove] taken off every album of [offsets]. */
-    fun body(offsets: List<Int>, add: List<String>, remove: List<String>): JSONObject =
+    fun body(offsets: List<Long>, add: List<String>, remove: List<String>): JSONObject =
         JSONObject().put("offsets", JSONArray(offsets)).put("add", JSONArray(add)).put("remove", JSONArray(remove))
 
     /** The Library on one tag, in album order. */
@@ -58,7 +58,7 @@ object Tags {
 }
 
 fun ServerClient.tags(): List<Tag> = Tags.parseList(getJson("/api/tags", 30_000).optJSONArray("tags"))
-fun ServerClient.albumTags(offset: Int): AlbumTags = Tags.parseAlbum(getJson("/api/tags/album?offset=$offset", 30_000))
-fun ServerClient.setTags(offsets: List<Int>, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.body(offsets, add, remove), 30_000)
+fun ServerClient.albumTags(offset: Long): AlbumTags = Tags.parseAlbum(getJson("/api/tags/album?offset=$offset", 30_000))
+fun ServerClient.setTags(offsets: List<Long>, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.body(offsets, add, remove), 30_000)
 fun ServerClient.renameTag(from: String, to: String): JSONObject = post("/api/tags/rename", JSONObject().put("from", from).put("to", to), 30_000)
 fun ServerClient.deleteTag(name: String): JSONObject = post("/api/tags/delete", JSONObject().put("name", name), 30_000)

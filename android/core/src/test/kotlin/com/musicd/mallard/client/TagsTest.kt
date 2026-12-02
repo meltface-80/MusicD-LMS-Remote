@@ -28,7 +28,7 @@ class TagsTest {
         val a = Tags.parseAlbum(JSONObject("""{"tags":["Live",""],"all":[{"name":"Live","count":3},{"name":"","count":1},{"count":2,"name":"Gym"}]}"""))
         assertEquals(listOf("Live"), a.mine)
         assertEquals(listOf(Tag("Live", 3), Tag("Gym", 2)), a.all)
-        val b = Tags.body(listOf(3, 7), listOf("Gym"), emptyList())
+        val b = Tags.body(listOf(3L, 7L), listOf("Gym"), emptyList())
         assertEquals("[3,7] [\"Gym\"] []", b.getJSONArray("offsets").toString() + " " + b.getJSONArray("add") + " " + b.getJSONArray("remove"))
         assertEquals("sort=album&dir=asc&tag=Road+trip", Tags.view("Road trip").query())
     }

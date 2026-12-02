@@ -54,10 +54,10 @@ import kotlinx.coroutines.withContext
  */
 internal object TagsAsk {
     /** [kind] "album" (its ⋯), "selection" or "list"; [offsets] the albums asked about; [title]/[artist] the album's. */
-    class Ask(val kind: String, val offsets: List<Int>, val title: String = "", val artist: String = "")
+    class Ask(val kind: String, val offsets: List<Long>, val title: String = "", val artist: String = "")
     val ask = mutableStateOf<Ask?>(null)
-    fun album(offset: Int, title: String, artist: String) { ask.value = Ask("album", listOf(offset), title, artist) }
-    fun selection(offsets: List<Int>) { if (offsets.isNotEmpty()) ask.value = Ask("selection", offsets) }
+    fun album(offset: Long, title: String, artist: String) { ask.value = Ask("album", listOf(offset), title, artist) }
+    fun selection(offsets: List<Long>) { if (offsets.isNotEmpty()) ask.value = Ask("selection", offsets) }
     fun list() { ask.value = Ask("list", emptyList()) }
     /** The side menu's Bookmarks (owner, 2 Dec): the Library's bookmarks sheet over whatever is on screen. */
     val bookmarks = mutableStateOf(false)
