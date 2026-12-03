@@ -7,7 +7,7 @@ import org.json.JSONObject
  * Downloads (owner, 3 Dec, item 172: "download music from the server. Local files only. Never streaming services. Option
  * to download on opus 256kbps at 24bit 48khz. And as they are in original format … Downloads will use the same folder as
  * local music. Albums downloaded are to look no different to music on the server"): a library album's tracks fetched
- * from the plugin (/api/phone/file, each track by its Lyrion id: the file itself, or Opus 256 kb/s made at 48 kHz from
+ * from the plugin (/api/phone/file, PhoneStream.filePath: each track by its Lyrion id: the file itself, or Opus 256 kb/s made at 48 kHz from
  * float) into "Mallard Downloads" inside Music on Phone's folder, an album a folder: its tracks, cover.jpg and album.json
  * (this, with the server's own album page kept whole, so its page is the server's). Music on Phone leaves that folder out.
  * Here the pure half: what is kept, the names, the tiles, the page and the words; the app fetches and writes.

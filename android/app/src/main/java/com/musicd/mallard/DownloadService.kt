@@ -17,7 +17,7 @@ import com.musicd.mallard.client.DownloadTrack
 import com.musicd.mallard.client.Downloads
 import com.musicd.mallard.client.OwnPlay
 import com.musicd.mallard.client.PhoneList
-import com.musicd.mallard.client.PhonePlayer
+import com.musicd.mallard.client.PhoneStream
 import com.musicd.mallard.client.ServerLogin
 import org.json.JSONObject
 import java.io.IOException
@@ -104,7 +104,7 @@ class DownloadService : Service() {
                 var last: Exception? = null
                 for (attempt in 0 until 3) {
                     if (attempt > 0) Thread.sleep(3_000L * attempt)
-                    try { got = fetch(base, PhonePlayer.filePath(t.id, opus), tree, folder, name, opus); break } catch (e: IOException) { last = e }
+                    try { got = fetch(base, PhoneStream.filePath(t.id, opus), tree, folder, name, opus); break } catch (e: IOException) { last = e }
                 }
                 val (uri, size, file) = got ?: throw Failure("Track ${t.place + 1} didn't come: ${last?.message ?: "no answer"}")
                 cur = PhoneDownloads.update(c, id) { a -> a.copy(tracks = a.tracks.map { if (it.place == t.place) it.copy(file = file, doc = uri.toString(), size = size, done = true) else it }) } ?: return
