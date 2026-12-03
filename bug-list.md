@@ -1563,6 +1563,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+168. **Moving the music to another room stopped it** (owner, 3 Dec, issue #473: "I do get the option to move the queue but
+    it's not moving to the new zone"). Lyrion's `sync` is the ASKING player's group taking the other in: the move asked
+    from the new room, so the playing room was stopped and given the new room's empty list. The playing room now asks
+    (`sync <new room>`: the new room joins at the same track and place), then leaves (`sync -`). Seen on the sandbox's
+    Lyrion with two rooms; lms-plugin/test/transferzone.t plays Lyrion's sync rules. The retired server's syncPlayers too.
+
 167. **Release titles name the part** (owner, 3 Dec: "Mallard app v0.7.x / Mallard plugin v1.6.xx"): release.yml titles
     the plugin's release "Mallard plugin v<version>", also on a re-run (which used to change nothing but Latest), and
     mallard.yml titles the app's "Mallard app v<version>" (mallard-v… and mallard-latest). The re-run's title edit, sent without

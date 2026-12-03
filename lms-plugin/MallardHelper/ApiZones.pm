@@ -191,10 +191,13 @@ sub _transfer {
 	my ($from, $to) = ($q->{from_zone}, $q->{to_zone});
 	return $done->(400, { error => 'from_zone and to_zone required' }) unless $from && $to;
 	return $done->(200, { ok => \1, noop => \1 }) if $from eq $to;
-	my $toClient = _client($to) or return $done->(404, { error => 'No such player' });
+	_client($to) or return $done->(404, { error => 'No such player' });
 	my $fromClient = _client($from) or return $done->(404, { error => 'No such player' });
-	_ask($toClient, ['sync', $from]);   # the new room joins the one playing…
-	_ask($fromClient, ['sync', '-']);   # …which then leaves: the music carries on in the new room
+	# Lyrion's sync: the ASKING player's group takes the other in (Commands.pm syncCommand). Asked by the new room, the
+	# playing room was stopped and given the new room's empty list (item 168). So the playing room takes the new one in
+	# (it joins at the same place), then leaves: the music carries on in the new room.
+	_ask($fromClient, ['sync', $to]);
+	_ask($fromClient, ['sync', '-']);
 	$done->(200, { ok => \1 });
 }
 
