@@ -32,14 +32,21 @@ class WallTest {
         assertTrue(WallPrefs.parse("""{"aotd":"on","random":"off"}""").aotd)
     }
 
-    @Test fun `the Random albums wall on a tablet is five columns by three rows (item 133)`() {
+    @Test fun `the Random albums wall on a tablet is seven by four sideways, five across upright (item 133)`() {
         val auto = WallPrefs()
-        for ((w, h) in listOf(800 to 1280, 1280 to 800, 1180 to 740, 600 to 960)) {
-            assertEquals("a tablet $w × $h: five columns", 5, auto.randomCols(w, h))
-            assertEquals("…fifteen albums", 15, auto.randomCount(w, h))
-        }
+        assertEquals("sideways: seven columns", 7, auto.randomCols(1280, 800))
+        assertEquals("…seven by four", 28, auto.randomCount(1280, 800))
+        assertEquals("upright: five columns", 5, auto.randomCols(800, 1280))
+        // one cover both ways round: the smaller of (1280 − 28 − 48) / 7 and (800 − 28 − 32) / 5
+        assertEquals("…one cover size both ways round", auto.randomCover(1280, 800), auto.randomCover(800, 1280))
+        assertEquals("…the smaller of a seventh of the long side and a fifth of the short", 148, auto.randomCover(800, 1280))
+        // 148 + 70 under it, five rows and four gaps of 12: 1138 > 1280 − 290, so four rows
+        assertEquals("upright, a fifth row's names off the screen: four rows", 20, auto.randomCount(800, 1280))
+        // 600 × 1400: cover (600 − 60) / 5 = 108; five rows 5 × 178 + 48 = 938 <= 1110
+        assertEquals("upright, room for a fifth row's names: five rows", 25, auto.randomCount(600, 1400))
         assertEquals("a phone: three columns", 3, auto.randomCols(412, 915))
         assertEquals("…three screens' worth", 24, auto.randomCount(412, 915))
+        assertEquals("…and no tablet cover", null, auto.randomCover(412, 915))
         assertEquals("a grid fixed at 3 stays 3", 3, WallPrefs.parse("""{"layout":"3"}""").randomCols(1280, 800))
         assertEquals("the other walls keep their columns", 7, auto.cols(1024, 768))
     }

@@ -179,7 +179,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // ----- Sizing -----
   // Returns a fixed album count that exactly fills the responsive grid:
   //   Phone portrait   → 3 cols × measured rows (min 3×3 = 9, capped at 96)
-  //   Tablet           → 5×3  = 15 (wall-tablet.js, item 133)
+  //   Tablet           → 7×4 sideways, 5×5 or 5×4 upright (wall-tablet.js, item 133)
   //   Tablet portrait  → 5×4  = 20 without a touch screen; landscape 7×3 = 21
   //   Desktop          → 9×5  = 45
 
@@ -229,7 +229,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // layout. Returns the album count for the wall, or null off-phone.
   function applyWallGridSizing() {
     if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) {   // a tablet's screen, though its browser leaves less (item 116)
-      grid.classList.remove("phone-fit"); if (window.__tabletWall) window.__tabletWall.fit(grid);   // a tablet's wall: 5 × 3 (item 133)
+      grid.classList.remove("phone-fit"); if (window.__tabletWall) window.__tabletWall.fit(grid);   // a tablet's wall: 7 × 4 sideways, 5 × 5 or 4 upright (item 133)
       grid.style.removeProperty("--phone-art");
       return null;
     }
@@ -252,7 +252,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
 
     // Desktop (width ≥ 1200 px)
-    if (window.__tabletWall && window.__tabletWall.is()) return window.__tabletWall.count; if (w >= 1200) return 45;       // a tablet 5×3 (item 133); a desktop 9×5
+    if (window.__tabletWall && window.__tabletWall.is()) return window.__tabletWall.count(); if (w >= 1200) return 45;       // a tablet 7×4 / 5×5|4 (item 133); a desktop 9×5
 
     // Tablet (768–1199 px)
     return isLandscape ? 21 : 20;   // 7×3 or 5×4

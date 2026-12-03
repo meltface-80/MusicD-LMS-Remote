@@ -867,10 +867,10 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   row-gap: 10px;
 }
 
-/* A tablet's Random albums wall: five columns, three rows, the covers sized by wall-tablet.js so the rows fill the
-   screen (item 133). */
+/* A tablet's Random albums wall: seven columns sideways, five upright, one cover size both ways round
+   (wall-tablet.js, item 133). */
 .album-grid.tablet-fit {
-  grid-template-columns: repeat(5, var(--tablet-art, minmax(0, 1fr)));
+  grid-template-columns: repeat(var(--tablet-cols, 5), var(--tablet-art, minmax(0, 1fr)));
   justify-content: center;
   column-gap: 14px;
   row-gap: 16px;
