@@ -32,6 +32,18 @@ class WallTest {
         assertTrue(WallPrefs.parse("""{"aotd":"on","random":"off"}""").aotd)
     }
 
+    @Test fun `the Random albums wall on a tablet is five columns by three rows (item 133)`() {
+        val auto = WallPrefs()
+        for ((w, h) in listOf(800 to 1280, 1280 to 800, 1180 to 740, 600 to 960)) {
+            assertEquals("a tablet $w × $h: five columns", 5, auto.randomCols(w, h))
+            assertEquals("…fifteen albums", 15, auto.randomCount(w, h))
+        }
+        assertEquals("a phone: three columns", 3, auto.randomCols(412, 915))
+        assertEquals("…three screens' worth", 24, auto.randomCount(412, 915))
+        assertEquals("a grid fixed at 3 stays 3", 3, WallPrefs.parse("""{"layout":"3"}""").randomCols(1280, 800))
+        assertEquals("the other walls keep their columns", 7, auto.cols(1024, 768))
+    }
+
     @Test fun `the columns are the page's breakpoints divided by the tile size, or fixed`() {
         val auto = WallPrefs()
         assertEquals("a phone", 3, auto.cols(412, 915))

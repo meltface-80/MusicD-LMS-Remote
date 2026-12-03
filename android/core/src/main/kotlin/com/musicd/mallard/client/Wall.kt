@@ -29,6 +29,19 @@ data class WallPrefs(val layout: String = "auto", val tile: Double = 1.0, val te
         return maxOf(1, Math.round(base / tile).toInt())
     }
 
+    /**
+     * The Random albums wall (owner, 3 Dec, item 133; the page's wall-tablet.js): a tablet's is five columns by three
+     * rows unless the grid is fixed at 3 or 2; a phone's as [cols].
+     */
+    fun randomCols(widthDp: Int, heightDp: Int): Int =
+        if (tablet(widthDp, heightDp) && layout != "3" && layout != "2") 5 else cols(widthDp, heightDp)
+
+    /** How many albums the Random albums wall asks for: a tablet's five by three, a phone three screens' worth. */
+    fun randomCount(widthDp: Int, heightDp: Int): Int = if (tablet(widthDp, heightDp)) 15 else 24
+
+    /** A tablet: its smaller side 600 dp or more (Android's own tablet line). */
+    private fun tablet(widthDp: Int, heightDp: Int) = minOf(widthDp, heightDp) >= 600
+
     companion object {
         private val LAYOUTS = setOf("auto", "3", "2", "list")
         private val TILES = setOf(0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5)

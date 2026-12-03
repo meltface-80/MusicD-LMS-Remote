@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Random albums on a tablet is five columns by three rows, the covers sized so the three rows fit the screen,
+  in both apps (plugin 1.6.7).
 - Fixed - Listen Later found no cover for an album saved with Qobuz's " (Hi-Res)" or TIDAL's " [E]" in its title, or
   for a remaster saved under the year it first came out (plugin 1.6.6).
 - Fixed - Mallard App stopped on an album grid when its albums changed as it was drawn ("Index 0 out of bounds").

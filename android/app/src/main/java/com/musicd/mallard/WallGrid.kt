@@ -71,24 +71,21 @@ internal class GridExtra(val before: Int, val title: String, val count: Int, val
 /** The page's room for the bar above (its 64 and main's 14) and for the mini player and the row below (main's padding-bottom). */
 internal val WALL_PADDING = PaddingValues(start = 14.dp, top = 78.dp, end = 14.dp, bottom = 164.dp)
 
-/** How many columns the screen has at [prefs], and how wide a cover to ask for (the page's tileImgSize: the tile in device pixels to the next 100, within 200 and 500). */
+/** How many columns the screen has at [prefs] ([random]: the Random albums wall's, core randomCols), and how wide a cover to ask for (the page's tileImgSize: the tile in device pixels to the next 100, within 200 and 500). */
 @Composable
-internal fun wallColumns(prefs: WallPrefs): Pair<Int, Int> {
+internal fun wallColumns(prefs: WallPrefs, random: Boolean = false): Pair<Int, Int> {
     val conf = LocalConfiguration.current
-    val cols = prefs.cols(conf.screenWidthDp, conf.screenHeightDp)
+    val cols = if (random) prefs.randomCols(conf.screenWidthDp, conf.screenHeightDp) else prefs.cols(conf.screenWidthDp, conf.screenHeightDp)
     val density = LocalDensity.current.density
     val coverPx = (ceil((conf.screenWidthDp - 28 - 8 * (cols - 1)) / cols.toFloat() * min(2f, density) / 100f) * 100).toInt().coerceIn(200, 500)
     return cols to coverPx
 }
 
-/** How many albums a wall of random albums asks for (the page's computeAlbumCount): a phone three screens' worth; a tablet or a desktop a screenful of rows. */
+/** How many albums a wall of random albums asks for (the page's computeAlbumCount; core [WallPrefs.randomCount]). */
 @Composable
 internal fun randomWallCount(prefs: WallPrefs): Int {
     val conf = LocalConfiguration.current
-    val w = conf.screenWidthDp; val h = conf.screenHeightDp
-    if (min(w, h) < 768) return 24
-    val cols = prefs.cols(w, h)
-    return if (w >= 1200) cols * 5 else cols * (if (w > h) 3 else 4)
+    return prefs.randomCount(conf.screenWidthDp, conf.screenHeightDp)
 }
 
 /**

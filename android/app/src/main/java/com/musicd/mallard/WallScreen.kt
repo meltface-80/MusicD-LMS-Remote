@@ -69,7 +69,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
     var sortOpen by remember { mutableStateOf(false) }
     // The app's own walls: their albums aren't the server's to play as a batch, so nothing is selected on them.
     val own = kind == "phone" || kind == "downloads"
-    val (cols, coverPx) = wallColumns(prefs)
+    val (cols, coverPx) = wallColumns(prefs, random = kind == "random" || kind == "genre")   // a tablet's 5 × 3 (item 133)
     val randomCount = randomWallCount(prefs)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     BackHandler { when { focusOpen -> focusOpen = false; sortOpen -> sortOpen = false; selecting -> { selecting = false; picks = emptyList() }; else -> onBack() } }
