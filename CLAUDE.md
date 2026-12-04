@@ -1161,7 +1161,7 @@ tags, no automatic releases, no cluttered history.
 - "Date added" has NO album-level LMS tag, and `sort:new` is capped by the
   server's `browseagelimit` pref (default 100 albums — rows AND count), so it
   cannot drive a full-library sort. The plugin reads it from Lyrion's database
-  (Library.pm `facts`, item 185): the album's earliest `tracks_persistent.added`
+  (Library.pm `facts`, item 186): the album's earliest `tracks_persistent.added`
   (when Lyrion first saw the track, kept across a clear-and-rescan; on the very
   first scan the file's date), as LMS's own New Music orders — NOT
   `tracks.added_time`, which is only when this scan made the row (and tag `D`,

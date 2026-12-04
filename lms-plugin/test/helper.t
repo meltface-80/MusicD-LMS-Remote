@@ -88,7 +88,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.6.44' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.6.45' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -266,7 +266,7 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		[5, 20, 'b2', 1, 'flc', 4608000, undef, 96000, 24, 1, 2, 1710000100, 2],   # numbered beats unnumbered
 		[6, 20, 'b3', 1, 'flc', 4608000, undef, 96000, 24, 1, 1, 1710000200, 6],   # …and disc 1 before disc 2
 		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000, undef]);
-	# added (item 185): when Lyrion first saw the track, kept across a clear-and-rescan; tracks.added_time is that scan's time
+	# added (item 186): when Lyrion first saw the track, kept across a clear-and-rescan; tracks.added_time is that scan's time
 	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed, added) VALUES (?,?,?,?)', undef, @$_)
 		for (['a1', 3, 1730000000, 1500000500], ['a2', 4, 1731000000, 1500000900], ['a3', undef, undef, 1400000000], ['b2', 1, 1725000000, undef], ['c1', undef, undef, 0]);
 	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz'], [4, 'Rock'], [5, 'Spoken']);

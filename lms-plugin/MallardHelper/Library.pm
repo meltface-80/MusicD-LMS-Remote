@@ -73,7 +73,7 @@ sub facts {
 	my %f;
 
 	# added, and the plays (Lyrion's own, kept across rescans in tracks_persistent, joined as its own queries join it).
-	# Added is Lyrion's persistent date, as its New Music orders by (item 185): tracks.added_time is only when this scan
+	# Added is Lyrion's persistent date, as its New Music orders by (item 186): tracks.added_time is only when this scan
 	# made the row, so a clear-and-rescan made every album "added" that day; a track with no persistent date has the scan's.
 	my $plays = eval { $dbh->selectall_arrayref(qq{
 		SELECT tracks.album, MIN(COALESCE(NULLIF(tracks_persistent.added, 0), tracks.added_time)), SUM(tracks_persistent.playcount), MAX(tracks_persistent.lastplayed)
