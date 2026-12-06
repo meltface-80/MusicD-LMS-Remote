@@ -67,6 +67,9 @@ object AudioDevices {
     /** The row's text for a kept maximum [n]: empty for none. */
     fun maxVolumeText(n: Int): String = if (n >= 100) "" else n.toString()
 
+    /** The line under the row for a kept maximum [n] (the owner: "no indicator suggests it is set"). The web's maxVolumeNote is the same. */
+    fun maxVolumeNote(n: Int): String = if (n >= 100) "No maximum: the volume goes up to 100." else "Set to $n: the volume never goes above $n."
+
     const val MAX_VOLUME_INFO = "The loudest this player can be set to, 0 to 100. Its volume slider stops there, and no + button, app, remote or Lyrion page takes it past: Lyrion holds every level for the player under it, and a phone holds its own volume under it too. Empty for none."
     const val ZONE_INFO = "The player Play, Queue and the transport controls send to — on every screen. The same as Play on."
     const val DEVICES_INFO = "Every player Lyrion knows. Tap one for its own page: switch it on or off, random album radio, its name, and Lyrion's settings for it — crossfade, volume levelling, Don't Stop The Music, sync."
