@@ -27,21 +27,23 @@ object Bookmarks {
         }
     }
 
-    /** What a view says in a line, as the page says it: its sort and way, and how many Focus choices it holds. */
+    /** What a view says in a line, as the page says it: its sort and way — each key's, several in order (item 273) — and how many Focus choices it holds. */
     fun summary(v: LibraryView): String {
-        val sort = LibraryView.SORTS.firstOrNull { it.id == v.sort }?.label ?: "Album name"
-        val way = if (v.sort == "random") "" else if (v.dir == "desc") " ↓" else " ↑"
+        val sort = v.keys.joinToString(", ") { k ->
+            (LibraryView.SORTS.firstOrNull { it.id == k.id }?.label ?: "Album name") + if (k.id == "random") "" else if (k.desc) " ↓" else " ↑"
+        }
         val n = v.focusCount
-        return sort + way + if (n > 0) " · $n in Focus" else ""
+        return sort + if (n > 0) " · $n in Focus" else ""
     }
 
     /**
      * A Home tile's name (owner, 4 Dec, item 183: "the bookmarks title underneath including the ascending or descending
-     * arrow"): the bookmark's name and its way, ↑ or ↓ (none for a random one, nor when the name already says it).
+     * arrow"): the bookmark's name and its way, ↑ or ↓ (none for a random one, nor for several keys, nor when the name already
+     * says it).
      */
     fun tile(b: Bookmark): String {
         val name = b.name.trim()
-        return if (b.view.sort == "random" || name.contains('↑') || name.contains('↓')) name else name + if (b.view.dir == "desc") " ↓" else " ↑"
+        return if (b.view.many || b.view.sort == "random" || name.contains('↑') || name.contains('↓')) name else name + if (b.view.dir == "desc") " ↓" else " ↑"
     }
 
     /** What Save sends: [id] renames that one in place; a name that exists is saved over. */

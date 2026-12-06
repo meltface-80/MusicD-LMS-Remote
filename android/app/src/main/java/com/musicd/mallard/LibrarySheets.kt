@@ -2,7 +2,9 @@ package com.musicd.mallard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,7 +37,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Facets
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.LibrarySort
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.LocalView
 import com.musicd.mallard.client.Palette
@@ -258,10 +264,28 @@ internal fun LocalFocusSheet(view: LocalView, albums: List<AlbumSummary>, onChan
     }
 }
 
-/** The Sort sheet: a row each way; the one on in brass with its arrow, tapped again to reverse (Random: to reshuffle). */
+/**
+ * The Sort sheet: a row each way; the one on in brass with its arrow, tapped again to reverse (Random: to reshuffle).
+ * HOLDING a row sorts by several (item 273; the web's lib-sort.js): that row first, then a tap adds a row (numbered, four at
+ * most) or reverses a chosen one, holding a chosen one takes it out; each change is [onChange]'s at once.
+ */
 @Composable
-internal fun SortSheet(view: LibraryView, onChoose: (String) -> Unit, onClose: () -> Unit) {
-    Sheet("Sort by", onClose, foot = null) { SortRows(LibraryView.SORTS, view.sort, view.dir, view.dirLabel, onChoose) }
+internal fun SortSheet(view: LibraryView, onChoose: (String) -> Unit, onChange: (LibraryView) -> Unit, onClose: () -> Unit) {
+    var several by remember { mutableStateOf(view.many) }
+    Sheet("Sort by", onClose, foot = null) {
+        if (several) SortHint(true)
+        SortRows(LibraryView.SORTS, view.sort, view.dir, view.dirLabel, { id -> if (several) onChange(view.tapKey(id)) else onChoose(id) },
+            keys = if (several) view.keys else null,
+            onHold = { id -> onChange(if (!several) view.hold(id).also { several = true } else if (view.keys.any { it.id == id }) view.dropKey(id) else view.tapKey(id)) })
+        if (!several) SortHint(false)
+    }
+}
+
+/** How sorting by several goes, under the rows (or, while sorting by several, over them). */
+@Composable
+private fun SortHint(several: Boolean) {
+    Text(if (several) "Sorting by several — tap to add or reverse, hold to take one out" else "Hold a sort to sort by several",
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.5.sp, lineHeight = 17.sp)
 }
 
 /** Music on device's Sort (the page's openLocalSortSheet): the same rows over the phone's own ways. */
@@ -270,15 +294,28 @@ internal fun LocalSortSheet(view: LocalView, onChoose: (String) -> Unit, onClose
     Sheet("Sort by", onClose, foot = null) { SortRows(LocalView.SORTS, view.sort, view.dir, view.dirLabel, onChoose) }
 }
 
-/** The Sort sheet's rows: [sorts], the one [sort] on in brass with its arrow for [dir]. */
+/** The Sort sheet's rows: [sorts], the one [sort] on in brass with its arrow for [dir]; while sorting by several, each of [keys] numbered. [onHold] a long press. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, dirLabel: String, onChoose: (String) -> Unit) {
+private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, dirLabel: String, onChoose: (String) -> Unit,
+                     keys: List<LibrarySort.Key>? = null, onHold: ((String) -> Unit)? = null) {
     for (o in sorts) {
-        val on = sort == o.id
-        Row(Modifier.parity("library.sort-row", Contract.label("library.sort-row", if (on && o.hasDir) 1 else 0, o.label, dirLabel)).fillMaxWidth().padding(top = 4.dp)
-            .clip(RoundedCornerShape(10.dp)).background(if (on) paletteColor(Palette.ACCENT_SOFT) else Color.Transparent).clickable { onChoose(o.id) }.padding(horizontal = 12.dp, vertical = 13.dp),
+        val at = keys?.indexOfFirst { it.id == o.id } ?: -1
+        val on = if (keys != null) at >= 0 else sort == o.id
+        val down = if (keys != null && at >= 0) keys[at].desc else dir == "desc"
+        val label = if (keys != null && at >= 0 && o.hasDir) (if (down) o.desc else o.asc) else dirLabel
+        Row(Modifier.parity("library.sort-row", Contract.label("library.sort-row", if (on && o.hasDir) 1 else 0, o.label, label)).fillMaxWidth().padding(top = 4.dp)
+            .clip(RoundedCornerShape(10.dp)).background(if (on) paletteColor(Palette.ACCENT_SOFT) else Color.Transparent)
+            .then(if (onHold != null) Modifier.combinedClickable(onLongClick = { onHold(o.id) }, onClick = { onChoose(o.id) }) else Modifier.clickable { onChoose(o.id) })
+            .padding(horizontal = 12.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (on && o.hasDir) (if (dir == "desc") "↓" else "↑") else "", Modifier.width(20.dp), color = MaterialTheme.colorScheme.secondary, fontSize = 19.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
+            if (keys != null && at >= 0) Row(Modifier.width(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Its place in a brass disc, then its way (the page's .lib-sort-num).
+                Box(Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    Text("${at + 1}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, lineHeight = 12.5.sp, fontWeight = FontWeight.W700)
+                }
+                Text(if (o.hasDir) (if (down) "↓" else "↑") else "", color = MaterialTheme.colorScheme.secondary, fontSize = 19.sp, lineHeight = 19.sp)
+            } else Text(if (on && o.hasDir) (if (down) "↓" else "↑") else "", Modifier.width(if (keys != null) 44.dp else 20.dp), color = MaterialTheme.colorScheme.secondary, fontSize = 19.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
             Column {
                 Text(o.label, color = if (on) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = if (on) FontWeight.W700 else FontWeight.W600)
                 o.note?.let { Text(it, Modifier.padding(top = 2.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.5.sp, lineHeight = 15.sp) }

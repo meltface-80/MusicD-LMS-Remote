@@ -27,10 +27,16 @@ const shareCard = {
   files: ["public/sharecard.js", "public/share-sheet.js"],
   languageOptions: { globals: { ShareCardLayout: "readonly", ShareCard: "readonly" } }
 };
+// The Library's sort rules (lib-sort.js, item 273): loaded before app.js, which reads LibSort as it starts.
+const libSort = {
+  files: ["public/app.js"],
+  languageOptions: { globals: { LibSort: "readonly" } }
+};
 // Page scripts the server (or a Node test) also requires: sharecard-layout.js (lib/sharecard.test.js),
-// shelf-format.js (lib/shelf-routes.js, the Formats tiles Mallard is sent) and app-album-rules.js (lib/appalbumrules.test.js).
+// shelf-format.js (lib/shelf-routes.js, the Formats tiles Mallard is sent), app-album-rules.js (lib/appalbumrules.test.js) and
+// lib-sort.js (lib/libsort.test.js).
 const shareCardLayout = {
-  files: ["public/sharecard-layout.js", "public/shelf-format.js", "public/app-album-rules.js"],
+  files: ["public/sharecard-layout.js", "public/shelf-format.js", "public/app-album-rules.js", "public/lib-sort.js"],
   languageOptions: { globals: { module: "readonly" } }
 };
 const rules = {
@@ -58,6 +64,7 @@ module.exports = [
   node,
   pages,
   shareCard,
+  libSort,
   shareCardLayout,
   rules,
   browserPages

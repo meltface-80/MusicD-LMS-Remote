@@ -1583,6 +1583,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+273. **The Library sorted by several keys** (owner, 6 Dec: "A user has asked how they can sortby artist and release date.
+     Currently you cannot. So, a long press on a sort by field enters multi select mode … for 2 or more including random.
+     (Then a user could bookmark that sortby)"). In the Sort sheet a tap still sorts by one; HOLDING a row sorts by several,
+     that row first: a tap adds another (numbered in a brass disc, four at most), taps a chosen one to reverse it (Random
+     reshuffles), holding a chosen one takes it out; each change applies at once, and the sheet says how. The wire carries
+     the keys as lists in order (`sort=artist,released&dir=asc,desc`; one key is what it always was), so a bookmark, a Dynamic
+     Playlist and Home's Library row keep them. Server `lib/sortkeys.js` + libraryview.js `byKeys`, plugin `SortKeys.pm` +
+     Views.pm `byKeys` (an undated key last whichever way, ties on the title); web `lib-sort.js` (the sheet, out of app.js),
+     Mallard core `LibrarySort` + LibraryView, the sheet in LibrarySheets.kt; bookmarks say each key's way. Tests:
+     lib/plugin-parity-sort.test.js (both sides, the owner's artist-then-date order), lib/libsort.test.js = LibrarySortTest,
+     bookmarks both apps. *On dev (testing).*
+
 272. **Add to Home above the row, in the zone picker's look** (owner, 6 Dec: "I was holding on New Releases and add to home
      showed below, it needs to show above. Change the style of the add to home to the visual style of the zone selector
      popup"). Holding an app's tab in Apps opens the zone picker's popover — 252 wide on its darker ground, the brass edge,

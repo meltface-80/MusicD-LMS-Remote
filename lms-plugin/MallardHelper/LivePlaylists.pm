@@ -8,6 +8,7 @@ package Plugins::MallardHelper::LivePlaylists;
 use strict;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Views;
+use Plugins::MallardHelper::SortKeys;
 
 use constant MAX => 50;
 use constant LIMIT_DEFAULT => 100;
@@ -41,7 +42,8 @@ sub sanitizeView {
 	my $v = shift;
 	$v = {} unless ref $v eq 'HASH';
 	my $seed = _int($v->{seed});
-	my $out = { sort => ($SORTS{ _str($v->{sort}) } ? _str($v->{sort}) : 'album'), dir => (_str($v->{dir}) eq 'desc' ? 'desc' : 'asc'),
+	my ($sort, $dir) = Plugins::MallardHelper::SortKeys::sortText(Plugins::MallardHelper::SortKeys::sortKeys(_str($v->{sort}), _str($v->{dir}), \%SORTS));   # item 273
+	my $out = { sort => $sort, dir => $dir,
 		seed => (defined $seed && $seed > 0 ? $seed : 1), played => ($PLAYEDS{ _str($v->{played}) } ? _str($v->{played}) : 'any') };
 	$out->{$_} = _facetList($_, $v->{$_}) for @FACET_IDS;
 	return $out;
