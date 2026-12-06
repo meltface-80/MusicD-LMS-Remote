@@ -5481,7 +5481,7 @@ window.__qualityBadge = function (a) {
     const muted = (zone.outputs || []).some(o => o.is_muted);
     const playing = zone.state === "playing" || zone.state === "loading";
     const barSig = [np.line1, np.line2, np.line3, np.image_key, np.source, zone.state, muted,
-                    volOutput ? volOutput.volume.value : "novol"].join("|");
+                    volOutput ? volOutput.volume.value + "/" + volOutput.volume.max + "/" + volOutput.volume.soft_limit : "novol"].join("|");   // its top too (item 267)
     if (barSig !== lastBarSig) {
       lastBarSig = barSig;
 
@@ -5502,7 +5502,7 @@ window.__qualityBadge = function (a) {
       if (volOutput) {
         const v = volOutput.volume;
         volSlider.min   = v.min   != null ? v.min  : 0;
-        volSlider.max   = v.max   != null ? v.max  : 100;
+        volSlider.max   = window.__volTop ? window.__volTop(v, volSlider) : (v.max != null ? v.max : 100);   // its maximum volume the top (item 267)
         volSlider.step  = v.step  != null ? v.step : 1;
         if (!userIsDraggingVolume) {
           volSlider.value = v.value;
@@ -5621,7 +5621,7 @@ window.__qualityBadge = function (a) {
     if (volOutput) {
       const v = volOutput.volume;
       npVolSlider.min  = v.min  != null ? v.min  : 0;
-      npVolSlider.max  = v.max  != null ? v.max  : 100;
+      npVolSlider.max  = window.__volTop ? window.__volTop(v, npVolSlider) : (v.max != null ? v.max : 100);
       npVolSlider.step = v.step != null ? v.step : 1;
       if (!userIsDraggingVolume) {
         npVolSlider.value = v.value;

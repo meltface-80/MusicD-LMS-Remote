@@ -23,6 +23,7 @@
   // A player's maximum volume (item 267): core AudioDevices.maxVolumeOf / MAX_VOLUME_INFO, the same rule and words.
   const MAX_VOLUME_INFO = "The loudest this player can be set to, 0 to 100. Its volume slider stops there, and no + button, app, remote or Lyrion page takes it past: Lyrion holds every level for the player under it, and a phone holds its own volume under it too. Empty for none.";
   /** A whole number 0–100, or empty for none (100); null for anything else. */
+  const maxVolumeNote = (n) => (n >= 100 ? "No maximum: the volume goes up to 100." : `Set to ${n}: the volume never goes above ${n}.`);   // core maxVolumeNote
   const maxVolumeOf = (text) => { const t = String(text == null ? "" : text).trim(); if (!t) return 100; return /^[0-9]{1,3}$/.test(t) && Number(t) <= 100 ? Number(t) : null; };
   const prefInfo = (pref, phone, own) => (phone && pref === "digitalVolumeControl" ? PHONE_VOLUME_INFO : own);
   const ch = (pairs) => pairs.map(([v, t]) => ({ v: String(v), t }));
@@ -116,7 +117,8 @@
     const prefs = s.prefs || {};
     for (const [pref, name, help, choices] of PREF_ROWS) if (prefs[pref] != null) play.push(selectRow(name, prefInfo(pref, phone, help), choices, prefs[pref], "pref:" + pref));
     if (typeof s.max_volume === "number") play.push(`<div class="settings-row"><span class="settings-label">Max volume${info(MAX_VOLUME_INFO)}</span>` +
-      `<input type="text" inputmode="numeric" maxlength="3" class="settings-token-input ad-max" style="flex:0 0 72px;text-align:center;font-size:15px" data-ad="max" placeholder="None" value="${s.max_volume >= 100 ? "" : esc(s.max_volume)}" aria-label="Max volume, 0 to 100"></div>`);
+      `<input type="text" inputmode="numeric" maxlength="3" class="settings-token-input ad-max" style="flex:0 0 72px;text-align:center;font-size:15px" data-ad="max" placeholder="None" value="${s.max_volume >= 100 ? "" : esc(s.max_volume)}" aria-label="Max volume, 0 to 100"></div>` +
+      `<div class="settings-note ad-max-note">${esc(maxVolumeNote(s.max_volume))}</div>`);
     if (play.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' + title("Playback") + play.join("") + "</div>");
     const sync = s.sync || {};
     if (Array.isArray(sync.others) && sync.others.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' +

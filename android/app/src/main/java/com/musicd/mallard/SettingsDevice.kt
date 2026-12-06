@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -193,8 +194,11 @@ private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (Str
             }
         }
         // Its maximum volume (item 267): Lyrion's Mallard keeps it, so it is offered only when the answer carries it.
-        if (s.has("max_volume")) SetupRow("Max volume", Modifier, Modifier.clickable { info(AudioDevices.MAX_VOLUME_INFO) }) {
-            MaxVolumeField(s.optInt("max_volume", 100)) { n -> act(if (n >= 100) "No maximum volume ✓" else "Maximum volume $n ✓") { it.playerMaxVolume(id, n) } }
+        if (s.has("max_volume")) {
+            SetupRow("Max volume", Modifier, Modifier.clickable { info(AudioDevices.MAX_VOLUME_INFO) }) {
+                MaxVolumeField(s.optInt("max_volume", 100)) { n -> act(if (n >= 100) "No maximum volume ✓" else "Maximum volume $n ✓") { it.playerMaxVolume(id, n) } }
+            }
+            SetupNote(AudioDevices.maxVolumeNote(s.optInt("max_volume", 100)), Modifier)   // what is kept, read back from Lyrion
         }
     }
     val sync = s.optJSONObject("sync")
@@ -217,6 +221,7 @@ private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (Str
 @Composable
 private fun MaxVolumeField(now: Int, onSave: (Int) -> Unit) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     var text by remember(now) { mutableStateOf(AudioDevices.maxVolumeText(now)) }
     val shape = RoundedCornerShape(10.dp)
     Box(Modifier.width(72.dp).height(40.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape)
@@ -227,7 +232,7 @@ private fun MaxVolumeField(now: Int, onSave: (Int) -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = {
                 val n = AudioDevices.maxVolumeOf(text)
-                if (n == null) setupToast(context, "0 to 100, or empty for none") else if (n != now) onSave(n)
+                if (n == null) setupToast(context, "0 to 100, or empty for none") else { focus.clearFocus(); if (n != now) onSave(n) }
             }))
     }
 }

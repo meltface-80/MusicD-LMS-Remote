@@ -1597,6 +1597,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      kept) and anything else that raises it (brought back down at once while it plays). Tests: lms-plugin/test/volumecap.t
      (23; failing with the hold or the pref backstop taken out), phonelevel.t's cap cases, core VolumeHoldTest/ThisPhoneTest/PhonePlayerTest/
      AudioDevicesTest, lib/audiodevices.test.js (one table for the box in both apps). *On dev (testing).*
+     FOLLOW-UP (owner, 6 Dec: "Webpage shows 0 - 100 … should show what's set, 58"; "no indicator suggests it is set to 58 in
+     the settings"): the web page's sliders (the zone picker's and Now playing's) took the top but kept index.html's "100" under
+     their right end, and the mini player skipped repainting when only the top moved. zone-volume.js `__volTop` gives both the
+     top (soft limit, as shelf-volume.js) and writes it under the slider; the mini player's signature carries max/soft_limit.
+     Both apps' Max volume row has a line under it, read back from Lyrion: "Set to 58: the volume never goes above 58." / "No
+     maximum: the volume goes up to 100." (core `maxVolumeNote` = audio-devices.js), and Done lets Mallard's box go. Tests:
+     lib/zonevolume.test.js, lib/audiodevices.test.js, AudioDevicesTest; on a real Lyrion the picker and Now playing read
+     0–58, then 0–100 once the maximum is cleared. *On dev (testing).*
 
 266. **Updates no longer change a phone's Volume control, and Lyrion's volume is the phone's** (owner, 6 Dec: "Again, the
      update reverted the R7 back to fixed 100% … I don't understand how mallard is causing this as this is a Lyrion setting

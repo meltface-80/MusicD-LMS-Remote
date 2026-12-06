@@ -13,6 +13,8 @@
  * their volume is; Now playing keeps its own button and sheet (the owner) and is not attached.
  *   window.__zoneVolume.attach(picker, sheet, button, { paint })   paint: draw the panel for the zone now (the Shelf's
  *                                                                  only paints an open panel), when it moves in
+ *   window.__volTop(v, slider)   the top of a volume's range — its soft limit where it has one, a player's maximum volume
+ *                                (item 267) — written under the slider's right end too (the page's 100 is only a start)
  */
 (() => {
   "use strict";
@@ -48,7 +50,20 @@
     return { place };
   }
 
+  /**
+   * @param {any} v                  an output's volume ({ max, soft_limit })
+   * @param {HTMLElement|null} slider its range: the .vol-scale beside it gets the top as its last number
+   */
+  function volTop(v, slider) {
+    const max = v && Number.isFinite(Number(v.max)) ? Number(v.max) : 100;
+    const top = v && Number.isFinite(Number(v.soft_limit)) ? Math.min(max, Number(v.soft_limit)) : max;
+    const end = slider && slider.parentElement && slider.parentElement.querySelector(".vol-scale span:last-child");
+    if (end && end.textContent !== String(top)) end.textContent = String(top);
+    return top;
+  }
+
   /** @type {any} */ (window).__zoneVolume = { attach };
+  /** @type {any} */ (window).__volTop = volTop;
   // the remote's mini player (the Shelf page attaches its own: shelf-player.js)
   const $ = (/** @type {string} */ id) => document.getElementById(id);
   attach($("mt-zone-popover"), $("mt-vol-popover"), /** @type {HTMLButtonElement|null} */ ($("mt-vol-btn")));

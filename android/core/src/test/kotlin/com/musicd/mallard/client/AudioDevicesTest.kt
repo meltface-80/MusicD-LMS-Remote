@@ -42,5 +42,7 @@ class AudioDevicesTest {
         val table = listOf("60" to 60, " 0 " to 0, "100" to 100, "" to 100, "  " to 100, "101" to null, "-5" to null, "6.5" to null, "loud" to null, "0060" to null)
         for ((text, n) in table) assertEquals("\"$text\"", n, AudioDevices.maxVolumeOf(text))
         assertEquals("", AudioDevices.maxVolumeText(100)); assertEquals("60", AudioDevices.maxVolumeText(60))
+        assertEquals("Set to 58: the volume never goes above 58.", AudioDevices.maxVolumeNote(58))
+        assertEquals("No maximum: the volume goes up to 100.", AudioDevices.maxVolumeNote(100))
     }
 }
