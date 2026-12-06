@@ -40,7 +40,10 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::WebApp;
 use Plugins::MallardHelper::PhoneFiles;
+use Plugins::MallardHelper::ResumeInPlace;
+use Plugins::MallardHelper::VolumeCap;
 use Plugins::MallardHelper::Phones;
+use Plugins::MallardHelper::Transfer;
 use Plugins::MallardHelper::Listener;
 use Plugins::MallardHelper::Tailscale;
 use Plugins::MallardHelper::ArtStore;
@@ -56,7 +59,7 @@ use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.66';
+use constant VERSION => '1.6.67';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -95,6 +98,9 @@ sub initPlugin {
 	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
+	Plugins::MallardHelper::ResumeInPlace::init($log);   # a paused phone goes on where it stopped (item 259)
+	Plugins::MallardHelper::VolumeCap::init($log);   # each player's maximum volume, held inside Lyrion (item 267)
+	Plugins::MallardHelper::Transfer::init();   # the last zone that played, for the queue's handover (item 219)
 	Plugins::MallardHelper::Listener::init();   # the tailnet's one way in (Step 79)
 	Plugins::MallardHelper::Tailscale::init($log, \&Plugins::MallardHelper::Listener::port, \@Plugins::MallardHelper::Listener::PREFIXES);   # away from home, once switched on
 	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's

@@ -47,18 +47,24 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
 
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/zone-picker.css">
   <link rel="stylesheet" href="/hifi.css">
   <link rel="stylesheet" href="/app-search.css">
   <link rel="stylesheet" href="/artist-disc.css">
   <link rel="stylesheet" href="/album-page.css">
   <link rel="stylesheet" href="/queue-edit.css">
+  <link rel="stylesheet" href="/zone-views.css">
   <link rel="stylesheet" href="/now-disc.css">
   <link rel="stylesheet" href="/album-works.css">
   <link rel="stylesheet" href="/smart-picks-tune.css">
   <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
+  <link rel="stylesheet" href="/dock.css">
+  <link rel="stylesheet" href="/np-landscape.css">
   <link rel="stylesheet" href="/ui-prefs.css">
   <link rel="stylesheet" href="/cover-mark.css">
+  <link rel="stylesheet" href="/split-screen.css">
+  <script src="/split-layout.js"></script>
   <script src="/ui-prefs.js"></script>
 </head>
 <body>
@@ -917,6 +923,15 @@
       </svg>
     </button>
 
+    <!-- Previous and next, as Now playing's: next on a phone (item 257, touch-layout.css), both in landscape either side
+         of play/pause (item 258, dock.css); mini-skip.js sends them. -->
+    <button class="mt-btn mt-skip mt-prev" id="mt-prev" type="button" data-mt-skip="previous" aria-label="Previous track">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12l10-6v12z"/></svg>
+    </button>
+    <button class="mt-btn mt-skip" id="mt-next" type="button" data-mt-skip="next" aria-label="Next track">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM4.5 6l10 6-10 6z"/></svg>
+    </button>
+
     <div class="mt-info">
       <!-- Inside .mt-info, which is the region that opens Now playing: tapping
            the cover of the thing you are listening to should get you to it. -->
@@ -1238,8 +1253,8 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4,3 h16 a2,2,0,0,1,2,2 v10 a2,2,0,0,1,-2,2 h-16 a2,2,0,0,1,-2,-2 v-10 a2,2,0,0,1,2,-2 Z M8,21 L16,21 M12,17 L12,21"/></svg>
             </span>
             <span class="settings-nav-txt">
-              <span class="settings-nav-title">Wall display</span>
-              <span class="settings-nav-desc">Always-on screen, video &amp; the Shelf</span>
+              <span class="settings-nav-title">Wall Display &amp; Shelf</span>
+              <span class="settings-nav-desc">Always-on now playing screen &amp; the album Shelf</span>
             </span>
             <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
@@ -1513,7 +1528,7 @@
           <button class="settings-back" type="button" data-settings-back aria-label="Back to settings">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <h2>Wall display</h2>
+          <h2>Wall Display &amp; Shelf</h2>
         </div>
 
         <div class="settings-block">
@@ -1610,7 +1625,18 @@
             </label>
           </div>
         </div>
-        <div class="settings-note">Saved on this device only.</div>
+        <!-- Split Screen Mode (split-layout.js, split-screen.js; Mallard's Store.split, core SplitScreen; item 218). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Split Screen Mode <button class="settings-info-btn" data-info="Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet or an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="split-toggle" aria-label="Split Screen Mode">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note" id="split-note">In landscape only: a tablet or an opened fold held sideways, or a computer.</div>
+        </div>
+        <div class="settings-note">Both saved on this device only.</div>
         <div class="settings-divider" role="separator"></div>
 
         <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
@@ -1934,6 +1960,7 @@
   <script src="/apps-browser.js"></script>
   <script src="/menu-services.js"></script>
   <script src="/audio-devices.js"></script>
+  <script src="/transfer-prefs.js"></script>
   <script src="/np-quality.js"></script>
   <script src="/mt-kicker.js"></script>
   <script src="/wall-head.js"></script>
@@ -1947,7 +1974,11 @@
   <script src="/home-head.js"></script>
   <script src="/listen-later.js"></script>
   <script src="/album-page.js"></script>
+  <script src="/queue-options.js"></script>
   <script src="/queue-edit.js"></script>
+  <script src="/zone-views.js"></script>
+  <script src="/zone-volume.js"></script>
+  <script src="/mini-skip.js"></script>
   <script src="/now-disc.js"></script>
   <script src="/artist-sort.js"></script>
   <script src="/streaming-lib.js"></script>
@@ -1974,6 +2005,7 @@
   <script src="/plugin-toast.js"></script>
   <script src="/in-lyrion.js"></script>
   <script src="/smart-picks-tune.js"></script>
+  <script src="/split-screen.js"></script>
   <script src="/smart-picks-why.js"></script>
 </body>
 </html>

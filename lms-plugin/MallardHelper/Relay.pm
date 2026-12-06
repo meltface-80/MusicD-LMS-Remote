@@ -14,7 +14,7 @@ package Plugins::MallardHelper::Relay;
 #   new({ mac, name, maxRate, dir, log, send(ev), stalled(), identify(fresh, cb(id|undef, start ms, ready)) })
 #   ->start, ->stop, ->phoneEvent({ ev, seq, ms, playing, form }), ->item(seq, opus), ->whole(seq, opus, ms, cb(ok)) —
 #   [opus] 0 the file, else the Opus bitrate (256, 128, 96: item 177) —
-#   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing
+#   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing, ->holdsCurrent
 
 use strict;
 use Time::HiRes ();
@@ -239,6 +239,8 @@ sub _stall {
 	my ($it, $self) = @_;
 	return if !$self->{items}{ $it->{seq} } || $it->{got} > 0;
 	$it->{stalled} = 1;
+	$it->{failed} = $it->{done} = 1;   # no audio: whoever waits for it (whole, its Opus) is told now (item 229), not at a deadline
+	_wake($it);
 	$self->{log}->warn("relay \"$self->{name}\": #$it->{seq}: Lyrion sent no audio in $STALL_S s") if $self->{log};
 	$self->_letGo($it);
 	$self->{stalled}->() if $self->{stalled};
@@ -310,10 +312,12 @@ sub whole {
 	my ($self, $n, $opus, $secs, $cb) = @_;
 	my $a = $self->_art($n, $opus);
 	return $cb->($a && !$a->{failed} ? 1 : 0) if !$a || $a->{done};
-	my $answered = 0;
-	my $once = sub { return if $answered++; Slim::Utils::Timers::killTimers($a, \&_wholeLate); $cb->(@_) };
+	# each caller's deadline is its OWN timer (item 229): killing them by the item took every other caller's away, and one
+	# whose track never came then waited for good
+	my ($answered, $mine) = (0, {});
+	my $once = sub { return if $answered++; Slim::Utils::Timers::killTimers($mine, \&_wholeLate); $cb->(@_) };
 	push @{ $a->{waiters} }, sub { $once->($a->{failed} ? 0 : 1) };
-	Slim::Utils::Timers::setTimer($a, Time::HiRes::time() + $secs, \&_wholeLate, $once);
+	Slim::Utils::Timers::setTimer($mine, Time::HiRes::time() + $secs, \&_wholeLate, $once);
 }
 sub _wholeLate { $_[1]->(0) }
 
@@ -402,6 +406,9 @@ sub stop {
 sub quiet { (_now() - shift->{lastPhone}) / 1000 }
 
 sub playing { shift->{pos}{playing} ? 1 : 0 }
+
+# The phone has the track it was playing, and Lyrion's connection is up: a strm u reaches it (item 259).
+sub holdsCurrent { my $self = shift; return $self->{current} && $self->{sock} && !$self->{stopped} ? 1 : 0 }
 
 # What the phone plays now, for Now playing's quality line: as Opus or the file ({form}), and Lyrion's gain for it.
 sub nowPlaying {

@@ -7,13 +7,40 @@
  * mirrors the Nest-Hub look: title, artist, elapsed · thin bar · total.
  */
 
+/* MALLARD'S LOOK (items 247-249, the owner: the wall "to match Mallard UI theme"): the dark Mallard palette's tokens
+   (style.css's [data-palette="hifi"] values) and its two faces, so the controls, the zone chooser (zone-picker.css's
+   rows, the mini player's) and the bottom strip read as the app does. The wall is always dark: one palette, no picker. */
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Young Serif"; src: url("/fonts/young-serif.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --bg: #17191c;
+  --bg-elev: #1f2226;
+  --bg-elev-2: #262a2f;
+  --border: #30353b;
+  --text: #ecebe6;
+  --text-dim: #9a9ca1;
+  --text-faint: #7a7d83;
+  --accent: #c9a45c;
+  --accent-text: #d4b06a;
+  --accent-soft: rgba(201,164,92,.15);
+  --on-accent: #17191c;
+  --bg-veil: rgba(23,25,28,.84);
+  --glass-edge: rgba(201,164,92,.22);
+  --panel-hairline: rgba(236,235,230,.08);
+  --shadow-modal: 0 24px 64px rgba(0,0,0,.65);
+  --meter-off: rgba(236,235,230,.12);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%;
   overflow: hidden;
   background: #000;
-  color: #f2f3f5;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  font-family: var(--font-sans);
   cursor: none;                       /* kiosk: hide the pointer */
   -webkit-font-smoothing: antialiased;
 }
@@ -49,7 +76,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   opacity: 0;
   transition: opacity .9s ease;
-  padding: 4vh 4vw 14vh;              /* keep clear of the bottom strip */
+  padding: 4vh 4vw max(14vh, 180px);  /* keep clear of the bottom strip (three lines and the meter, item 248) */
   /* Both layers cover the whole screen; opacity:0 does NOT stop hit-testing,
      so the layer stacked on top (slide-b, later in the DOM) would swallow
      every tap even while invisible/empty — leaving whichever grid sits on the
@@ -63,7 +90,7 @@ body {
 /* Album art slide */
 .slide img.art {
   max-width: min(72vh, 88vw);
-  max-height: 72vh;
+  max-height: min(72vh, calc(96vh - max(14vh, 180px)));
   border-radius: 12px;
   box-shadow: 0 24px 80px rgba(0,0,0,.6);
 }
@@ -72,7 +99,7 @@ body {
    different shape from the screen. The slide leaves room for the bottom
    progress strip so the full photo stays clear of it. */
 .slide.full { padding: 0; }
-.slide.photo-slide { bottom: calc(112px + env(safe-area-inset-bottom)); }
+.slide.photo-slide { bottom: calc(156px + env(safe-area-inset-bottom)); }
 .slide img.photo {
   width: 100%; height: 100%;
   object-fit: contain;
@@ -144,27 +171,24 @@ body {
 .slide .video-wrap iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
 .slide .video-wrap video  { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
-/* THE WALL'S CHROME IS ALREADY THE APP'S GLASS, and stays hand-written rather
-   than tokenised (v1.0.84). This stylesheet has no custom properties at all and
-   deliberately so: the wall is always dark, has no theme picker, and runs on a
-   TV that never sees the app's four palettes. The two surfaces below were
-   translucent-with-a-lit-edge before the glass pass and are simply matched to
-   it now — same alphas as the dark palette's --bg-veil / --glass-edge, same
-   radii as the app's sheets. NO backdrop-filter: the slideshow crossfades
-   underneath these, which is the same per-frame re-composite the phone app's
-   bars have to avoid, on hardware that is usually weaker. */
+/* THE WALL'S CHROME IS THE APP'S GLASS: the veil and the brass lit edge of Mallard's bars. NO backdrop-filter: the
+   slideshow crossfades underneath these, which is the same per-frame re-composite the phone app's bars have to avoid,
+   on hardware that is usually weaker. */
 
-/* Mode controls — revealed on tap/pointer, fade out after a few seconds */
+/* The controls bar — revealed on tap/pointer, fades out after five seconds (display-controls.js): the zone chooser,
+   then the mode chips, the chosen one a brass pill as Mallard's chosen chips are. */
 .controls {
   position: fixed;
   top: max(16px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  display: flex; gap: 8px;
+  display: flex; align-items: center; gap: 6px;
+  max-width: calc(100vw - 24px);
   padding: 6px;
   border-radius: 999px;
-  background: rgba(14,16,18,.84);          /* the dark palette's --bg-veil */
-  border: 1px solid rgba(255,255,255,.10);  /* …and its --glass-edge */
+  background: var(--bg-veil);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
   opacity: 0;
   pointer-events: none;
   transition: opacity .3s ease;
@@ -172,15 +196,70 @@ body {
 }
 body.show-ui { cursor: default; }
 body.show-ui .controls { opacity: 1; pointer-events: auto; }
+.ctl-modes { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ctl-modes::-webkit-scrollbar { display: none; }
 .ctl-btn {
+  flex: 0 0 auto;
   border: 0; border-radius: 999px;
   padding: 10px 16px;
-  font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: transparent; color: #c3c8ce;
+  font: 600 14px var(--font-sans);
+  background: transparent; color: var(--text-dim);
   cursor: pointer;
   white-space: nowrap;
 }
-.ctl-btn.active { background: #f2f3f5; color: #0e1012; }
+.ctl-btn:hover { color: var(--text); }
+.ctl-btn.active { background: var(--accent); color: var(--on-accent); }
+/* The zone chooser's button: the mini player's zone glyph in brass, the zone on screen, a caret. */
+.ctl-zone {
+  flex: 0 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--bg-elev); color: var(--text);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.ctl-zone svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--accent-text); }
+.ctl-zone .ctl-caret { width: 14px; height: 14px; color: var(--text-dim); }
+.ctl-zone-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-zone[aria-expanded="true"] { background: var(--bg-elev-2); }
+/* Its list: the mini player's zone picker (zone-views.css's panel; the rows are zone-picker.css's). */
+.zone-pop {
+  position: absolute; top: calc(100% + 8px); left: 0;
+  width: 252px; padding: 10px 6px;
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  box-shadow: var(--shadow-modal);
+}
+.zone-pop .np-device-list { max-height: min(60vh, 420px); }
+.zone-pop .np-device-item { font-family: var(--font-sans); }
+
+/* The ways out (item 249): the Shelf's corner pills (shelf.css .corner, its --pill-edge / --pill-text and its root
+   size, so a pill here is the Shelf's at the same screen width), on the bar's veil — the Shelf's stand on its dark
+   stage, these on album art. Shown with the controls bar. */
+.corner {
+  --r: clamp(14px, 0.55vw + 8.5px, 20px);
+  position: fixed; top: max(16px, env(safe-area-inset-top)); z-index: 11;
+  display: flex; align-items: center; gap: calc(var(--r) * .2);
+  height: calc(var(--r) * 2.6); border-radius: 999px;
+  border: 1px solid rgba(236,232,223,.26); color: rgba(236,232,223,.62);
+  background: var(--bg-veil);
+  font: 600 calc(var(--r) * .85) var(--font-sans); white-space: nowrap;
+  cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease, color .2s, border-color .2s;
+}
+.corner svg { width: calc(var(--r) * 1.15); height: calc(var(--r) * 1.15); flex: 0 0 auto; }
+.corner-l { left: max(16px, env(safe-area-inset-left)); padding: 0 calc(var(--r) * 1) 0 calc(var(--r) * .6); }
+.corner-r { right: max(16px, env(safe-area-inset-right)); padding: 0 calc(var(--r) * .6) 0 calc(var(--r) * 1); }
+.corner:hover, .corner:focus-visible { color: var(--text); border-color: var(--text-faint); }
+body.show-ui .corner { opacity: 1; pointer-events: auto; }
+/* Beside the bar, on its centre line (the bar is 54px: its 40px zone button, 6px padding, the edge). */
+body:not(.controls-low) .corner { top: calc(max(16px, env(safe-area-inset-top)) + (54px - var(--r) * 2.6) / 2); }
+/* Where the bar would run under a pill, it drops below them (display-ways.js). */
+body.controls-low .controls { top: calc(max(16px, env(safe-area-inset-top)) + clamp(14px, 0.55vw + 8.5px, 20px) * 2.6 + 10px); }
 
 /* Tap-to-play panel (library grids) */
 .playpanel {
@@ -206,7 +285,7 @@ body.show-ui .controls { opacity: 1; pointer-events: auto; }
 .pp-btn {
   border: 1px solid rgba(255,255,255,.10); border-radius: 999px;
   padding: 12px 20px;
-  font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font: 600 15px var(--font-sans);
   background: rgba(255,255,255,.07); color: #f2f3f5;   /* the --glass-fill wash */
   cursor: pointer;
 }
@@ -237,30 +316,41 @@ body.show-ui .controls { opacity: 1; pointer-events: auto; }
   background: linear-gradient(to top, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 65%, transparent 100%);
 }
 .bottombar.hidden { display: none; }
-.bb-title  { font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; }
-.bb-artist { font-size: clamp(13px, 1.8vw, 19px); color: #b9bfc6; margin-top: 2px; }
-.bb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Now playing's type (item 248, the owner: "the now playing screens" font style): the track in Young Serif, the artist
+   in brass 600, the album dim under it — Mallard's NowPlayingScreen and the web's .np-track / .np-artist / .np-album. */
+.bb-title {
+  font-family: var(--font-display); font-weight: 400; letter-spacing: .01em;
+  font-size: clamp(20px, 2.8vw, 34px); line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 /* The now-playing artist may carry several performers — let it wrap to two
    lines rather than clipping mid-name, while the fixed bottom bar stays put. */
 .bb-artist {
+  font-size: clamp(14px, 1.9vw, 21px); font-weight: 600; color: var(--accent-text); margin-top: 4px;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.bb-progress-row {
-  display: flex; align-items: center; gap: 14px;
-  margin-top: 12px;
+.bb-album {
+  font-size: clamp(12px, 1.5vw, 17px); color: var(--text-dim); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.bb-time { font-size: 12px; color: #9aa0a7; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.bb-artist:empty, .bb-album:empty { display: none; }
+/* Progress: Mallard's level meter (hifi.css's .mt-progress / Now playing's seek bar) — brass segments over faint ones
+   — with the times under it, elapsed at the left and the length at the right, as Now playing's .np-times. */
+.bb-progress { margin-top: 14px; }
 .bb-track {
-  flex: 1 1 auto; height: 4px; border-radius: 2px;
-  background: rgba(255,255,255,.18);
+  height: 4px;
+  background: var(--meter-off);
   overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
 }
 .bb-fill {
   height: 100%; width: 0%;
-  border-radius: 2px;
-  background: #f2f3f5;
+  background: var(--accent);
   transition: width .25s linear;
 }
+.bb-times { display: flex; justify-content: space-between; margin-top: 8px; }
+.bb-time { font-size: clamp(12px, 1.1vw, 15px); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
 .hidden { display: none !important; }

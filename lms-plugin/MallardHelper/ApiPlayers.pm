@@ -4,6 +4,7 @@ package Plugins::MallardHelper::ApiPlayers;
 #   GET  /mallard/api/lms/player/<id>/settings     everything the Player pane draws, in one answer
 #   POST /mallard/api/lms/player/<id>/name | mode | power | dstm | sync     GET …/dstm
 #   GET  /mallard/api/lms/player/<id>/pref/<name>   POST …/pref/<name> { value }
+#   POST /mallard/api/lms/player/<id>/max-volume { value }   its maximum volume, 0–100 (100 = none; item 267, VolumeCap.pm)
 #   POST /mallard/api/lms/rescan { mode? }          new & changed; full | playlists | onlinelibrary (nothing else is sent)
 #   POST /mallard/api/reindex                       the plugin's own index built again
 # A read of a player Lyrion doesn't know answers what it can (nulls), as the server's did; a change to one is 404.
@@ -12,6 +13,7 @@ use strict;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Zones;
 use Plugins::MallardHelper::Services;
+use Plugins::MallardHelper::VolumeCap;
 
 # index.js PLAYER_SETTING_PREFS: no bass/treble (Lyrion stores defaults for every player; a probe can't tell)
 my @PREFS = qw(transitionType transitionDuration transitionSmart replayGainMode remoteReplayGain digitalVolumeControl powerOnResume fadeInDuration
@@ -25,7 +27,7 @@ sub patterns {
 		['POST', qr{^lms/player/([^/]+)/mode$}, \&_mode], ['POST', qr{^lms/player/([^/]+)/power$}, \&_power],
 		['GET', qr{^lms/player/([^/]+)/dstm$}, \&_dstmGet], ['POST', qr{^lms/player/([^/]+)/dstm$}, \&_dstmSet],
 		['POST', qr{^lms/player/([^/]+)/sync$}, \&_sync], ['GET', qr{^lms/player/([^/]+)/pref/([^/]+)$}, \&_prefGet],
-		['POST', qr{^lms/player/([^/]+)/pref/([^/]+)$}, \&_prefSet]);
+		['POST', qr{^lms/player/([^/]+)/pref/([^/]+)$}, \&_prefSet], ['POST', qr{^lms/player/([^/]+)/max-volume$}, \&_maxVolume]);
 }
 
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(@_) }; $r && !$r->isStatusError ? $r : undef }
@@ -41,13 +43,23 @@ sub _settings {
 	my ($sh, $rp) = map { $c && _ask($c, ['playlist', $_, '?']) } qw(shuffle repeat);
 	my $g = _ask(undef, ['syncgroups', '?']);
 	my $d = $c && _ask($c, ['dontstopthemusicsetting']);
-	$done->(200, Plugins::MallardHelper::Zones::playerSettingsOut($id, {
+	my $out = Plugins::MallardHelper::Zones::playerSettingsOut($id, {
 		name => $name, power => ($p ? (Plugins::MallardHelper::Zones::_one($p->getResult('_power')) ? \1 : \0) : undef),
 		modes => { shuffle => ($sh ? Plugins::MallardHelper::Rows::_num($sh->getResult('_shuffle')) : undef), repeat => ($rp ? Plugins::MallardHelper::Rows::_num($rp->getResult('_repeat')) : undef) },
 		groups => ($g ? Plugins::MallardHelper::Zones::syncGroupsOf($g->getResults || {}) : []),
 		dstm => ($d ? Plugins::MallardHelper::Zones::dstmOf($d->getResults || {}) : { options => [], current => undef }),
 		prefs => { map { ($_ => pref($c, $_)) } @PREFS },
-	}, Plugins::MallardHelper::ApiZones::players()));
+	}, Plugins::MallardHelper::ApiZones::players());
+	$out->{max_volume} = 0 + Plugins::MallardHelper::VolumeCap::of($id);   # item 267
+	$done->(200, $out);
+}
+
+# [id]'s maximum volume (item 267): a whole number 0–100, kept even for a player Lyrion doesn't have connected now.
+sub _maxVolume {
+	my ($q, $done, $id) = @_;
+	my $v = $q->{value};
+	return $done->(400, { error => 'value must be a whole number 0-100' }) unless defined $v && !ref $v && ('' . $v) =~ /^\s*[0-9]{1,3}\s*$/ && $v <= 100;
+	$done->(200, { ok => \1, max_volume => 0 + Plugins::MallardHelper::VolumeCap::set($id, $v) });
 }
 
 # A change to [id]'s player: [then]($client) answers, or 404.
@@ -84,9 +96,13 @@ sub _dstmSet {
 	_change($id, $done, sub { _ask(shift, ['playerpref', 'plugin.dontstopthemusic:provider', '' . ($q->{provider} || 0)]); $done->(200, { ok => \1 }) });
 }
 
+# [id] joins {with}'s group, or leaves it (with: null), as the server's route. Lyrion's sync is the ASKING player's group
+# taking the other in (Commands.pm syncCommand), so with's player asks for [id] (item 214: [id] asked, and took with in).
 sub _sync {
 	my ($q, $done, $id) = @_;
-	_change($id, $done, sub { _ask(shift, ['sync', ($q->{with} ? $q->{with} : '-')]); $done->(200, { ok => \1 }) });
+	my $with = $q->{with};
+	return _change($id, $done, sub { _ask(shift, ['sync', '-']); $done->(200, { ok => \1 }) }) unless $with;
+	_change($id, $done, sub { _change($with, $done, sub { _ask(shift, ['sync', $id]); $done->(200, { ok => \1 }) }) });
 }
 
 sub _prefGet { my ($q, $done, $id, $name) = @_; $done->(200, { name => $name, value => pref(_client($id), $name) }) }

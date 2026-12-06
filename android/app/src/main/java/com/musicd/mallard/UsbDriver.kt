@@ -74,8 +74,8 @@ object UsbDriver {
         val ctx = c ?: return current?.info?.volumeControl != true
         return Store.usbFixed(ctx, (UsbDac.info()?.volumeControl) != true)
     }
-    /** The slider's ceiling, 0–100 (Store `usb_limit`); 100 with fixed volume. */
-    fun limit(c: Context? = app): Int = if (fixed(c)) 100 else (c?.let { Store.usbLimit(it) } ?: 100)
+    /** The slider's ceiling, 0–100 (Store `usb_limit`, and the player's maximum volume, item 267); 100 with fixed volume. */
+    fun limit(c: Context? = app): Int = if (fixed(c)) 100 else minOf(c?.let { Store.usbLimit(it) } ?: 100, com.musicd.mallard.client.ThisPhone.maxVolume)
     /** The slider drives the level: a stream is open and the volume isn't fixed (the DAC's own control, or software gain). */
     val controlsVolume: Boolean get() = current != null && !fixed()
     /** The level the DAC is driven at, 0–100: full with fixed volume, else the slider within the limit. */

@@ -8,6 +8,7 @@ package Plugins::MallardHelper::ApiZones;
 #   GET  /mallard/api/album/now-playing?zone=   the playing album's tracks (the library's, else the track's own album)
 #   POST /mallard/api/control, seek, volume, play-from-here, queue/remove, transfer-zone, pause-all, mute-all
 #   POST /mallard/api/queue/move, queue/clear   tracks moved by their grab pads, or everything after the playing one out
+#   POST /mallard/api/queue/again             a played track's Play next / Add to queue, by its address (item 253)
 #                                               (item 193; lib/queue-routes.js, the plan QueueMove.pm)
 # Every transport mode is sent as a CONCRETE value; a player that isn't there is 404 (the server let Lyrion refuse it).
 # The phones' own players (Phones.pm, lib/phone-routes.js): a phone player no phone uses is left out, and a Mallard that
@@ -29,7 +30,7 @@ use constant STATUS_TAGS => 'aldjyKcorTIYXu';   # lib/lms.js playerStatus's own
 my %CONTROL = (play => ['play'], pause => ['pause', '1'], playpause => ['pause'], stop => ['stop'], previous => ['playlist', 'index', '-1'], next => ['playlist', 'index', '+1']);
 
 sub routes { ('shortcut/zones' => sub { $_[1]->(200, { zones => [ map { +{ name => $_->{name}, id => $_->{id} } } @{ players() } ] }) }, 'zones' => \&_zones, 'zone-state' => \&_zoneState, 'queue' => \&_queue, 'album/now-playing' => \&_nowPlaying) }
-sub posts { ('control' => \&_control, 'seek' => \&_seek, 'volume' => \&_volume, 'play-from-here' => \&_fromHere, 'queue/remove' => \&_remove, 'queue/move' => \&_move, 'queue/clear' => \&_clear,
+sub posts { ('control' => \&_control, 'seek' => \&_seek, 'volume' => \&_volume, 'play-from-here' => \&_fromHere, 'queue/remove' => \&_remove, 'queue/move' => \&_move, 'queue/clear' => \&_clear, 'queue/again' => \&_again,
 	'transfer-zone' => \&_transfer, 'pause-all' => \&_pauseAll, 'mute-all' => \&_muteAll) }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -104,6 +105,12 @@ sub _zoneState {
 		my $seen = $phone && defined $phone->{id} ? Plugins::MallardHelper::SignalPath::seen($id) : undef;
 		$np->{signal} = $seen->{signal} if $seen && $seen->{id} eq $phone->{id};
 	}
+	if (my $lv = Plugins::MallardHelper::Phones::levelOf($id)) {   # a phone's own volume, for the other devices' sliders (item 260)
+		my $o = $zone->{outputs}[0];
+		$o->{volume} = Plugins::MallardHelper::PhoneLevel::output($lv);
+		$o->{is_muted} = $lv->{muted} ? \1 : \0;
+	}
+	for my $o (@{ $zone->{outputs} || [] }) { $o->{volume} = Plugins::MallardHelper::VolumeCap::scale($o->{volume}, Plugins::MallardHelper::VolumeCap::of($id)) }   # its maximum the slider's top (item 267)
 	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too
 	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;
@@ -166,6 +173,11 @@ sub _seek {
 sub _volume {
 	my ($q, $done) = @_;
 	my $client = _target($q, $done) or return;
+	if (Plugins::MallardHelper::Phones::isPhonePlayer($client->id)) {   # a phone's volume is the phone's own: sent to it (item 260)
+		my $sent = Plugins::MallardHelper::Phones::setVolume($client->id, $q);
+		return $done->(400, { error => 'value, relative, or mute required' }) if $sent < 0;
+		return $done->(200, { ok => \1 }) if $sent;
+	}
 	if (exists $q->{mute}) { _ask($client, ['mixer', 'muting', ($q->{mute} && !(ref $q->{mute} && !${ $q->{mute} }) ? '1' : '0')]) }
 	elsif (exists $q->{value}) {
 		my $v = _numPrefix($q->{value}) // return $done->(400, { error => 'value must be a number' });
@@ -210,6 +222,21 @@ sub _move {
 	_ask($client, ['playlist', 'move', '' . $_->[0], '' . $_->[1]]) for @{ $plan->{moves} };   # in turn: each step's indices are the last one's result
 	_ask($client, ['playlist', 'index', '' . $plan->{first}]) if Plugins::MallardHelper::JS::truthy($q->{play}) && $plan->{first} >= 0;
 	$done->(200, { ok => \1, moved => 0 + @{ $plan->{moves} }, first => 0 + $plan->{first} });
+}
+
+# queue/again (item 253): tracks of the queue (a played one's) in again, by their addresses: Play next or Add to queue.
+sub _again {
+	my ($q, $done) = @_;
+	my $client = _target($q, $done) or return;
+	my $r = _ask($client, ['status', 0, 9999, 'tags:u']);
+	my $rows = ($r && $r->getResult('playlist_loop')) || [];
+	my @urls;
+	for (@$rows) { my $i = Plugins::MallardHelper::QueueMove::idx($_->{'playlist index'}); $urls[$i] = $_->{url} if defined $i && $i >= 0 }
+	my $n = $r && defined $r->getResult('playlist_tracks') ? 0 + $r->getResult('playlist_tracks') : 0 + @$rows;
+	my $plan = Plugins::MallardHelper::QueueMove::againPlan({ n => $n, ids => $q->{queue_item_ids}, place => $q->{place}, count => $q->{count}, urls => \@urls });
+	return $done->($plan->{status}, { error => $plan->{error} }) unless $plan->{cmds};
+	_ask($client, $_) for @{ $plan->{cmds} };   # in turn: each insert lands after the playing one
+	$done->(200, { ok => \1, added => 0 + $plan->{added} });
 }
 
 sub _clear {

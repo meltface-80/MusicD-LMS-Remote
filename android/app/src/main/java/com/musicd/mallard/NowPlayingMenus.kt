@@ -1,19 +1,14 @@
 package com.musicd.mallard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,9 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,11 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,54 +60,64 @@ import kotlinx.coroutines.withContext
 
 /**
  * Play on: the rooms, the one playing here marked, each a tap to play there;
- * then Group zones and Device power, the app's own sheets over the screen
- * (RoomSheets.kt, item 68), and the all-room actions — in the web page's zone picker look (PlayOnParts.kt).
+ * then Group zones and Device power, which the picker turns into in place
+ * (ZoneViews.kt, item 214), and the all-room actions — in the web page's zone picker look (PlayOnParts.kt). The mini
+ * player's carries the room's [volume] at its foot (item 257; null: fixed, or Now playing's, which has its own button).
  */
 @Composable
 internal fun PlayOnMenu(zoneId: String, client: () -> ServerClient?, act: ((ServerClient) -> Unit) -> Unit, onRoom: (String) -> Unit,
-                        size: Dp = 56.dp, iconSize: Dp = 32.dp) {
+                        size: Dp = 56.dp, iconSize: Dp = 32.dp, volume: VolumeScale? = null) {
     var open by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf("") }
+    var view by remember { mutableStateOf("") }   // "", or the view the picker shows instead: "group", "power" (item 214)
     val scope = rememberCoroutineScope()
     var rooms by remember { mutableStateOf<List<Room>>(emptyList()) }
     LaunchedEffect(open) {
+        if (!open) { view = ""; return@LaunchedEffect }
         val c = client() ?: return@LaunchedEffect
-        if (open) rooms = withContext(Dispatchers.IO) { runCatching { c.rooms() }.getOrNull() } ?: rooms
+        rooms = withContext(Dispatchers.IO) { runCatching { c.rooms() }.getOrNull() } ?: rooms
     }
     Box {
         IconButton(onClick = { open = !open }, modifier = Modifier.parity("now-playing.device mini-player.device", Contract.label("now-playing.device")).size(size)) {
             Icon(painterResource(R.drawable.np_device), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(iconSize))
         }
-        // The page's zone picker (.np-popover.np-device-popover, item 195): 230 wide on the veil, its brass edge and corners of 14,
-        // 10 of padding; All zones' three boxed buttons over a hairline, then Play on's rooms (the one here a brass pill),
-        // then the app's own two sheets as boxed buttons too (RoomSheets.kt, item 68).
+        // The page's zone picker (#np-device-popover / #mt-zone-popover, items 195 and 214): 252 wide on the darker ground,
+        // its brass edge and corners of 14, 10 of padding; All zones' three buttons over a hairline, then Play on's rooms
+        // (the one here a brass pill), then Group zones and Device power, which turn the picker into their view, in place.
         val shape = RoundedCornerShape(14.dp)
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = shape, containerColor = paletteColor(Palette.BG_VEIL),
-            border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(230.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
-            PopTitle("All zones", Modifier.parity("now-playing.all-title mini-player.all-title"))
-            PopButtons {
-                PopButton(R.drawable.zone_pause, "Pause", Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all"))) { open = false; act { it.pauseAll() } }
-                PopButton(R.drawable.zone_mute, "Mute", Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all"))) { open = false; act { it.muteAll(true) } }
-                PopButton(R.drawable.zone_unmute, "Unmute", Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all"))) { open = false; act { it.muteAll(false) } }
-            }
-            PopHairline()
-            PopTitle("Play on", Modifier.parity("now-playing.device-title mini-player.device-title"))
-            for (r in rooms) {
-                val here = r.id == zoneId
-                PopRoom(r.name, r.outputs.takeIf { it.size > 1 }?.joinToString(" + "), here,
-                    Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name))) { open = false; if (!here) onRoom(r.id) }
-            }
-            PopHairline()
-            PopButtons {
-                PopButton(R.drawable.np_device, "Group zones", Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group"))) { open = false; sheet = "group" }
-                PopButton(R.drawable.mn_power, "Device power", Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power"))) { open = false; sheet = "power" }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = shape, containerColor = paletteColor(Palette.PICKER_BG),
+            border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(252.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
+            when (view) {
+                "group" -> GroupView(zoneId, rooms.firstOrNull { it.id == zoneId }?.name, client, scope, onBack = { view = "" }) { changed ->
+                    view = ""
+                    if (changed) { open = false; NativeShell.keepZone(zoneId); onRoom(zoneId) }
+                }
+                "power" -> PowerView(client) { view = "" }
+                else -> {
+                    PopTitle("All zones", Modifier.parity("now-playing.all-title mini-player.all-title"))
+                    PopButtons {
+                        PopButton(R.drawable.zone_pause, "Pause", Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all"))) { open = false; act { it.pauseAll() } }
+                        PopButton(R.drawable.zone_mute, "Mute", Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all"))) { open = false; act { it.muteAll(true) } }
+                        PopButton(R.drawable.zone_unmute, "Unmute", Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all"))) { open = false; act { it.muteAll(false) } }
+                    }
+                    PopHairline()
+                    PopTitle("Play on", Modifier.parity("now-playing.device-title mini-player.device-title"))
+                    for (r in rooms) {
+                        val here = r.id == zoneId
+                        PopRoom(r.name, r.outputs.takeIf { it.size > 1 }?.joinToString(" + "), here,
+                            Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name))) { open = false; if (!here) onRoom(r.id) }
+                    }
+                    PopHairline()
+                    PopButtons {
+                        PopButton(R.drawable.np_device, "Group zones", Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group"))) { view = "group" }
+                        PopButton(R.drawable.mn_power, "Device power", Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power"))) { view = "power" }
+                    }
+                    // the mini player's: the room's volume at the foot, when it has one (item 257, ZoneVolume.kt)
+                    volume?.let { ZoneVolume(zoneId, it, act) }
+                }
             }
             Spacer(Modifier.height(6.dp))
         }
     }
-    // Grouped, the room is a new one (Roon mints a room for each set of speakers): the page told first, so its list has it, then followed here.
-    if (sheet == "group") GroupSheet(zoneId, client, scope, onClose = { sheet = "" }) { id -> NativeShell.keepZone(id); onRoom(id) }
-    if (sheet == "power") PowerSheet(client) { sheet = "" }
 }
 
 /**
@@ -169,71 +167,26 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(24.dp, shape).clip(shape).background(paletteColor(Palette.BG_VEIL))
                 .border(1.dp, paletteColor(Palette.GLASS_EDGE), shape).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 30.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val s = volume
-            if (s == null) {
+            val room = volume
+            if (room == null) {
                 Row(Modifier.parity("now-playing.volume-fixed").padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = dim, modifier = Modifier.size(16.dp))
                     Text("Volume control is fixed", fontSize = 13.sp, color = dim, maxLines = 1)
                 }
                 return@Row
             }
+            val (s, send) = heldVolume(zoneId, room, act)
             var dragging by remember { mutableStateOf<Double?>(null) }
             // The speaker and the level, in the brass.
             Row(Modifier.parity("now-playing.volume-level mini-player.volume-level"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = brass, modifier = Modifier.size(26.dp))
                 Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.widthIn(min = 42.dp), fontSize = 26.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             }
-            // The slider: a 6dp track, brass to the thumb, with the scale's ends written under it. The thumb can't hang off either end, as the page's can't.
-            if (!s.incremental) {
-                val span = (s.max - s.min).takeIf { it > 0 } ?: 1.0
-                fun at(x: Float, width: Float, thumbW: Float): Double = s.min + span * (if (width <= thumbW) 0f else ((x - thumbW / 2) / (width - thumbW)).coerceIn(0f, 1f))
-                Box(Modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).weight(1f).height(30.dp)
-                        .pointerInput(s) {
-                            val thumbW = 22.dp.toPx()
-                            detectDragGestures(
-                                onDragStart = { dragging = at(it.x, size.width.toFloat(), thumbW) },
-                                onDrag = { change, _ -> dragging = at(change.position.x, size.width.toFloat(), thumbW) },
-                                onDragEnd = { val d = dragging; dragging = null; if (d != null) act { it.zoneVolume(zoneId, d) } },
-                                onDragCancel = { dragging = null }
-                            )
-                        }
-                        .pointerInput(s) {
-                            val thumbW = 22.dp.toPx()
-                            detectTapGestures { val d = at(it.x, size.width.toFloat(), thumbW); act { it.zoneVolume(zoneId, d) } }
-                        }) {
-                    val rest = paletteColor(Palette.BORDER)
-                    val level = ((dragging ?: s.value ?: s.min) - s.min) / span
-                    Canvas(Modifier.fillMaxSize()) {
-                        val thumbW = 22.dp.toPx(); val trackH = 6.dp.toPx(); val top = (size.height - trackH) / 2
-                        val head = thumbW / 2 + level.toFloat().coerceIn(0f, 1f) * (size.width - thumbW)
-                        drawRoundRect(rest, Offset(0f, top), Size(size.width, trackH), CornerRadius(trackH / 2))
-                        drawRoundRect(brass, Offset(0f, top), Size(head, trackH), CornerRadius(trackH / 2))
-                        drawCircle(Color.Black.copy(alpha = 0.45f), thumbW / 2, Offset(head, size.height / 2 + 1.dp.toPx()))
-                        drawCircle(brass, thumbW / 2, Offset(head, size.height / 2))
-                    }
-                    Row(Modifier.fillMaxWidth().align(Alignment.TopStart).offset(y = 33.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(Math.round(s.min).toString(), fontSize = 14.sp, color = brass)
-                        Text(Math.round(s.max).toString(), fontSize = 14.sp, color = brass)
-                    }
-                }
-            }
-            // A step down and up: brass rings of 44 on the raised ground, the glyph drawn at the page's weight. Outlined buttons: a plain
-            // button's border modifier lay outside its 48 touch target and drew the ring 48 wide (bug list item 54).
-            val ring = IconButtonDefaults.outlinedIconButtonColors(containerColor = paletteColor(Palette.BG_ELEV_2), contentColor = brass)
-            OutlinedIconButton(onClick = { step(zoneId, s, -1, act) }, colors = ring, border = BorderStroke(1.dp, brass),
-                modifier = Modifier.parity("now-playing.volume-down mini-player.volume-down", Contract.label("now-playing.volume-down")).size(44.dp)) {
-                Icon(painterResource(R.drawable.np_minus), contentDescription = null, modifier = Modifier.size(22.dp))
-            }
-            OutlinedIconButton(onClick = { step(zoneId, s, 1, act) }, colors = ring, border = BorderStroke(1.dp, brass),
-                modifier = Modifier.parity("now-playing.volume-up mini-player.volume-up", Contract.label("now-playing.volume-up")).size(44.dp)) {
-                Icon(painterResource(R.drawable.np_plus), contentDescription = null, modifier = Modifier.size(22.dp))
-            }
+            // The slider (ZoneVolume.kt, shared with the zone picker's), then a step down and up.
+            if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, send,
+                Modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).weight(1f))
+            VolumeStep(zoneId, s, -1, act, send)
+            VolumeStep(zoneId, s, 1, act, send)
         }
     }
-}
-
-/** A step of the room's volume: on its scale, or a nudge where it has none. */
-private fun step(zoneId: String, s: VolumeScale, direction: Int, act: ((ServerClient) -> Unit) -> Unit) {
-    if (s.incremental) act { it.zoneVolumeStep(zoneId, direction) }
-    else s.stepped(direction)?.let { to -> act { it.zoneVolume(zoneId, to) } }
 }

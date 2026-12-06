@@ -5,6 +5,9 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 
+/** The reads on their way, shared by every client of the app (item 244: one ask per address at a time). */
+private val READS = SharedReads<JSONObject>()
+
 /**
  * Mallard's calls to a MusicD LMS Remote server (index.js), typed where a screen needs them typed.
  *
@@ -94,7 +97,7 @@ class ServerClient(
 
     /** The room's volume to [value] (0–100); for this phone's own player, the phone's (ThisPhone). */
     fun zoneVolume(zoneId: String, value: Double) {
-        ThisPhone.owning(zoneId)?.let { it.set(Math.round(value).toInt().coerceIn(0, 100)); return }
+        ThisPhone.owning(zoneId)?.let { it.set(Math.round(value).toInt().coerceIn(0, ThisPhone.maxVolume)); return }   // never past its maximum (item 267)
         post("/api/volume", JSONObject().put("zone_or_output_id", zoneId).put("value", value))
     }
 
@@ -162,6 +165,12 @@ class ServerClient(
         if (ThisPhone.own?.move(zoneId, queueItemIds, before, place, play) == true) { PlaybackChange.after("/api/queue/move"); return }
         post("/api/queue/move", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_ids", JSONArray(queueItemIds)).put("before", before ?: JSONObject.NULL)
             .apply { place?.let { put("place", it) }; count?.let { put("count", it) }; if (play) put("play", true) })
+    }
+
+    /** Played tracks put in again (item 253): after the playing one ([place] "next") or at the end; [count] as the queue was drawn. */
+    fun queueAgain(zoneId: String, queueItemIds: List<Long>, place: String, count: Int?) {
+        if (ThisPhone.own?.again(zoneId, queueItemIds, place) == true) { PlaybackChange.after("/api/queue/again"); return }
+        post("/api/queue/again", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_ids", JSONArray(queueItemIds)).put("place", place).apply { count?.let { put("count", it) } })
     }
 
     /** Every track after the playing one taken out (the phone's own list: each removed, as the server does). */
@@ -323,6 +332,9 @@ class ServerClient(
         post("/api/lms/player/" + enc(zoneId) + "/dstm", JSONObject().put("provider", provider ?: JSONObject.NULL))
     fun playerSync(zoneId: String, with: String?): JSONObject =
         post("/api/lms/player/" + enc(zoneId) + "/sync", JSONObject().put("with", with ?: JSONObject.NULL))
+    /** The player's maximum volume, 0–100 (100 = none; item 267): Lyrion's Mallard holds every level for it under it. */
+    fun playerMaxVolume(zoneId: String, max: Int): JSONObject =
+        post("/api/lms/player/" + enc(zoneId) + "/max-volume", JSONObject().put("value", max.coerceIn(0, 100)))
     fun renamePlayer(zoneId: String, name: String): JSONObject =
         post("/api/lms/player/" + enc(zoneId) + "/name", JSONObject().put("name", name))
 
@@ -348,7 +360,9 @@ class ServerClient(
     /** The bytes at [path] given [timeout] ms (the diagnostic log: the server reads Lyrion's logs for it). */
     fun bytes(path: String, timeout: Int): ByteArray = transport.bytes(path, timeout)
 
-    fun getJson(path: String, timeout: Int = timeoutMs): JSONObject = transport.json("GET", path, null, timeout)
+    /** A read; the same one already on its way (same server, same address) is joined, not asked again (item 244). */
+    fun getJson(path: String, timeout: Int = timeoutMs): JSONObject =
+        READS.read(address.baseUrl + path, { JSONObject(it.toString()) }) { transport.json("GET", path, null, timeout) }
 
     /** A POST; one that changes what a room plays tells the screens to ask again at once (PlaybackChange). */
     fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject {

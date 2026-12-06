@@ -79,9 +79,12 @@ has every step.
   and the volume levelling applied when it is on.
 - **This phone** — each phone a Lyrion player of its own: Mallard fetches each track (your file, or Qobuz's or TIDAL's),
   makes it Opus or keeps it bit-perfect, sends it to the phone and keeps the next ones ready. Leaving home, the phone
-  plays on from the room's track; coming home, the room gets the phone's list, ready to play.
-- **Audio Devices** — every Lyrion player, its power, name and Lyrion's settings for it (and random album radio,
-  hidden while Lyrion's Don't Stop The Music is on).
+  takes the queue of the zone that played last; coming home, the Default Home Zone gets the phone's queue. Neither
+  plays until you press Play.
+- **Audio Devices** — every Lyrion player, its power, name, maximum volume and Lyrion's settings for it (and random
+  album radio, hidden while Lyrion's Don't Stop The Music is on), and the queue's handover between home and away.
+- **Split Screen Mode** — on a tablet held sideways, an opened fold or a computer, browsing on the left and Now playing
+  with its Queue on the right.
 - **Plugins** — every Lyrion plugin's menus in the app (the side menu's Apps), Listen Later,
   Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the app's own screens, and installing,
   updating and removing plugins. Listen Later is built into the Mallard Plugin, with a cover for every saved album.

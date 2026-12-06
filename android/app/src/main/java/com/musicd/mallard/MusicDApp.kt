@@ -29,6 +29,7 @@ class MusicDApp : Application() {
         com.musicd.mallard.client.ThisPhone.deviceId = Store.deviceId(this)
         // Lyrion's password, when Mallard in Lyrion sits behind one (item 70): every request to Mallard carries it.
         com.musicd.mallard.client.ServerLogin.set(Store.loginUser(this), Store.loginPassword(this))
+        com.musicd.mallard.client.ThisPhone.maxVolume = Store.maxVolume(this)   // held from the first moment (item 267)
         com.musicd.mallard.client.ThisPhone.volume = PhoneVolume(this).also { phoneVolume = it }
         OfflineMode.init(this)   // offline by the side menu's switch, or the server lost (item 174)
         // Away, every screen's room is this phone's (Mandarin's AwayRoom): a screen opened on a room at home follows the phone.
@@ -56,7 +57,7 @@ class MusicDApp : Application() {
 internal object ComposeState {
     fun create() {
         listOf<Any>(AppUpdate, Reach, HomeKept, LibraryLive, LocalNow, MenuKept, MoveFollow, NativeShell, Notices, OfflineMode, OfflineToast, PhoneNow,
-            PlaylistAdd, RoomPoke, RoomAsk, SearchKept, TagsAsk, NavShelf, PhoneDownloads)
+            PlaylistAdd, PlayedFold, RoomPoke, RoomAsk, SearchKept, TagsAsk, NavShelf, PhoneDownloads, Split)
     }
 }
 

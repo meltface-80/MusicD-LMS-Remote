@@ -29,7 +29,19 @@ class ThisPhoneTest {
     }
     private val phone = Phone()
 
-    @After fun clear() { ThisPhone.volume = null }
+    @After fun clear() { ThisPhone.volume = null; ThisPhone.maxVolume = 100 }
+
+    @Test fun `a maximum volume is the slider's top, and no level set goes past it (item 267)`() {
+        ThisPhone.volume = phone; ThisPhone.maxVolume = 60
+        phone.level = 75   // Android raised it past (another app) before it was held
+        val z = client.zoneState("02:6d:aa:bb:cc:dd").zone!!
+        assertEquals(60.0, z.outputs[0].scale!!.max, 0.0); assertEquals(60, z.volumeTop)
+        assertEquals("never drawn past it", 60, z.outputs[0].volume)
+        client.zoneVolume("02:6d:aa:bb:cc:dd", 95.0)
+        assertEquals(listOf("set 60"), phone.did)
+        ThisPhone.maxVolume = 100
+        assertEquals(100, client.zoneState("02:6d:aa:bb:cc:dd").zone!!.volumeTop)
+    }
 
     @Test fun `this phone's volume is the phone's, and never reaches LMS`() {
         ThisPhone.volume = phone

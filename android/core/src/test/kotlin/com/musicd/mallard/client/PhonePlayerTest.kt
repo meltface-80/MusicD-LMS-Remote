@@ -97,4 +97,31 @@ class PhonePlayerTest {
         assertNull(a.byId(held = false))
         assertEquals("42", a.byId(held = true))
     }
+
+    @Test fun `another device's volume reaches this phone (item 260)`() {
+        val v = RelayCommand.parse("""{"cmd":"volume","value":42.4}""")!!
+        assertEquals("volume", v.cmd); assertEquals(42, v.level); assertEquals(0, v.delta); assertNull(v.mute)
+        assertEquals(100, RelayCommand.parse("""{"cmd":"volume","value":130}""")!!.level)
+        val r = RelayCommand.parse("""{"cmd":"volume","relative":-5}""")!!
+        assertNull(r.level); assertEquals(-5, r.delta)
+        assertEquals(true, RelayCommand.parse("""{"cmd":"volume","mute":true}""")!!.mute)
+        assertNull(RelayCommand.parse("""{"cmd":"volume"}"""))
+        assertNull(RelayCommand.parse("""{"cmd":"volume","value":"loud"}"""))
+    }
+
+    @Test fun `Lyrion's Mallard says this phone's maximum volume (item 267)`() {
+        val l = RelayCommand.parse("""{"cmd":"limit","max":60}""")!!
+        assertEquals("limit", l.cmd); assertEquals(60, l.max); assertNull(l.level)
+        assertEquals(100, RelayCommand.parse("""{"cmd":"limit","max":250}""")!!.max)
+        assertEquals(0, RelayCommand.parse("""{"cmd":"limit","max":-3}""")!!.max)
+        assertNull(RelayCommand.parse("""{"cmd":"limit"}"""))
+        assertNull(RelayCommand.parse("""{"cmd":"limit","max":"loud"}"""))
+    }
+
+    @Test fun `the report carries the phone's own level, null when fixed`() {
+        val j = reportBody("02:6d:aa", "pos", 3, 1000, true, volume = PhoneLevel(30, false))
+        assertEquals(30, j.getInt("volume")); assertEquals(false, j.getBoolean("muted"))
+        assertTrue(reportBody("02:6d:aa", "pos", 3, 1000, true, volume = PhoneLevel(null, false)).isNull("volume"))
+        assertEquals(false, reportBody("02:6d:aa", "pos", 3, 1000, true).has("volume"))
+    }
 }

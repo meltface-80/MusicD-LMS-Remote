@@ -2436,7 +2436,7 @@ window.__qualityBadge = function (a) {
       selectedZoneId = (prev && zones.some(z => z.zone_id === prev)) ? prev : zones[0].zone_id;
       zoneSel.value = selectedZoneId;
     } catch (e) { /* status banner handles */ }
-  }
+  } window.__loadZones = loadZones;   // split-screen.js: a zone chosen in the other half
   // Styled yes/no confirm. Resolves true/false. Falls back to native confirm.
   function confirmDialog(message) {
     return new Promise((resolve) => {
@@ -2611,37 +2611,6 @@ window.__qualityBadge = function (a) {
   // A fragment of per-artist link buttons for any artist string. Every name is
   // clickable and opens that artist's page (their own albums first, then the
   // albums they appear on).
-// ---------------------------------------------------------------------------
-// Whole-house actions, shared by both zone pickers (mini-transport and Now
-// Playing). Defined once at top level because those two live in separate
-// sibling IIFEs — see the note on esc() about scopes not being shared.
-// Delegated from document so it works for whichever popover is open.
-// ---------------------------------------------------------------------------
-(function initAllZoneActions() {
-  let busy = false;
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest && e.target.closest("[data-all]");
-    if (!btn) return;
-    e.stopPropagation();
-    if (busy) return;
-    busy = true;
-    const what = btn.dataset.all;
-    try {
-      const path = what === "pause" ? "/api/pause-all" : "/api/mute-all";
-      const body = what === "pause" ? {} : { how: what === "mute" ? "mute" : "unmute" };
-      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-      window.__showToast(what === "pause"
-        ? "Paused " + j.paused + " zone" + (j.paused === 1 ? "" : "s")
-        : what === "mute" ? "Muted every zone" : "Unmuted every zone");
-    } catch (err) {
-      window.__showToast(err.message, "error");
-    } finally { busy = false; }
-  });
-})();
-
   function artistLinkNodes(subtitle, linkClass) {
     const frag = document.createDocumentFragment();
     splitArtistParts(subtitle).forEach((part, i) => {
@@ -2919,7 +2888,7 @@ window.__qualityBadge = function (a) {
   }
 
   async function loadQueue() {
-    if (!currentSourceZoneId) return;
+    if (!currentSourceZoneId) return; const seq = loadQueue.seq = (loadQueue.seq || 0) + 1;   // only the newest load draws (item 236)
     const summary = document.getElementById("queue-summary");
     const list    = document.getElementById("queue-list");
     const empty   = document.getElementById("queue-empty");
@@ -2928,12 +2897,12 @@ window.__qualityBadge = function (a) {
     empty.classList.add("hidden");
     try {
       const r = await fetch(`/api/queue?zone=${encodeURIComponent(currentSourceZoneId)}`);
-      const j = await r.json();
+      const j = await r.json(); if (seq !== loadQueue.seq) return;   // a newer load began meanwhile: it draws, never both
       const items = j.items || [];
       if (!items.length) {
         summary.textContent = "";
         empty.classList.remove("hidden");
-        if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });   // its ⋯, ticks and grab pads (queue-edit.js, item 193)
+        if (window.__queueDrawn) window.__queueDrawn({ list, items, played: j.played || [], cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });   // its ⋯, ticks and grab pads (queue-edit.js, item 193)
         return;
       }
       // The server returns only the current + upcoming tracks (played ones
@@ -3004,9 +2973,9 @@ window.__qualityBadge = function (a) {
 
         list.appendChild(li);
       }
-      if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
+      if (window.__queueDrawn) window.__queueDrawn({ list, items, played: j.played || [], cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
     } catch (e) {
-      summary.textContent = "Couldn't load queue: " + e.message;
+      if (seq === loadQueue.seq) summary.textContent = "Couldn't load queue: " + e.message;
     }
   }
   function fmtDuration(secs) {
@@ -5422,11 +5391,9 @@ window.__qualityBadge = function (a) {
     return m + ":" + String(s).padStart(2, "0");
   }
 
-  function selectedZoneId() {
-    // Read from the existing zone selector in the topbar
-    const sel = document.getElementById("zone-select");
-    return sel && sel.value || null;
-  }
+  function selectedZoneId() { const sel = document.getElementById("zone-select"); return sel && sel.value || null; }   // the topbar's selector
+  // the zone a command goes to: the chosen one, once its own state is in — never the zone just left (item 234)
+  const chosenZone = () => (currentZone && currentZone.zone_id === selectedZoneId() ? currentZone : null);
 
   let lastTransportSig = "";
   // The cover for the playing track (v1.0.84 — it is what gives the floating
@@ -5478,12 +5445,13 @@ window.__qualityBadge = function (a) {
   }
 
   async function fetchState() {
-    const zid = selectedZoneId();
+    const zid = selectedZoneId(), seq = fetchState.seq = (fetchState.seq || 0) + 1;
     if (!zid) return;  // zone not selected yet — leave bar as-is
     try {
       const r = await fetch("/api/zone-state?zone=" + encodeURIComponent(zid), { cache: "no-store" });
       if (!r.ok) return;  // server/network error — keep current state
       const j = await r.json();
+      if (selectedZoneId() !== zid || seq !== fetchState.seq) return;   // a zone left meanwhile (item 234), or a newer ask out (239)
       renderZone(j.zone);
       saveTransportState(j.zone);
     } catch (e) {
@@ -5513,7 +5481,7 @@ window.__qualityBadge = function (a) {
     const muted = (zone.outputs || []).some(o => o.is_muted);
     const playing = zone.state === "playing" || zone.state === "loading";
     const barSig = [np.line1, np.line2, np.line3, np.image_key, np.source, zone.state, muted,
-                    volOutput ? volOutput.volume.value : "novol"].join("|");
+                    volOutput ? volOutput.volume.value + "/" + volOutput.volume.max + "/" + volOutput.volume.soft_limit : "novol"].join("|");   // its top too (item 267)
     if (barSig !== lastBarSig) {
       lastBarSig = barSig;
 
@@ -5534,7 +5502,7 @@ window.__qualityBadge = function (a) {
       if (volOutput) {
         const v = volOutput.volume;
         volSlider.min   = v.min   != null ? v.min  : 0;
-        volSlider.max   = v.max   != null ? v.max  : 100;
+        volSlider.max   = window.__volTop ? window.__volTop(v, volSlider) : (v.max != null ? v.max : 100);   // its maximum volume the top (item 267)
         volSlider.step  = v.step  != null ? v.step : 1;
         if (!userIsDraggingVolume) {
           volSlider.value = v.value;
@@ -5653,7 +5621,7 @@ window.__qualityBadge = function (a) {
     if (volOutput) {
       const v = volOutput.volume;
       npVolSlider.min  = v.min  != null ? v.min  : 0;
-      npVolSlider.max  = v.max  != null ? v.max  : 100;
+      npVolSlider.max  = window.__volTop ? window.__volTop(v, npVolSlider) : (v.max != null ? v.max : 100);
       npVolSlider.step = v.step != null ? v.step : 1;
       if (!userIsDraggingVolume) {
         npVolSlider.value = v.value;
@@ -5701,19 +5669,18 @@ window.__qualityBadge = function (a) {
   }
 
   async function seek(seconds) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       await fetch("/api/seek", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ zone_or_output_id: currentZone.zone_id, seconds })
-      });
-      setTimeout(fetchState, 200);
-    } catch (e) { /* seek is best-effort; fetchState() already scheduled above */ }
+      });   // asked again by play-watch.js, once (item 239: never a second fetch of our own)
+    } catch (e) { /* seek is best-effort */ }
   }
 
   async function control(command) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       const r = await fetch("/api/control", {
         method: "POST",
@@ -5724,13 +5691,12 @@ window.__qualityBadge = function (a) {
         const j = await r.json().catch(() => ({}));
         console.warn("control failed:", j.error || r.status);
       }
-      // Refresh quickly so the icon updates
-      setTimeout(fetchState, 200);
-    } catch (e) { /* transport control is best-effort; fetchState() already scheduled above */ }
+      // the icon follows at once: play-watch.js asks again after it (item 239: one fetch per tap, not two)
+    } catch (e) { /* transport control is best-effort */ }
   }
 
   async function setVolume(value) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       await fetch("/api/volume", {
         method: "POST",
@@ -5740,7 +5706,7 @@ window.__qualityBadge = function (a) {
     } catch (e) { /* ignore */ }
   }
   async function toggleMute() {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     const muted = (currentZone.outputs || []).some(o => o.is_muted);
     try {
       await fetch("/api/volume", {
@@ -5945,7 +5911,7 @@ window.__qualityBadge = function (a) {
   const stepMinus = document.getElementById("mt-vol-minus");
   const stepPlus  = document.getElementById("mt-vol-plus");
   function stepVolume(delta) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     const cur = parseFloat(volSlider.value);
     const min = parseFloat(volSlider.min);
     const max = parseFloat(volSlider.max);
@@ -5965,18 +5931,18 @@ window.__qualityBadge = function (a) {
   // volume. Poll ~2s while actively playing, but back off to ~6s when paused or
   // stopped — nothing changes there, so the old fixed 1.5s hammered LMS for no
   // reason. A self-rescheduling timeout re-reads the interval from live state.
-  let polling = false;
+  let polling = false, pollGen = 0;   // pollGen: the running loop's number — a loop left out by a hide and show ends (item 235)
   function pollDelayMs() {
     const playing = currentZone && (currentZone.state === "playing" || currentZone.state === "loading");
     return playing ? 2000 : 6000;
   }
   function startPolling() {
     if (polling) return;
-    polling = true;
+    polling = true; const me = ++pollGen;
     const loop = async () => {
-      if (!polling) return;
+      if (!polling || me !== pollGen) return;
       await fetchState();
-      if (!polling) return;
+      if (!polling || me !== pollGen) return;
       pollTimer = setTimeout(loop, pollDelayMs());
     };
     loop();

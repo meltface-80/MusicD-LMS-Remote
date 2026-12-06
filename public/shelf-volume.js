@@ -12,6 +12,7 @@
  *   const vol = ShelfVolume.create({ zone, zoneId, clamp, onOpen });
  *   vol.sync(zone)   after every poll: the button, and the sheet if open
  *   vol.close()
+ *   vol.refresh()  draw the panel for the zone now
  */
 (() => {
   "use strict";
@@ -48,14 +49,14 @@
       return Number.isFinite(Number(v.soft_limit)) ? Math.min(max, Number(v.soft_limit)) : max;
     }
     // How far along the slider is filled (v1.9.10, from Mandarin v0.8.28):
-    // shelf.css draws a thicker track than the browser's hairline, filled to
+    // zone-picker.css draws the remote's track, filled to
     // the level, and needs the fraction to draw it.
     function fill() {
       // Read with Number.isFinite, never ||: a dB volume runs -80 to 0, and
       // `|| 100` would take its 0 for a missing maximum.
       const s = $("#vol-slider"), min = Number(s.min), max = Number(s.max);
       const lo = Number.isFinite(min) ? min : 0, hi = Number.isFinite(max) ? max : 100;
-      s.style.setProperty("--fill", (hi > lo ? o.clamp((Number(s.value) - lo) / (hi - lo), 0, 1) * 100 : 0).toFixed(1) + "%");
+      s.style.setProperty("--vol-fill", (hi > lo ? o.clamp((Number(s.value) - lo) / (hi - lo), 0, 1) * 100 : 0).toFixed(1) + "%");
     }
     /** @param {any} v */
     function paint(v) {
@@ -159,9 +160,13 @@
       const v = volumeOf(zone);
       $("#mt-vol-btn").disabled = !v;
       if (!v) close();
-      else if (!$("#vol").classList.contains("hidden") && !held()) paint(v);
+      else if (shown_() && !held()) paint(v);
     }
-    return { sync, close };
+    // the panel shown, in its sheet or at the foot of the zone picker (zone-volume.js, item 257)
+    const shown_ = () => { const p = document.querySelector(".vol-panel"); return !!p && !p.closest(".hidden"); };
+    /** Draw the panel for the zone now (it has just moved into the zone picker). */
+    function refresh() { const v = volumeOf(o.zone()); if (v) paint(v); }
+    return { sync, close, refresh };
   }
 
   /** @type {any} */ (window).ShelfVolume = { create };

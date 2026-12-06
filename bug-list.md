@@ -1575,6 +1575,572 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+238. **Mallard: a late answer from the network just left never raises "can't reach the server"** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Mallard looks at the server on a thread of
+     its own; coming back on screen, a network change or Try again starts a new look but never took back the one already
+     out. That older look, answering after the newer began (often a miss from the Wi-Fi just left), counted toward the
+     two misses in a row that raise the banner, and what it said could overwrite the newer look's answer. Now each look
+     has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
+     ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
+
+267. **A maximum volume per player** (owner, 6 Dec: "I want a max volume limiter in mallard. I don't think LMS natively has
+     this feature … per device … Max volume (0-100) - [  ] … If set to 60, then neither the slider or + will allow volume to
+     increase past 60. This must never allow volume to increase past its setpoint … I'd set the slider 0-60 … This is
+     important and must always work"). Lyrion has none (its ceiling is a constant 100). Settings → Audio Devices → a player →
+     Max volume, a box in both apps (0–100, empty for none). The plugin keeps it per player (`VolumeCap.pm`, its prefs) and
+     holds it INSIDE Lyrion: every player's volume, whoever sets it — Mallard, the web page, Material, Lyrion's own pages, a
+     remote, an alarm, a synced player — goes through Lyrion's one `Slim::Player::Client::volume`, which the plugin wraps,
+     so a level over the maximum never reaches a player even for a moment; set lower than the level, the player comes down
+     at once. Every screen's slider runs 0 to the maximum (zone-state's `max`/`soft_limit`), so it cannot be dragged past.
+     A phone's player, whose volume is the phone's own, is told its maximum ("limit") and holds Android's media volume (or
+     the USB DAC's level) under it: the slider, − and +, the volume keys (taken by Mallard's media session while a maximum is
+     kept) and anything else that raises it (brought back down at once while it plays). Tests: lms-plugin/test/volumecap.t
+     (23; failing with the hold or the pref backstop taken out), phonelevel.t's cap cases, core VolumeHoldTest/ThisPhoneTest/PhonePlayerTest/
+     AudioDevicesTest, lib/audiodevices.test.js (one table for the box in both apps). *On dev (testing).*
+     FOLLOW-UP (owner, 6 Dec: "Webpage shows 0 - 100 … should show what's set, 58"; "no indicator suggests it is set to 58 in
+     the settings"): the web page's sliders (the zone picker's and Now playing's) took the top but kept index.html's "100" under
+     their right end, and the mini player skipped repainting when only the top moved. zone-volume.js `__volTop` gives both the
+     top (soft limit, as shelf-volume.js) and writes it under the slider; the mini player's signature carries max/soft_limit.
+     Both apps' Max volume row has a line under it, read back from Lyrion: "Set to 58: the volume never goes above 58." / "No
+     maximum: the volume goes up to 100." (core `maxVolumeNote` = audio-devices.js), and Done lets Mallard's box go. Tests:
+     lib/zonevolume.test.js, lib/audiodevices.test.js, AudioDevicesTest; on a real Lyrion the picker and Now playing read
+     0–58, then 0–100 once the maximum is cleared. *On dev (testing).*
+
+266. **Updates no longer change a phone's Volume control, and Lyrion's volume is the phone's** (owner, 6 Dec: "Again, the
+     update reverted the R7 back to fixed 100% … I don't understand how mallard is causing this as this is a Lyrion setting
+     … I want the plugin updates/app updates to stop changing the settings for volume control … I want another app to be
+     able to control another app's volume"). The Mallard plugin creates a phone's Lyrion player, and set it to Fixed at 100%
+     (and the level to 100) every time it started it — every Lyrion restart, so every update. It no longer touches either:
+     Volume control is the owner's. And while it is Variable, Lyrion's volume IS the phone's: a change from Material,
+     Lyrion's web page or any remote is sent to the phone (as Mallard's slider is, item 260), and the phone's own level
+     (its buttons, Mallard; said at once while paused too) is written back as Lyrion's, not for 3 s after a change from
+     Lyrion, whose reports may be older (PhoneLevel.pm). Fixed: Lyrion leaves the phone alone. The apps' Audio Devices page
+     offers the choice for a phone again (item 264 had taken it away), saying what each does. phonelevel.t; the real-Lyrion
+     e2e: Material's 55 told to the phone, the phone's 60 written back, Fixed told nothing, Variable kept over a restart.
+     *On dev (testing).*
+
+265. **Mallard's volume for another phone's room sticks where it is set, and − and + move it** (owner, 6 Dec: "The volume
+     slider on my phone with the t25 app doesn't control the r7 volume … it's now set at 28 but springs back and the - & +
+     don't work … Webpage does it"). The log has every command reaching the R7 (43, 56, 66, 77, 80 from the slider), but
+     the Nothing Phone's screen drew the room's last read, polled every 2–6 s, so the slider jumped back to 28 as it was let
+     go, and each − or + was worked out from that 28 again: 29 sent five times over, 27 once — undoing the slider. And on a
+     phone whose media volume has coarse steps 28 and 29 are the same step, so 29 changed nothing. Now the level sent is
+     held on screen, and the steps go from it, until the room answers or 4 s pass (core VolumeHold); the room is read again
+     at once after each change; and a phone asked a level off the one it reads always moves a step that way (core
+     VolumeIndex, PhoneVolume.set). VolumeHoldTest.
+     *On dev (testing).*
+
+264. **A phone's Audio Devices page has no Fixed/Variable volume choice** (owner, 6 Dec: "if I go to a devices audio devices
+     settings which partially mirror LMS settings and set the volume from fixed 100% to variable it is fine until an
+     update and it reverts to fixed 100% … Is it because Mallard doesn't have a save button like LMS"). Not a save button:
+     the choice was saved in Lyrion, but a phone's own player (the R7's) is set back to fixed at 100% by the plugin
+     whenever it starts it (Phones.pm _up — every Lyrion restart, so every update), and the choice never changed the sound:
+     the phone's volume is its own, and every device's slider already sets it (item 260; the log has the R7 going 30 → 34
+     from the Nothing Phone). Owner's choice: say so. A phone's page (02:6d:…) shows "Volume control — The phone's own",
+     its ⓘ explaining, in place of the choice; every other player keeps it. Both apps, one rule and the same words (core
+     AudioDevices.prefShown / PHONE_VOLUME[_INFO], web audio-devices.js); AudioDevicesTest, lib/audiodevices.test.js (the
+     web page drawn for a phone and a Squeezebox). *On dev (testing).*
+
+263. **Split screen on a tablet is half and half** (owner, 6 Dec: "Tablet webpage and android app split screen view set to
+     50/50 split"). A tablet held sideways shares the screen half and half, as an opened fold does; its left side was a
+     phone's width (430). One rule in both apps (core SplitScreen.left, public/split-layout.js left), one table
+     (SplitScreenTest, run by lib/splitlayout.test.js); a computer's divider is unchanged. *On dev (testing).*
+
+262. **Every album view's way back is a brass (<) at the top left, nothing else** (owner, 6 Dec: "Split screen view on
+     tablet and desktops … When on the carousel and I tap on an album it still shows the (< Remote) button under the (<)
+     button … this must be how all album views should display the (<) button only and brass. This includes the shelf on
+     non split screen views with 3 column album views. Tablet and desktop 3 column album views currently have a (x) top
+     right. That's wrong"). The web Shelf's album view: its Back is Mallard's brass disc at every width (40, top left, 12
+     in; the × it turned into from 720px is gone), and the corner pills (‹ Remote, Wall Display) step aside while it is
+     open (`html.shelf-album`, by visibility so the shelf still stands under them after). The remote's album page and
+     Mallard's (AlbumScreen, ShelfCorners) already had it; lib/albumback.test.js holds all three. *On dev (testing).*
+261. **The volume in every mini player's zone picker, one slider everywhere** (owner, 6 Dec: "The home screen of the Android
+     app on a phone is near perfect for the zone selector and volume control / Just need the - & + to move up slightly from
+     the slider and a slightly bigger space between them / Then apply that layout to all mini transport bars"; "The tablet
+     non split view is wrong. It shows the volume control still as a separate button and the slider indicator dot is not
+     centred on the line"; "The shelf in landscape non split screen view is the same"; then: "All Now playing screens have
+     separate zone selectors and volume buttons … the sliders need to all match. Use the one from the android app now
+     playing screen … Applies to tablets, phones, desktops, TV's").
+     Done: every mini player and Shelf bar, both apps, every screen size, has no volume button; the zone's volume is at the
+     foot of its zone picker, as Mallard's phone Home had it, with − and + 16 apart and lifted 14 clear of the slider (Mallard
+     `ZoneVolume.kt` STEP_GAP/SLIDER_GAP; web `zone-views.css`). Now playing keeps its own zone and volume buttons; the web's
+     volume sheet is Mallard's Now playing sheet (the speaker and level 26 in brass, the slider across, − and + 44 brass
+     rings). ONE slider, Mallard's, on every web screen (`zone-picker.css`): a 6 px track drawn as the track, the 22 px brass
+     thumb lifted −8 onto its middle — Safari centred a thumb on the old unstyled track and the −8 lifted it off the line —
+     and no other stylesheet moves it. lib/zonevolume.test.js. *On dev (testing).*
+258. **The bottom row and the mini player docked side by side in landscape** (owner, 6 Dec: "On large desktop screens …
+     To the left of it, add the bottom bar like a tablet in landscape has, reduce the length of the mini transport bar to
+     accommodate it / 25/75 split … The height will match the mini transport bars height which needs to increase by 15% …
+     Tablet webpage and android app - 50/50 split, once the bottom bar is moved the combined bottom button bar and mini
+     transport bar will drop to the bottom of the screen … Also add back and skip buttons to all the landscape mini
+     transport bars / < Play/pause > / Use the same style as the now playing screen"; answer: "Docked, no phones").
+     Done: held landscape on a tablet (shorter side 600 or more) or a computer, the row (the same buttons, a switched-off
+     feature's hidden, evenly spaced) takes the left of the foot and the mini player the rest, both 112 tall (the docked
+     bar's 97 grown by 15%, its cover 74), welded to the bottom of the screen; the mini player gets ⏮ ⏯ ⏭ in Now playing's
+     style. 50/50 on a tablet, 25/75 on a computer. Web `dock.css` (the row pads for the home indicator, the mini player is
+     lifted by the base rule alone; with no mini player the row is the full width at 58); Mallard `BottomDock.kt` on every
+     screen with the mini player (MiniPlayer, LocalMini and TouchNav read `LocalDocked`), core `Dock` (DockTest = the same
+     screens). Phones and upright tablets are unchanged. lib/dock.test.js (+ lib/safearea.test.js). *On dev (testing).*
+257. **The volume at the foot of the zone picker; next on a phone's mini player** (owner, 6 Dec: "Add the volume bar (when
+     not set to fixed 100%) to the bottom of the zones selector … This will match across all the UI for the mini transport
+     bars. But will for the Android app on a phone and phone webpage allow us to move the zone selector across to the right
+     where the volume button is … to make space for the skip button"; "Android app and phone webpage … add a skip button
+     only in the same style as the now playing screen"; answer: "⏯ ⏭ art+track zone").
+     Done: the mini player's zone picker ends with VOLUME, the level with − and + over the slider, for a zone whose volume
+     isn't fixed — web `zone-volume.js` (the page's one volume panel moves in while the picker is open, so its handlers are
+     the sheet's: the remote's and the Shelf's), Mallard `ZoneVolume.kt` in PlayOnMenu (the sheet's slider and steps, shared).
+     On a phone (shorter side under 600: Mallard's ScreenSize.portraitOnly, touch-layout.css) the bar is play/pause, next
+     (Now playing's brass glyph; web `mini-skip.js`), the cover and the track, then the zone; the volume button goes.
+     Tablets and desktops keep it. lib/zonevolume.test.js. *On dev (testing).*
+
+256. **The web Shelf as the scrolling list on an upright tablet** (owner, 6 Dec: "the same changes to the shelf for portrait
+     view … apply to the webpage portrait versions for tablets"; answer: "The scrolling list"). Item 250 made the phone held
+     upright a list of rows; an upright iPad still drew the flicking shelf in a strip under the choices.
+     Done: shelf-rows.js `page()` — a phone upright as before, or any page at least 561 wide that is a quarter taller than
+     wide (an iPad, a 10" Android tablet upright); an opened fold (nearly square), landscape and desktops keep the shelf.
+     On a tablet the choices stay above the rows and only the lane's tab is cleared (shelf-rows.css); folded away, the rows
+     start under the Remote pill as on a phone. lib/shelfrows.test.js holds the screens. *On dev (testing).*
+
+260. **Another device's volume for This phone** (owner, 6 Dec: "volume control from my Nothing phone's Android app doesn't
+     control the FiiO R7 app's volume for the R7's internal DAC"). A phone's player is fixed at 100% in Lyrion and its
+     volume is the phone's own (Android's media volume, or its USB DAC's level). So the Nothing Phone's slider for the R7
+     moved Lyrion's volume, which the R7 never hears (the relay ignores audg), and the zone showed no volume at all.
+     Done: the phone says its own level with every report (`volume` 0–100, null when it can't be changed; `muted`: core
+     reportBody/PhoneLevel, PhoneRelay); /api/zone-state shows that level for its zone; /api/volume for its zone goes to the
+     phone over its event channel ({ cmd: "volume", value | relative | mute }: plugin `PhoneLevel.pm`, Phones setVolume,
+     ApiZones), and Mallard sets it (PhoneRelay "volume", core RelayCommand). With no phone listening, Lyrion's volume is
+     used as before. lms-plugin/test/phonelevel.t (12), PhonePlayerTest (2 new). End to end against the sandbox Lyrion
+     with a fake phone: the zone showed 30 once the phone said so, the slider to 55 told the phone 55, a step of -5 and
+     mute reached it, and a fixed level hid the slider. *On dev (testing).*
+
+259. **A paused track on This phone skipped to the next one when resumed** (owner, 6 Dec: "Playback to the Android app on
+     the FiiO R7 has stopped a few times and I don't know why"; the 10:37 log). At 10:36 the R7 paused itself (Android
+     said its sound output had gone) and Lyrion was told; resumed from the Nothing Phone at 10:36:57, Lyrion RESTARTED the
+     paused Qobuz track at the paused place, the restart failed ("stream failed to open [qobuz://18440954.flac]") and Lyrion
+     went on to the next track, 1 min 30 s of the song lost. Lyrion restarts a paused track whenever nothing is streaming
+     (StreamingController _JumpOrResume), and a phone's player is always in that state: a track it plays by its id is let
+     go at once and said delivered (Relay.pm _fromPlugin). Every resume on a phone reopened the track.
+     Done: `ResumeInPlace.pm` wraps the controller's resume and pause. For a phone player alone in its group, paused with
+     nothing streaming, whose relay holds the paused track for a phone that is listening (Phones::resumesInPlace, Relay
+     holdsCurrent), it drops the controller's resumeTime first, so Lyrion sends strm u and the phone plays on where it
+     stopped. Any other player resumes as Lyrion always did. lms-plugin/test/resumeinplace.t (9; two failing without the
+     drop). End to end against the sandbox Lyrion with a fake phone: before, resuming told the phone "stop" and the track
+     again from 5.7 s; now it tells it "resume". *On dev (testing).*
+
+255. **The live queue's own options** (owner, 6 Dec: "The queue history selection options, apply this to the live queue as
+     well"; answered "Play from here, Next, End, Remove"), every screen, both apps.
+     Done: a tap on an upcoming track (not the playing one, not while choosing) opens its options in the same zone-picker
+     popover as a played track's: Play from here, Play next, Move to end, Remove (QueueMenu.LIVE in web queue-edit.js =
+     core QueueMenu; the popover is public/queue-options.js, Mallard QueuePlayed.kt QueueOptions). Play from here no longer
+     asks first; Remove still does. The moves go through /api/queue/move as the ⋯'s do. lib/queueedit.test.js (a tap
+     opens the four, each does its work), QueueMenuTest. *On dev (testing).*
+
+253. **The Queue's played tracks** (owner, 6 Dec: "Once tracks have played they disappear from the queue. I'd like a
+     history of the tracks played, so if I wanted I can go back … up the queue and select a track again which would give
+     me the option to play track next, play from here and add to end of queue … Multi-select would be added as well. This
+     will work exactly like the current queue with the same UI. The queue history play option UI will match that of the
+     zone selector"), every screen, both apps.
+     Done: Lyrion keeps the played tracks in its list; /api/queue now sends them as `played` (oldest first, each by its
+     place, the latest 100: lib/zonesview.js = Zones.pm queueOut), and the Queue shows them above "Now playing" behind a
+     fold, "N played earlier" (web queue-edit.js, Mallard QueuePlayed.kt). A tap opens the track's options in the zone
+     picker's look (its title, then three boxed buttons): Play next, Play from here (/api/play-from-here), Add to queue.
+     A long press or the ⋯'s "Select played tracks" chooses among them, the ⋯ then putting the chosen in again (the
+     QueueMenu table, lib/queueedit.test.js = QueueMenuTest). POST /api/queue/again (lib/queue-routes.js againPlan =
+     QueueMove.pm, ApiZones.pm): each track again by its url, `playlist insert` (in reverse, so they play in order) or
+     `playlist add`, a stale `count` 409. The phone's own list copies its items (OwnMove.again, OwnList, LocalPlay).
+     *On dev (testing).*
+
+254. **The Shelf's top strip on tablets and desktops** (owner, 6 Dec, with a photo of an iPad in landscape). The Shelf on
+     desktops and tablets (the web page, and Mallard in landscape) had the same thick bar at the top as split screen had:
+     end it just below the "‹ Remote" and "Wall Display ›" buttons.
+     Done: the stage kept room above the spines for the tallest divider card there can be (a wide card raised over
+     another, in perspective, 1.5 of a spine) and on a wide screen also centred the shelf in its height. Under the pills
+     it now keeps a letter card's room (0.8 of a spine; a raised or turning card may rise into the pills' strip) and
+     stands at their foot; where a wide stage gives no tall card, the cover may be 62% of its width instead of 55%, so the
+     height isn't left empty below instead. shelf.js layout = core ShelfGeometry.of (`under`), ShelfTest holds the
+     page's measures. *On dev (testing).*
+252. **The Shelf's rows: Spin, the right edge, split screen's top** (owner, 6 Dec, with screenshots of Mallard and an
+     iPad's split screen, after item 250). Spin didn't spin the shelf, and once pressed its animation never stopped. Move
+     the quality onto the date's line ("16/44.1 • 2009") with the genre above it, both to the right edge — split screen
+     too. In split screen the strip at the top where "‹ Remote" is was taller: end it just below the Remote button.
+     Done: Mallard's shelf moves on its own clock (ShelfStage.kt shelfClock), which only the 3D stage ran — the rows
+     run it too, so a spin moves on and lands and the button stops. In both apps the list follows a spin, the album in
+     front in its middle (core ShelfRows.front/topFor, one table), and that album is marked brass. On the right, the
+     genre over "quality • year". The web's narrow screens kept the corner pills' room twice (shelf-pick.css's and the
+     rows' own): one now, the rows starting 8px under the Remote pill. *On dev (testing).*
+
+251. **A tag-views test that failed now and then on CI** (found 6 Dec, PR #575's Tests run, passed when run again).
+     lms-plugin/test/lyrionviews.t checked the first look's time (Time::HiRes) against Perl's whole-second time(), which
+     can lag the fine clock, so a look due in exactly 60 s could read as over 61. Both sides are Time::HiRes now and the
+     window is 59–60.5 s, which a look at 59 or 61 s fails (the old 50–61 let both through).
+     Done. *On dev (testing).*
+
+250. **Phones held upright: the Shelf as rows you scroll up and down** (owner, 6 Dec). On a phone-sized screen in
+     portrait (not a Fold or a flip), in Mallard and on the web page, the Shelf's albums run down the screen as
+     horizontal spines you swipe up and down. Each spine has a small cover at the far left, then two lines: the artist
+     (top) and the album (bottom). At the far right are the quality (top) and the date (bottom). The genre sits a little
+     right of centre, one word to a line ("Alternative & Indie" shows Alternative over & Indie). No big cover in the
+     middle as on the upright shelf. A tap opens the album page in use. Normal phones only (not flip), both apps.
+     Done: narrower than 600 and half again as tall as wide (core ShelfRows.on: a phone upright, a Flip opened or a
+     Fold's cover screen — not a phone on its side, an opened Fold, a flip phone's outer screen or a tablet), the shelf
+     is a list in its own order and choices: cover, artist over album, the genre just left of the quality and year (its
+     first word over the rest; owner, 6 Dec: closer to them), the quality over the year. A tap opens the album page as tapping the case in front does.
+     Entering, the album in front is at the top; the "flicking through the shelf" help waits while it is rows.
+     Web shelf-rows.js/.css, Mallard ShelfRowsList.kt; one table (ShelfRowsTest / lib/shelfrows.test.js). *On dev (testing).*
+
+249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
+     its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in
+     the Shelf's own button style (its "‹ Remote" / "Wall Display ›" pills). Every screen size, the web page and Mallard.
+     Done: shown with the controls bar, "‹ Shelf" at the top left (only while the Shelf is switched on; it replaces the
+     wall display and takes the chosen zone) and "Remote ›" at the top right (the remote, or Lyrion's /mallard/), in the
+     Shelf's pill sizes, edge and ink on the bar's veil. Where the bar would run under a pill (a phone) it drops below
+     them. Web only: Mallard has no wall display. display-ways.js; lib/wallways.test.js. *On dev (testing).*
+
+248. **Wall display: Mallard's progress bar and Now playing's type** (owner, 6 Dec, with a photo of the wall). The thin
+     white line becomes Mallard's Now playing progress (the brass level meter, times under it), and the title and
+     artist lines take Now playing's fonts (the serif title, Manrope below). Every screen size, the web page and Mallard.
+     Done: the strip's track is in Young Serif, the artist brass under it and the album dim on its own line, as Now
+     playing; the progress is Mallard's level meter (hifi.css's segments, brass over faint) with elapsed and length under
+     it, left and right. The slides leave the taller strip its room. Web only: Mallard has no wall display.
+     lib/wallstrip.test.js holds it to hifi.css and the Mallard palette. *On dev (testing).*
+
+247. **Wall display: a zone chooser in its controls bar, in Mallard's look** (owner, 6 Dec, with a photo of the wall).
+     Tapping the wall display shows its controls bar (Auto, Art, Photos, Bio, Review, Library); a zone chooser goes there,
+     looking as Mallard's zone chooser does. It ONLY changes which zone the display shows — it plays, moves and stops
+     nothing. The bar itself takes Mallard's look (dark glass, brass for the chosen one) instead of the white pill.
+     Done: the bar starts with a zone button (the mini player's zone glyph in brass and the zone on screen); its list,
+     in the mini player's zone picker rows, is Follow the music and every zone. A choice pins the display (the address
+     keeps ?zone=, so a reload keeps it) and sends nothing to Lyrion. The bar is Mallard's glass with a brass edge,
+     Manrope, the chosen mode a brass pill. Web only: Mallard has no wall display. The controls moved out of display.js
+     into display-controls.js; lib/wallcontrols.test.js runs it on a stand-in page. *On dev (testing).*
+
+246. **Split screen: the Shelf beside the Remote keeps only Spin** (owner, 6 Dec, with a photo of the tablet). With the
+     Shelf in one half and the Remote (Home or Now playing) in the other, the Shelf's own transport row (previous,
+     play/pause, next, the playing track, zone and volume) repeats what the other half shows: in split screen the Shelf
+     shows only its Spin button there, and no Wall Display button. Web tablets and desktops, and Mallard's tablets.
+     Done: the web Shelf marks itself shelf-split while it is the left side of a split page (shelf-page.js): its bar keeps
+     the shelf's own row and Spin; the Wall Display pill, zone menu and volume go; Remote goes back to the left side; and
+     it never leaves for the wall display when idle. Mallard's Shelf bar draws only that row in the left side
+     (LocalSplitLeft). lib/splitlayout.test.js holds both. *On dev (testing).*
+
+245. **The Shelf's zone chooser and volume, as the mini player's** (owner, 6 Dec, with screenshots). The Shelf's "Play in"
+     list and its volume card are its own; they become the mini player's (which is Now playing's): the zone sheet with
+     All zones (Pause, Mute, Unmute), Play on, Group zones and Device power, and the same volume card. The Shelf bar's zone
+     and volume buttons turn Mallard brass. Every screen size, the web page and Mallard.
+     Done: the web Shelf draws the remote's own markup and rules (public/zone-picker.css, moved out of style.css, and
+     zone-views.js, which now also answers All zones for both pages; lib/zonepicker.test.js holds the two pages to one
+     shape); Mallard's Shelf bar uses the mini player's PlayOnMenu and volume sheet. *On dev (testing).*
+
+239. **The web page: one state fetch per tap, and an older answer never repaints a tap** (owner, 5 Dec: "Fix the other
+     race conditions too"; found looking over the code after item 223). Play/pause on the web page asked for the zone's
+     state twice (its own refresh, then play-watch.js's), and seek did the same; two answers in flight could come back in
+     either order, and the older one drew the button back for a moment. Now a tap asks once (play-watch.js), and an
+     answer older than the newest ask is dropped. On the Shelf, a poll already out when play/pause is tapped answered
+     with the zone from before the tap and flipped the button back; such a poll is now dropped. On a real Lyrion 9.2:
+     state fetches in the 1.1 s after a tap 2 before, 1 now; on the Shelf (a poll held across the tap) the button went
+     Play → Pause → Play before, and stays Play now. *On dev (testing).*
+
+237. **Mallard: a room chosen just after This phone wins; the phone never plays anyway** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). At home, choosing This phone says hello to Lyrion
+     on a worker thread; choosing a room says goodbye. The goodbye looked for the phone's player at once — and while the
+     hello was still out there was none yet, so it did nothing; the hello, answered, then started the phone's player
+     and its sound though a room had been chosen. Now each choice only says what is wanted, and the steps toward it run
+     in order on the one worker thread (core `HereSwitch`): a hello answered after a room was chosen is said goodbye to
+     at once and never played. New core HereSwitchTest (5; the late hello's case failing without the check).
+     *On dev (testing).*
+
+236. **The web page's queue is drawn once, whatever order its loads come back in** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). Each load of the queue (opening the Queue tab, a
+     move, Play from here) cleared the list, asked the server and drew what came back. Two loads at once both drew:
+     every track twice, two "Now playing" dividers, and the ticks and grab pads put on twice. Now each load has its
+     number and only the newest draws (an older one's error doesn't overwrite it either). On a real Lyrion 9.2 (the first
+     load's answer held 1.5 s, a second load 0.2 s after it): 4 rows and 2 dividers for a 2-track queue before; 2 and 1
+     now. *On dev (testing).*
+
+235. **The web page polls once, however often it is hidden and shown** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). The mini player asks for the zone's state every 2 s while
+     playing, stopping while the page is hidden. Shown again while a poll was still out, the page began a new round of
+     polling and the old round, once its answer came, went on too: two rounds, three after the next quick hide and
+     show, each asking Lyrion every 2 s. Now each round has its number and only the newest goes on. On a real Lyrion
+     9.2 (each answer held 0.8 s, three quick hides and shows): 12 asks in 12 s before, 4 now. *On dev (testing).*
+
+244. **Mallard: coming back on screen asks each thing once, not over and over** (owner, 6 Dec, from the server log of
+     1.6.67t21). Brought back on screen, Android briefly reports none → off screen → home → on screen within 300 ms, and
+     each part of the app that looks again on that asked for itself: /status four times (the reach banner, offline mode,
+     the way home or away, the menu) and /library/albums six times at once, every ask on Lyrion's one thread. Now a read
+     of an address already on its way waits for that read and is given its answer (core `SharedReads`, in
+     ServerClient.getJson; nothing is kept once it lands, so the next read asks again). New core SharedReadsTest (4; the
+     two "asked once" cases failing with sharing off). *On dev (testing).*
+
+243. **Lyrion restarting: the library answers at once, from the rows kept on disk** (owner, 6 Dec, from the server log of
+     1.6.67t21). Each time Lyrion started, the plugin's library index was read again from Lyrion's albums (11–15 s), and
+     Mallard's Home asks for about 15 things at once: they waited 10–29.5 s behind the build, Mallard's requests timed
+     out and it logged "[OFFLINE] a request missed". Now each build keeps the rows it read (Lyrion's own, before the
+     edits, merges and versions, which are laid on fresh each time) in Lyrion's cache folder with Lyrion's last scan and
+     album count (`IndexDisk.pm`, as the old server's index-cache.json). The first ask after a restart is answered from
+     them at once; when the library moved while Lyrion was off, they answer while the new index is built behind them. An
+     index made from them writes nothing back and starts nothing in the background (covers, labels, release dates wait
+     for Lyrion's rows); a file that can't be read is not used. Not done: a "Lyrion is starting" status — with the rows
+     kept, a restart no longer waits, so only the very first start (no file yet) still builds while screens wait.
+     lms-plugin/test/index.t (+9; four failing on the old Index.pm). On a real Lyrion 9.2: eight answers (library,
+     facets, two albums, stats, artists, random, search) the same, types included, from a fresh build and after a
+     restart from disk (no build after it: the file was not written again). *On dev (testing).*
+
+242. **The label search asks the Qobuz plugin, not Lyrion's album info four times** (owner, 6 Dec, from the server log of
+     1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
+     race: the handler only builds its menu row and writes nothing. It was the plugin's label search (LabelScan.pm
+     `_lyrion`): it asked Lyrion's album info, then its Qobuz section (Lyrion builds the whole menu again for that, every
+     plugin's handler with it), then both once more 2.5 s later if no label was found — every ask on Lyrion's one thread.
+     Now a Qobuz album's label is read from the Qobuz plugin's own album (`ById::qobuzLabel`, its API's getAlbum, as
+     ById's covers): no album-info menu at all, and a Qobuz album with no label is believed. Lyrion's album info is asked
+     only when Qobuz can't be (not enabled, no account, the album not found). The server's own label scan
+     (lib/lmslabels.js) can't reach the Qobuz plugin's API and is unchanged. New lms-plugin/test/labelqobuz.t (7; four
+     failing on the old way). *On dev (testing).*
+
+241. **The plugin's library index read by a helper program, off Lyrion's thread** (owner, 6 Dec: "add the index helper
+     as an item"). Lyrion runs on one thread; heavy work goes to separate programs (its own scanner, the transcoders).
+     The plugin's index read every album row and its facts on that thread, a page at a time, after every scan: on a
+     large library, minutes of steps between everything else Lyrion does. Now a helper program does that reading
+     (`IndexHelper.pl`, started and watched by `IndexJob.pm`): Lyrion's own perl starts it, as Lyrion starts its scanner,
+     on every platform (one quoted command line on Windows). It opens Lyrion's library database READ-ONLY (WAL: a reader
+     never holds up the scanner's writes) and its persistent database for the plays. It makes the rows by the same SQL
+     and rules as Lyrion's albums query (`AlbumRows.pm`: its join, its collation, the disc in the title, favorites_url,
+     artwork, release types) and the facts by the same queries (`Facts.pm`, moved out of Library.pm). It writes them
+     where item 243 keeps them. Lyrion's thread now only reads that file, lays the edits, merges and versions on, and
+     swaps the index in; that last step is still on its thread, as one step. Wherever the program can't run (Lyrion not
+     on its own perl, a database that isn't SQLite, the program failing or taking over 15 minutes), the rows are read on
+     Lyrion's thread as before, and after a failure the program rests an hour. New lms-plugin/test/indexhelper.t (32,
+     on a real SQLite stand-in of Lyrion's database in WAL mode: the rows as Lyrion's, the program run for real while a
+     write is held open, failures, the starter). index.t +6 (helper rows used, its file kept, both fallbacks; failing
+     on the old Index.pm). On a real Lyrion 9.2 the program ran inside it: its rows and facts are the same as the build on
+     Lyrion's thread (as parsed JSON), and so are eight answers (library, facets, two albums, stats, artists, random,
+     search). *On dev (testing).*
+
+234. **The web page, on a zone switch: the old zone's late answer is never shown, and a tap never goes to it** (owner,
+     5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). The mini player and Now
+     playing ask for the chosen zone's state every 2 s. A poll for the zone just left, answered after the switch,
+     painted that zone's track over the new one; and until the new zone's state came in, Play/Pause, Next, Previous,
+     seeking and the volume went to the zone just left (they named the zone last painted). Now an answer for a zone no
+     longer chosen is dropped, and the transport acts only once the chosen zone's own state is in (a moment after the
+     switch). On a real Lyrion 9.2 with the old zone's answer held back 3.5 s: before, its track came back over the new
+     zone's and a tap paused the old zone; now neither, and a tap once the new zone shows plays it. *On dev (testing).*
+
+233. **An album keeps its number from scan to scan, so a page opened earlier never acts on the album next to it**
+     (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). Both apps name an
+     album to the plugin by its OFFSET: an album page, a selection, a tag, an edit, a merge, Play, a track (offset and
+     place). The offset was the album's place in Lyrion's list sorted by album, so an album added or gone (a scan, an
+     online import of a Qobuz/TIDAL favourite) moved every offset after it: a page opened before that, then edited,
+     merged, tagged or played, acted on THE ALBUM NEXT TO IT. Now each album keeps its offset from build to build and
+     across restarts (Offsets.pm, the map in Lyrion's cache folder, mallard-offsets.json: title, artist and Lyrion's
+     extid as Lyrion names them); an album new to the library gets a number never used before, and one gone and back
+     (a scan part-way, a clear-and-rescan) gets its own again, so an old page's offset names the same album or none
+     (404). The first build after the update keeps today's offsets, so nothing moves at the upgrade. (This replaces the
+     plan to refuse a write made against an older index: nothing to refuse once the numbers hold.) The retired Docker
+     server keeps its positional offsets. New lms-plugin/test/offsets.t (9; 6 failing without it). On a real Lyrion
+     9.2: an album added before every other got the next number and all 18 kept theirs, through a rescan, its removal
+     and a restart; added back, it had its own number again. *On dev (testing).*
+
+232. **Labels' "already tried" list is added to, never written over** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). The plugin's label scan (LabelScan.pm) keeps the albums it
+     asked about and found nothing for (labels-tried: each rests 30 days before it is asked again). A scan read that
+     list when it began and, minutes later, put its copy back whole: anything written meanwhile (a restore, a server's
+     copy synced in) was lost, and those albums were asked about again at once. Now what a scan tried is ADDED to the
+     list as it stands at the moment of writing (the later time kept for an album both hold, the expired ones let go,
+     tried again on a write conflict). The server keeps its own tried list (lms-labels-tried.json) with one writer.
+     New lms-plugin/test/labelstried.t (4; 1 failing before). *On dev (testing).*
+
+231. **Covers are looked for in the newest library, never only the old one** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). After each index build the plugin looks for covers for the
+     albums that have none (ArtStore.pm sweep), one album at a time. A build that ended while a sweep still ran (a
+     scan, an online import, an edit) asked for a sweep and was turned away: the running one went on over the OLD
+     index's records, and an album new in that build waited for the build after it for its cover. Now a sweep asked
+     for while one runs is kept; the running one stops at its next album and the newest records are swept. The
+     server's sweep (lib/albumart.js) dropped one the same way and is mended the same way
+     (lib/albumart.test.js, a case failing before). New lms-plugin/test/artsweep.t (6; 3 failing before). *On dev (testing).*
+
+230. **Tailscale in Lyrion: one status poll, whatever restarts** (owner, 5 Dec: "Fix the other race conditions too";
+     found looking over the code after item 223). Tailscale.pm asks its engine how it is every 5 s, a chain of timers
+     begun when the engine starts. An engine started again (Restart, the watchdog's restart after 4 minutes unwell, or
+     after it exited) began a new chain while the old engine's chain, its /status answer still on the way, went on
+     against the new one: two polls every 5 s, three after the next restart, and so on, each also able to ask it to
+     serve. Now an answer for an engine that has since been replaced goes no further, and only one poll ever waits.
+     lib/tailscale.js clears its one timer at every poll already. New lms-plugin/test/tspoll.t (6; 3 failing before).
+     *On dev (testing).*
+
+228. **A track fetched again for the phone never shares the first download's file** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). PhoneFiles.pm downloads a Qobuz/TIDAL track to
+     "<file>.part" and makes its Opus as it arrives; when that making fails it fetches the track again, once. The
+     first download could still be running then, and both wrote "<file>.part": the second deleted the first's file at
+     its start, and when the first ended it judged the SECOND's half-written bytes, threw them away as "not whole" (or
+     kept them as the track) and cleared the second's "growing" entry, so the phone's answer, read from it, was cut.
+     Now each download writes a file of its own ("<file>.<n>.part"), only the download that still owns the growing entry
+     clears it, and the parts a restart left behind are deleted at start. phonefiles.t (4 new; 3 failing before).
+     *On dev (testing).*
+
+229. **A relayed track's waiters are each answered in time; a stall answers them at once** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Relay.pm `whole()` waits for a track the
+     phone fetches to be all here (/phone/track, 60 s), each caller with a deadline. The deadlines were timers keyed by
+     the track, so the first caller's answer (its time running out) killed every other caller's deadline: one whose
+     track never came then waited for good. And a stream that brought nothing (the stall, after 6 s) was let go without
+     marking the track done, so whoever waited for it, its Opus made from it included, waited for the deadline, or for
+     good. Now each caller's deadline is its own timer, and a stall marks the track failed and answers everyone at once,
+     as a stream Lyrion closed with no audio already did. lib/relayplayer.js does both already (a per-promise timeout;
+     its stall ends the socket, whose close says failed): the Perl now behaves as it does. New
+     lms-plugin/test/relaywhole.t (9; 4 failing before). *On dev (testing).*
+
+227. **One keep-ahead chain per phone: a new ask stops the old one** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). PhoneFiles.pm keeps the phone's next tracks made (Opus, or the
+     file) one at a time; each ask from the phone (`/api/phone/ahead`, every queue change) was meant to supersede the
+     chain before it by its generation. But each ask made a NEW want record, and the older chain compared its generation
+     with its own old record, which nothing moved again: every chain ran to its end. A phone skipping through a queue
+     had Lyrion making Opus of tracks no longer ahead, several at once, on a small server. Now the player's one want is
+     changed in place, so the older chain sees the newer generation and stops; a want let go (unused for WANT_FOR) ends
+     its chain too. phonefiles.t (5 new, 3 failing before). *On dev (testing).*
+
+225. **Random album radio queues one album at a time, however long the library index takes** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Radio.pm looks at each radio player every
+     3 s and, when its queue is on its last track, waits for the library index and queues a random album. It held the
+     player (4 s) only once the index answered. While the index was being built (after a scan or a restart, minutes on a
+     big library), every look waited again, and when the build ended each of them queued an album: five looks, five
+     albums. Now a player whose look is waiting for the index is skipped until that look is answered (`%waiting`). New
+     lms-plugin/test/radio.t (6; 3 failing before). *On dev (testing).*
+
+226. **A change made while the library index is being built is answered by a build that saw it; a bad row never leaves
+     it building for good** (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item
+     223). Index.pm built in steps, reading Lyrion's albums a page at a time. A write here (an edit, a merge, Reindex)
+     while a build ran joined that build's waiters and was answered by it: Lyrion's rows read before the write, so the
+     one who made the change could see the old library, and the build recorded a signature from before it. And a row
+     that failed to read (Rows::albumRecord dies outside any eval) ended the step with the build still marked running:
+     every later screen that had to wait for a build waited for good. Now every write here counts (`$gen`): a build
+     answers only those who waited for a write it started after, and another build starts at once for the rest; a step
+     that dies ends the build as a failure, logged, with every waiter answered from the index there was. New
+     lms-plugin/test/index.t (10, 6 failing before; Lyrion's timers and routes run in an eval, so does the test). On a
+     real Lyrion 9.2: an edit made straight after a Reindex comes back with the edit. *On dev (testing).*
+
+240. **The relay test waits for what it checks** (found while making items 223 and 224: `npm run check` failed twice on
+     "started: STMs, then the held DSCO, then STMd" and passed when run again). lib/relayplayer.test.js slept a fixed
+     50 to 600 ms after each frame and then looked; on a busy machine the relay had not answered yet. Each check that
+     waits for something to arrive now waits until it has (`until`, every 10 ms, 3 s at most); the check itself is
+     unchanged, and the waits that prove nothing came (LMS's volume) stay fixed. With every core busy: 6 of 8 runs
+     failed before, none of 8 after. *On dev (testing).*
+
+224. **Every timer of the plugin waits out Lyrion's own work** (owner, 5 Dec: "Fix the other race conditions too, one
+     item each"; found looking over the code after item 223). Item 223 kept the tag views out of main::idleStreams, the
+     one pass of Lyrion's loop it runs from inside a long statement (a view's fill, a scan's step, an albums query's
+     fetch). Every other timer of ours fired there too, on the same database connection, with nothing served: the play
+     detector (Plays, every few seconds over every player), Radio's tick, the index's build steps, the play counts
+     written back to Lyrion (LyrionPlays: an UPDATE, the likeliest "database table is locked" of the user's log), the
+     labels' hourly look, Smart Picks' clock, release dates, the online rescan's looks, Listen Later's covers, backups,
+     clearing leftovers, the file tags' read and the phones' sweep. Each now opens with `Nested::later` (it now carries
+     the timer's arguments too, for OnlineRescan `_retry`): inside Lyrion's work it comes back half a second later, on a
+     fresh timer. A moment's deadline (an answer's time-out, a ping) is left as it was. New lms-plugin/test/nested.t:
+     later() itself, then each timer, 46 cases, 32 failing without the guards. On a real Lyrion 9.2: the plugin loads,
+     the index is rebuilt after a rescan, worst JSON-RPC answer 13 ms through it. *On dev (testing).*
+
+223. **Tags as Lyrion's library views froze Lyrion: in small steps now, never inside Lyrion's own work** (a user's
+     report, 5 Dec, Mallard 1.6.66: 4,142 tags, "Registering library view" 4,143 times in 65 s after every start, the web
+     page and JSON-RPC answering nothing, CPU at 100%; owner: "see what might cause a race condition"). Lyrion is one
+     thread. LyrionViews registered every view in one loop and filled each again (Lyrion's `rebuild`) at every start and
+     after every scan. A fill's SQLite progress handler runs Lyrion's loop once (main::idleStreams): it serves only the
+     players' streams, while every timer that is due fires, ours too. So the next minute's look ran a SECOND sync inside
+     the first. A view whose albums had moved meanwhile was taken away and given again: the report's "Mr. E's Beautiful
+     Blues", 3 s apart. Reproduced on a real Lyrion 9.2 with 3,000 file tags (ROONALBUMTAG): JSON-RPC stalled 14.4 s at
+     the first start and 11.6 s at every restart. Now (LyrionViews.pm `changes`, `_step`): a view is filled only when
+     its TRACKS differ, from Lyrion's own table after a restart (a digest of library_track) or from this run's after a scan
+     (once the index is built from it). Lyrion fills a view that has no rows as it registers it. A changed view is changed
+     where it is, never taken away and given again. The work is done 50 ms at a time, 0.2 s apart, given up while Lyrion
+     scans, and never run from inside Lyrion's own work (new `Nested.pm`: `nested()` finds main::idleStreams on the
+     stack, `later()` comes back). Views left from before a restart lose their rows (`mallard-views.json`). A tag past
+     Latin-1 (Cyrillic) gets an id Lyrion can take: Lyrion keys a view by md5_hex(id), which dies on such characters, so
+     those tags never became views. On the same Lyrion: worst JSON-RPC answer 16 ms at a restart, 86 ms while 3,000
+     views were dropped and 3,000 made, 98 ms through a rescan. A sandbox-only probe plugin showed `nested()` true from
+     a timer fired inside idleStreams and inside SQLite's progress handler. lyrionviews.t (42). *On dev (testing).*
+
+222. **Split Screen Mode in landscape only** (owner, 5 Dec: "If split mode is turned on, this is for landscape only, for
+     portrait it automatically switches to the single screen UI"). Item 218 split an opened fold upright (nearly square)
+     and any computer window 1000 across, whatever its shape. Now the screen must be wider than tall (core
+     `SplitScreen.kind` = split-layout.js `kind`: h < 500 or w ≤ h is NONE, then tablet/desktop from 1000 across, fold from
+     600 up to 4:3); turned upright, the ordinary page comes back by itself and the switch stays on for turning back. So a
+     Pixel Pro Fold opened upright (791 × 820) is one screen, and splits held sideways (820 × 791). The words say so in both
+     apps (NOTE, NOTE_PHONE, INFO; index.html's row). SplitScreenTest's table (lib/splitlayout.test.js runs it on the
+     web's copy) gains the upright iPad, the portrait computer window and the fold turned sideways. *On dev (testing).*
+
+221. **Coming home: the trip's queue is This phone's, and a playing zone is named** (owner, 5 Dec: "Going from mobile data
+     to WiFi was odd. The queue didn't transfer but the phone showed the queue from before the transfer … Does the phone
+     zone have two queue systems"). It has: away, the phone's own list (OwnList); at home, Lyrion's queue for This phone's
+     player, which still held what it had before the trip. And the home zone (Stop Transfer Zone Playing off) was still
+     playing, so it was left to it, silently. Now, owner's choice ("Leave it, keep the queue on This phone"): a zone playing
+     is still left alone, but the phone says so ("DietPi-Squeezelite is playing, so your queue stayed on This phone.", core
+     Handover.stayed from the plugin's 409 words), and WHETHER OR NOT a zone took it the trip's list becomes This phone's own
+     queue at home, not playing (phone/give `here`, ApiPhoneHand.pm: the asker's own player, whatever the switches; core
+     Handover.here; HomeAway.arrive, before PhoneZone.goHome says goodbye). Default Home Zone's note: "If that zone is
+     playing, the queue stays on This phone." phonehand.t, HandoverTest; on a real Lyrion 9.2. *On dev (testing).*
+220. **Audio Devices on one screen; a Mallard device at home is a zone for the handover** (owner, 5 Dec: "tweak the notes
+     layout so all remains on the same screen without needing to scroll. Also it doesn't show my FiiO R7, running the
+     Android app"). Each switch's note is one line on a phone (core Handover.WORDS = transfer-prefs.js, HandoverTest holds
+     58 characters at most) and the pane's two dividers 12 over and under, not 18, so the zones and the handover fit
+     without scrolling. A Mallard device kept at home (the owner's FiiO R7) was left out as "a phone": now it is a zone like
+     any other — the last zone that played (Transfer.pm: Lyrion's news of it, but never while that phone is away, Phones.pm
+     `away`: it said hello over the tailnet) and a Default Home Zone choice (core homeChoices: every zone but THIS phone's
+     own player; the web page lists them all) — while a phone never takes from or gives to its own player (fromZone/homeZone
+     `self`). The version the FiiO runs doesn't matter. lms-plugin/test/phonehand.t. *On dev (testing).*
+219. **Leaving home hands the queue over, NOT PLAYING; the handover set from Audio Devices** (owner, 5 Dec: "As soon as I
+     lost my home's WiFi … the music that was playing transferred to my phone zone … and started playing immediately.
+     That's wrong behaviour. Transferring the queue is correct, but not playing"). Under the zones in Settings → Audio
+     Devices, both apps (web transfer-prefs.js, Mallard SettingsTransfer.kt; words in core Handover.WORDS, held by
+     lib/transferwords.test.js), the plugin's switches (/api/settings/transfer, Transfer.pm): **Transfer Queue (last
+     playing zone)** (on) — leaving home the phone takes the queue of the LAST ZONE THAT PLAYED (Lyrion's own news of a
+     player playing, never a phone's), playing or not, and holds it ready (OwnList prepares, never plays a handed list);
+     **Stop Transfer Zone Playing** (off) — yes: that zone stopped and its queue cleared once the phone has it, no: it plays
+     on with its queue (it used to be paused); **Away from Home Transfer Queue** (on) — home again, a list taken or played
+     on this trip (never one left from before) goes to the **Default Home Zone** (the last playing zone, or a chosen one),
+     waiting for Play; the phone stops and keeps its list and place. A home zone playing something then is left to it.
+     lms-plugin/test/phonehand.t, HandoverTest. *On dev (testing).*
+218. **Split Screen Mode: search and build the queue on one screen** (owner, 5 Dec: "the Searching and building the Music
+     Queue on one Screen", as Lyrion's own web control does). Settings → Appearance → Split Screen Mode, off, saved on the
+     device (web `musicd-split`, Mallard Store.split): the page AS ON A PHONE on the left without its mini player, a hairline,
+     and Now playing with its Queue tab on the right, always there. Where (core SplitScreen = public/split-layout.js,
+     lib/splitlayout.test.js runs SplitScreenTest's table): an opened FOLD (nearly square, 600 to 999 across; a Pixel Pro
+     Fold's inner screen is about 690 to 790) half and half; a TABLET held sideways (1000 across or more) a phone's width,
+     430, on the left; a COMPUTER (the web, a mouse) 430 until the hairline is dragged (360 at least, 400 left for Now
+     playing); anything else, a tablet upright too, the ordinary page. On a phone the row is greyed out, with a note. The
+     web's left side is the page itself in a frame (split-screen.js: `?split=left`, screen.* made the frame's own so it is a
+     phone to itself); the right is the page's own Now playing, pinned (Escape and Back never close it), an album or an
+     artist opened from it opens on the left, a zone chosen on either side is both's, and a change of what plays makes both
+     look at once. Mallard draws it natively (SplitShell.kt): the screens on the left given a phone's width (the phone's
+     album page, never the three columns), NowPlayingScreen as a pane on the right. On a real Lyrion 9.2: tablet, fold,
+     computer (dragged), phone (greyed out), the album link, the Queue tab, the switch from either side. *On dev (testing).*
+217. **Settings' "Wall display" is "Wall Display & Shelf"** (owner, 5 Dec: "Rename Wall Display settings to Walls Display &
+     Shelf. Correct the note under it also"). The pane holds both the wall display and the Shelf's switch, so its row and
+     its heading say so in both apps (index.html's settings-nav and pane head; Mallard core Settings.kt HOME and
+     SettingsMallard.kt), the note under it "Always-on now playing screen & the album Shelf". *On dev (testing).*
+216. **Genres on the Shelf's spines; the foot a little clear of the shelf** (owner, 5 Dec: "for the shelf, I want genres
+     to show on the spines of the albums on the shelf. It would be at the bottom where quality and date is shown. Also
+     leave a slightly bigger gap from the bottom to the last digit in the date. A little too close to the bottom"). Each
+     spine's foot reads, down, the genre, the format, the year (and the catalogue number): ONE genre, the first the server
+     lists for the album (the library's commonest of its genres), cut short at nine ems before it crowds the names
+     (web shelf-faces.js spineGenre + .sp-gn; Mallard core ShelfLibrary.spineGenre, ShelfFaces.kt; lib/shelfspine.test.js
+     and ShelfTest hold one table). The spine's bottom padding is 16% of its width, not 6%, in both apps. *On dev (testing).*
+215. **Web Now playing in landscape: the cover left, the rest right** (owner, 5 Dec: "For tablets and desktop webpages in
+     landscape this must show the albums cover to the left and the albums details, transport buttons and progress bar
+     to the right"). public/np-landscape.css: wider than 5:4 and 768 across (an iPad turned, a desktop window) the Now
+     playing tab is two columns under the centred tabs, the cover against the gap at the left and the names, quality,
+     progress, transport and the zone/volume row held to 460 at the right; an upright tablet and every phone keep the one
+     column, and the Queue tab is as it was. Measured on the sandbox's Lyrion at 1180 × 820, 1440 × 900, 820 × 1180 and
+     393 × 852. *On dev (testing).*
+214. **The web's zone picker groups zones and switches power; Group and Power open IN the picker, both apps** (owner, 5 Dec:
+     "I notice for webpage zone selector that grouping is missing from both now playing screen and mini transport bar. I
+     must have this function for webpage"; "I want the zone grouper and power selectors to match the style of the zone
+     selector. They popup in the same position as the selector. Tap group zone and the zone selector changes to the group
+     zone popup. Same for power popup. Make the background less translucent (darker). Make the buttons on all three more
+     inline with the mallard theme"). Both web pickers (Now playing's and the mini player's) gain Group zones and Device
+     power under Play on (public/zone-views.js + .css); a tap turns the picker into that view in the same place, with Back,
+     Cancel / Apply or Done, and the picker comes back on its next opening. Mallard's PlayOnMenu does the same in its one
+     menu (ZoneViews.kt; the two sheets are gone). The picker's ground is darker (the page's ground at .97) and its
+     buttons Mallard's: the raised ground, a brass edge, brass glyphs; ticked rows and lit power buttons solid brass.
+     FIXED ON THE WAY: the plugin's "sync with" (ApiPlayers.pm `_sync`) asked the player itself to sync, which in Lyrion
+     makes the OTHER player join it — so Mallard's Group Apply grouped the wrong way round (the room stopped, the other
+     took its list). Now the named room asks, as the server always did (lms-plugin/test/transferzone.t). *On dev (testing).*
 213. **Mallard won't install on a Fire TV Stick** (owner, 5 Dec: "I tried to sideload install mallard app on a fire TV
      stick … it failed to install. Why. Can it be installed and if so fix it"). The APK's native code (the Opus decoder,
      the USB DAC driver, the Tailscale engine) was built for 64-bit ARM alone, and Fire TV Sticks run 32-bit apps only

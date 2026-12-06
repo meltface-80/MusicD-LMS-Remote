@@ -42,7 +42,11 @@
       return (active || zoneList[0]).zone_id;
     }
     let zoneTried = false;    // Rouen has answered a poll, so "no zone" means none, not "not yet asked"
+    // Item 239: a poll already out when play/pause is tapped answers with the zone from BEFORE the tap; it is
+    // dropped (the tap bumps pollSeq), so the button doesn't flip back until the poll after the command says.
+    let pollSeq = 0;
     async function pollNowPlaying() {
+      const mine = ++pollSeq;
       try {
         if (!zoneKnown) {
           const resolved = await pickZone();
@@ -51,6 +55,7 @@
           zoneKnown = true;
         }
         const j = await jget("/api/zone-state?zone=" + encodeURIComponent(zoneId));
+        if (mine !== pollSeq) return;   // a tap, or a newer poll, came after this was asked
         const zone = j && j.zone;
         if (!zone) { zoneKnown = false; zoneName = ""; paintNowPlaying(null, null); return; }   // gone (regrouped): picked again next time
         zoneName = zone.display_name || ((zoneList.find((z) => z.zone_id === zoneId) || {}).display_name) || "";
@@ -130,6 +135,7 @@
       if (!zoneKnown) return;
       const was = { zone: tZone, np: tNp };
       const playing = playingNow();
+      pollSeq++;   // a poll asked before this tap is not painted
       // Shown at once; the poll that follows says what the zone really did. The
       // position is taken forward first, or pausing would draw the line back to
       // where the last poll left it.
@@ -340,15 +346,20 @@
     $("#tsel").addEventListener("click", (e) => { const b = e.target.closest("[data-tact]"); if (b) playPicks(b.dataset.tact); });
     $("#tsel-clear").addEventListener("click", () => h.back.endPicks());
 
-    // the zone chooser
-    const zonesEl = $("#zones");
+    // The zone chooser: the remote's picker (item 245) — All zones, Play on, and zone-views.js's Group zones and Device
+    // power for the zone the bar plays in. All zones' toasts are the shelf's own.
+    const zonesEl = $("#zones"), zonesList = $("#zones-list");
+    if (typeof window.__showToast !== "function") window.__showToast = (msg) => toast(msg);
+    if (window.__zoneViews) window.__zoneViews.attach(zonesEl, { room: () => zoneId || "", toast: (msg) => toast(msg), refresh: () => pollNowPlaying() });
+    // its volume at the picker's foot (item 257): the volume sheet's own panel, moved in while the picker is open
+    if (window.__zoneVolume) window.__zoneVolume.attach(zonesEl, $("#vol"), $("#mt-vol-btn"), { paint: () => volSheet.refresh() });
     function openZones() {
       pickZone().catch(() => false).then((ok) => {
         // a failed read says so, rather than claiming there are no zones
         if (ok === false && !zoneList.length) { toast("Mallard didn’t answer. Try again in a moment."); return; }
-        zonesEl.innerHTML = '<p>Play in</p>' + (zoneList.length
-          ? zoneList.map((z) => `<button type="button" role="menuitemradio" data-zone="${esc(z.zone_id)}" aria-checked="${z.zone_id === zoneId ? "true" : "false"}">${esc(z.display_name)}<small>${z.state === "playing" ? "Playing" : z.state === "paused" ? "Paused" : ""}</small></button>`).join("")
-          : '<p>No zones found</p>');
+        zonesList.innerHTML = zoneList.length
+          ? zoneList.map((z) => `<button type="button" class="np-device-item${z.zone_id === zoneId ? " is-current" : ""}" role="menuitemradio" data-zone="${esc(z.zone_id)}" aria-checked="${z.zone_id === zoneId ? "true" : "false"}">${esc(z.display_name)}</button>`).join("")
+          : '<div class="np-device-empty">No zones available</div>';
         h.layout();
         zonesEl.classList.remove("hidden");
         volClose();
@@ -358,6 +369,7 @@
     function closeZones() { zonesEl.classList.add("hidden"); $("#mt-zone-btn").setAttribute("aria-expanded", "false"); }
     $("#mt-zone-btn").addEventListener("click", (e) => { e.stopPropagation(); if (zonesEl.classList.contains("hidden")) openZones(); else closeZones(); });
     zonesEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-all]")) return;   // All zones: answered by zone-views.js, on the document
       e.stopPropagation();
       const b = e.target.closest("button[data-zone]");
       if (!b) return;

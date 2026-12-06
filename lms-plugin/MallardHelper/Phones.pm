@@ -7,13 +7,16 @@ package Plugins::MallardHelper::Phones;
 # own (the player is fixed at 100% here). The player's commands reach the phone over its event channel (SSE, events()).
 #   macFor($deviceId), isPhonePlayer($id)          pure (lib/plugin-parity-relay.test.js)
 #   hello({deviceId, name, ip, maxRate}), bye($id, $now), events($id, $httpClient, $response), report($id, $ev),
-#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text)
+#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text), resumesInPlace($id), levelOf($id), setVolume($id, $q)
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 use Digest::SHA1 ();
 use JSON::XS ();
 use Plugins::MallardHelper::Relay;
+use Plugins::MallardHelper::PhoneLevel;
+use Plugins::MallardHelper::VolumeCap;
 # PhoneFiles.pm: loaded by Plugin.pm (it needs Lyrion; this file is also read by plain Perl for its pure half)
 
 use constant IDLE_S => 15 * 60;    # a phone with no channel open and not heard from for this long: its player stopped
@@ -31,6 +34,7 @@ my $JSON = JSON::XS->new->utf8->canonical;
 sub init {
 	$log = shift;
 	Slim::Web::HTTP::addCloseHandler(\&_gone);   # global, no remove: one, dispatching by connection
+	Slim::Control::Request::subscribe(\&_mixer, [['mixer'], [qw(volume muting)]]);   # Lyrion's volume to the phone (item 266)
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 60, \&_sweep);
 }
 
@@ -57,18 +61,44 @@ sub _start {
 	_up($id, 10);
 }
 
-# Once Lyrion knows it: FIXED AT 100% (its volume is the phone's own), no direct streaming (every track through Lyrion and
-# so through the player), and never resumed by Lyrion on its own when it says hello again (item 60).
+# Once Lyrion knows it: no direct streaming (every track through Lyrion and so through the player), and never resumed by
+# Lyrion on its own when it says hello again (item 60). Its Volume control is the owner's, never set here (item 266: it was
+# set to Fixed at 100% at every start, so every update undid the owner's Variable).
 sub _up {
 	my ($id, $left) = @_;
 	my $c = Slim::Player::Client::getClient($id);
 	if (!$c) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, sub { _up($id, $left - 1) if $phones{$id} && $left > 1 }); return }
 	my $cp = Slim::Utils::Prefs::preferences('server')->client($c);
-	$cp->set('digitalVolumeControl', 0);
 	$cp->set('mp3StreamingMethod', 1);
 	$cp->set('powerOnResume', 'PauseOff-NoneOn');
-	Slim::Control::Request::executeRequest($c, ['mixer', 'volume', 100]);
-	$log->info("phone player $id: fixed at 100%, no direct streaming") if $log;
+	$log->info("phone player $id: no direct streaming") if $log;
+}
+
+# ---- Lyrion's volume and the phone's, one level when Volume control is Variable (item 266, PhoneLevel.pm) -----------------
+sub _variable { my $c = shift; return (Slim::Utils::Prefs::preferences('server')->client($c)->get('digitalVolumeControl') // 1) ? 1 : 0 }
+sub _lyrionLevel { my $cp = Slim::Utils::Prefs::preferences('server')->client(shift); Plugins::MallardHelper::PhoneLevel::lyrion($cp->get('volume'), $cp->get('mute')) }
+
+# A change to a phone player's volume in Lyrion (any remote): sent to the phone while Variable.
+sub _mixer {
+	my $request = shift;
+	my $c = $request->client or return;
+	my $p = $phones{ $c->id } or return;
+	return unless _variable($c);
+	my $q = Plugins::MallardHelper::PhoneLevel::toPhone(_lyrionLevel($c), $p->{level}) or return;   # the phone's own, written back
+	$p->{lyrionAt} = time();
+	setVolume($c->id, $q);
+}
+
+# The phone's own level, as its report says it, written back as Lyrion's while Variable.
+sub _follow {
+	my $p = shift;
+	my $c = Slim::Player::Client::getClient($p->{id}) or return;
+	return unless _variable($c);
+	my $lyr = _lyrionLevel($c);
+	my $to = Plugins::MallardHelper::PhoneLevel::toLyrion($p->{level}, $lyr, defined $p->{lyrionAt} ? $p->{lyrionAt} + Plugins::MallardHelper::PhoneLevel::QUIET : undef, time());
+	Slim::Control::Request::executeRequest($c, ['mixer', 'volume', $to]) if defined $to;
+	Slim::Control::Request::executeRequest($c, ['mixer', 'muting', $p->{level}{muted} ? 1 : 0])
+		if $lyr && defined $p->{level}{level} && ($p->{level}{muted} ? 1 : 0) != $lyr->{muted};
 }
 
 sub _halt { my $p = shift; if (my $r = delete $p->{relay}) { $r->stop } }
@@ -132,7 +162,17 @@ sub events {
 	my $hello = "retry: 2000\n\n";
 	Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$hello, 1, 1);
 	$p->{events}{$httpClient} = [$httpClient, $response];
+	_tell($p, { cmd => 'limit', max => 0 + Plugins::MallardHelper::VolumeCap::of($id) });   # its maximum volume, held on the phone (item 267)
 	_ping($httpClient, $id);
+	return 1;
+}
+
+# Phone [id]'s maximum volume changed to [n] (item 267, VolumeCap.pm): the phone told, and brought down to it if above.
+sub limit {
+	my ($id, $n) = @_;
+	my $p = $phones{ $id // '' } or return 0;
+	_tell($p, { cmd => 'limit', max => 0 + $n });
+	setVolume($id, { value => $n }) if $p->{level} && defined $p->{level}{level} && $p->{level}{level} > $n;
 	return 1;
 }
 
@@ -160,9 +200,33 @@ sub report {
 	my $p = $phones{$id};
 	return 0 unless $p && $p->{relay};
 	$p->{seen} = time();
+	if (my $v = Plugins::MallardHelper::PhoneLevel::reported($ev)) { $p->{level} = $v; eval { _follow($p) } }   # its own volume (items 260, 266)
 	$p->{relay}->phoneEvent($ev);
 	return 1;
 }
+
+# Phone [id]'s own volume as it last said it ({ level, muted }; level undef when fixed), undef when not known (item 260).
+sub levelOf { my $p = $phones{ shift // '' }; $p && $p->{relay} ? $p->{level} : undef }
+
+# Another device's volume for phone [id]'s player (an /api/volume body): sent to the phone, which sets its own (item 260).
+# 1 when sent; 0 when there is no such phone listening (Lyrion's own volume is used then); -1 for a bad body.
+sub setVolume {
+	my ($id, $q) = @_;
+	my $p = $phones{ $id // '' };
+	return 0 unless $p && $p->{relay} && %{ $p->{events} };
+	my ($ev, $to) = Plugins::MallardHelper::PhoneLevel::command($q, $p->{level}, Plugins::MallardHelper::VolumeCap::of($id));
+	return -1 unless $ev;
+	_tell($p, $ev);
+	if ($p->{level}) {   # the screens show the new level at once; the phone's next report confirms it
+		$p->{level}{level} = $to if defined $to && defined $p->{level}{level};
+		$p->{level}{muted} = ${ $ev->{mute} } ? 1 : 0 if exists $ev->{mute};
+	}
+	return 1;
+}
+
+# Whether phone [id]'s paused track can simply go on (item 259, ResumeInPlace.pm): its relay holds the track the phone was
+# playing, connected to Lyrion, and the phone listens on its channel to be told "resume".
+sub resumesInPlace { my $p = $phones{ shift // '' }; return $p && $p->{relay} && %{ $p->{events} } && $p->{relay}->holdsCurrent ? 1 : 0 }
 
 sub relayOf { my $p = $phones{ shift // '' }; $p && $p->{relay} ? $p->{relay} : undef }
 
@@ -172,12 +236,15 @@ sub playerFor { my $ip = shift or return undef; for my $p (values %phones) { ret
 sub list { [ map { +{ player_id => $_->{id}, name => $_->{name}, running => $_->{relay} ? \1 : \0, listeners => 0 + keys %{ $_->{events} } } } sort { $a->{id} cmp $b->{id} } values %phones ] }
 
 sub nameOf { $names{ shift // '' } }
+# Whether the phone whose player is [id] is away: it said hello over the tailnet (Transfer.pm, item 220).
+sub away { my $p = $phones{ shift // '' }; return $p && $p->{ip} ? 1 : 0 }
 
 # Words for phone [id] to show (the recovery's).
 sub say { my ($id, $text) = @_; my $p = $phones{$id} or return; _tell($p, { cmd => 'say', text => $text }) }
 
 # Every minute: a phone with no channel open and not heard from in a while is let go.
 sub _sweep {
+	return if Plugins::MallardHelper::Nested::later(\&_sweep);
 	my $t = time();
 	for my $p (values %phones) { bye($p->{id}) if !keys %{ $p->{events} } && $t - $p->{seen} > IDLE_S }
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 60, \&_sweep);

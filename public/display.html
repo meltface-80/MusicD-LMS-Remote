@@ -19,6 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/zone-picker.css">
   <link rel="stylesheet" href="/display.css">
 </head>
 <body>
@@ -41,9 +42,34 @@
     <div class="idle-sub">Enable “Wall display” in Mallard Settings</div>
   </div>
 
+  <!-- The ways out, shown with the controls (item 249, display-ways.js): back to
+       the Shelf at the top left (only while it is switched on), the Remote at the
+       top right — the Shelf's own corner pills. -->
+  <button id="to-shelf" class="corner corner-l hidden" type="button" aria-label="Open the Shelf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    <span>Shelf</span>
+  </button>
+  <button id="to-remote" class="corner corner-r" type="button" aria-label="Open the remote">
+    <span>Remote</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
   <!-- Mode controls: revealed by tap/mouse, auto-hide. Auto = rotate; any
-       other chip pins that screen; Video plays the clip through in full. -->
-  <div id="controls" class="controls" aria-label="Display mode"></div>
+       other chip pins that screen; Video plays the clip through in full.
+       The zone chooser at its start (item 247, display-controls.js) changes
+       only which zone this display shows: it plays, moves and stops nothing. -->
+  <div id="controls" class="controls" aria-label="Display mode">
+    <button id="ctl-zone" class="ctl-zone" type="button" aria-label="Choose the zone this display shows" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14" r="3.4"/><circle cx="12" cy="6.6" r="1"/></svg>
+      <span id="ctl-zone-name" class="ctl-zone-name">Zone</span>
+      <svg class="ctl-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div id="ctl-modes" class="ctl-modes"></div>
+    <div id="zone-pop" class="zone-pop hidden" role="dialog" aria-label="Zone on this display">
+      <div class="np-popover-title">Show on this display</div>
+      <div id="zone-list" class="np-device-list"></div>
+    </div>
+  </div>
 
   <!-- Tap-to-play panel for the library grids: pick Play now / Queue -->
   <div id="playpanel" class="playpanel hidden">
@@ -55,19 +81,26 @@
     </div>
   </div>
 
-  <!-- Bottom progress strip (Nest-Hub style) -->
+  <!-- Bottom strip: Now playing's lines and progress (item 248) — the track in the
+       serif, the artist in brass, the album under it; Mallard's level meter with
+       the times beneath it, elapsed left and length right. -->
   <div id="bottombar" class="bottombar hidden">
     <div class="bb-text">
       <div id="bb-title" class="bb-title">—</div>
       <div id="bb-artist" class="bb-artist">—</div>
+      <div id="bb-album" class="bb-album"></div>
     </div>
-    <div class="bb-progress-row">
-      <span id="bb-cur" class="bb-time">0:00</span>
+    <div class="bb-progress">
       <div class="bb-track"><div id="bb-fill" class="bb-fill"></div></div>
-      <span id="bb-tot" class="bb-time">0:00</span>
+      <div class="bb-times">
+        <span id="bb-cur" class="bb-time">0:00</span>
+        <span id="bb-tot" class="bb-time">0:00</span>
+      </div>
     </div>
   </div>
 
   <script src="/display.js"></script>
+  <script src="/display-controls.js"></script>
+  <script src="/display-ways.js"></script>
 </body>
 </html>

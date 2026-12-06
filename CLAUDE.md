@@ -50,9 +50,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.5-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.6-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.66tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.67tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -686,7 +686,7 @@ tags, no automatic releases, no cluttered history.
   with the track as `gain_db` and is applied ON THE PHONE (`TrackGain` in WordsSink), as Mandarin's. THE TRAP: no
   DSCO/STMd before the first STMs of a started track (LMS would take the phone's STMs for the next track) — held, then
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
-  re-encodes WAV/ALAC. Player prefs `digitalVolumeControl 0`, level 100, `mp3StreamingMethod 1`; audg is ignored.
+  re-encodes WAV/ALAC. Player prefs `mp3StreamingMethod 1`, `powerOnResume`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
@@ -703,10 +703,20 @@ tags, no automatic releases, no cluttered history.
   which track each `strm s` is (`track_id`), so it plays it from its cache WHEN IT HOLDS IT WHOLE (else the player's bytes); a streaming service's track or a
   part-way start (a seek) has none and plays as the player's bytes. Relative addresses, resolved at open: a track
   cached at home plays away.
-  THIS PHONE'S VOLUME IS THE PHONE'S (Mandarin's rule): the server sets every phone player fixed at 100%
-  (`digitalVolumeControl 0` + level 100, `playerUp`), and Mallard's `ServerClient` hands every volume call for this
+  THIS PHONE'S VOLUME IS THE PHONE'S (Mandarin's rule). ITS VOLUME CONTROL IS THE OWNER'S (item 266): the plugin never sets
+  `digitalVolumeControl` or the level (Phones.pm `_up` did, at every start, so every update undid it); while Variable,
+  Lyrion's volume IS the phone's both ways (PhoneLevel.pm toPhone/toLyrion: any remote's change is sent to the phone, its
+  reported level written back, not for QUIET s after a change from Lyrion); Fixed leaves it alone. Mallard's `ServerClient` hands every volume call for this
   phone's player to `ThisPhone.volume` (`PhoneVolume.kt`: Android's media volume, or the USB DAC's level) instead of
-  the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
+  the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS.
+  A PLAYER'S MAXIMUM VOLUME (item 267, owner: "must always work"): `VolumeCap.pm` keeps it per player (plugin prefs
+  `maxVolumes`) and WRAPS `Slim::Player::Client::volume` — the one method every player class's volume goes through —
+  so no level over it ever reaches a player, whoever asks; zone-state's `max`/`soft_limit` are it (every slider's top).
+  A phone is told it (`{cmd:"limit"}`, on every events connection and each change); Mallard keeps it (`ThisPhone.maxVolume`,
+  Store) and PhoneVolume holds Android's volume / the DAC's under it (core VolumeIndex.capped/stepped/ceiling: the step AT
+  OR BELOW, never the nearest), takes the keys off the local session while one is kept, and brings a level raised past it
+  back down (VOLUME_CHANGED). Settings → Audio Devices → Max volume in both apps (core AudioDevices.maxVolumeOf = the web's,
+  one table). AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
   OFFLINE, THE PHONE PLAYS ON (items 106-108): away, a tunnel that misses is NOT "home" (core Route.afterTunnelLook — home

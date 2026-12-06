@@ -104,6 +104,8 @@ data class Zone(
 
     /** The room's volume as one number: the mean of its speakers. */
     val volume: Int? get() = outputs.mapNotNull { it.volume }.takeIf { it.isNotEmpty() }?.average()?.toInt()
+    /** The top of the room's volume (a speaker's maximum volume, item 267, else 100): no slider goes past it. */
+    val volumeTop: Int get() = outputs.mapNotNull { it.scale?.max }.minOrNull()?.let { Math.round(it).toInt().coerceIn(1, 100) } ?: 100
 }
 
 /** A room as the Play on list shows it: its name, and its speakers when it is more than one. */

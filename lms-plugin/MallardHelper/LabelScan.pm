@@ -15,11 +15,13 @@ package Plugins::MallardHelper::LabelScan;
 # 12 hours (after a library rebuild, on an hourly check), sooner on Rescan; a log of each in <prefs>/plugin/.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use utf8;
 use File::Spec::Functions qw(catfile);
 use Time::HiRes ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Ask;
+use Plugins::MallardHelper::ById;
 use Plugins::MallardHelper::Gate;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::LabelSources;
@@ -41,7 +43,7 @@ my $lms = Plugins::MallardHelper::Gate->new(LMS_GAP);
 my ($log, $scanning, $progress, $builtAt, $timer, $started) = (undef, 0, 0, undef, 0, 0);
 
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly) }
-sub _hourly { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly); maybe() }
+sub _hourly { return if Plugins::MallardHelper::Nested::later(\&_hourly); Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly); maybe() }
 
 sub _enabled { my ($s) = Plugins::MallardHelper::Store::doc('settings'); Plugins::MallardHelper::Settings::enabled($s, 'labels') }
 sub _can { _enabled() && !Plugins::MallardHelper::Store::mirrored() }
@@ -90,7 +92,21 @@ sub _save {
 		push @e, map { +{ key => $_, label => $new->{$_} } } grep { !$has{$_} } sort keys %$new;
 		last if defined Plugins::MallardHelper::Store::put('labels-cache', { %{ ref $d eq 'HASH' ? $d : {} }, entries => \@e }, $rev);
 	}
-	if ($tried) { my (undef, $rev) = Plugins::MallardHelper::Store::doc('labels-tried'); Plugins::MallardHelper::Store::put('labels-tried', $tried, $rev) }
+	_saveTried($tried) if $tried;
+}
+
+# The albums this scan tried, ADDED to what the store holds now (item 232): the scan's copy was read when it began,
+# minutes ago, and put back whole it wrote over whatever came meanwhile (a restore, a server's copy). Older than TRIED: let go.
+sub _saveTried {
+	my $tried = shift;
+	my $old = time() * 1000 - TRIED * 1000;
+	for (1 .. 3) {
+		my ($d, $rev) = Plugins::MallardHelper::Store::doc('labels-tried');
+		my %m = (ref $d eq 'HASH' ? %$d : ());
+		for (keys %$tried) { $m{$_} = $tried->{$_} if !defined $m{$_} || $tried->{$_} > $m{$_} }
+		delete $m{$_} for grep { !($m{$_} > $old) } keys %m;
+		return if defined Plugins::MallardHelper::Store::put('labels-tried', \%m, $rev);
+	}
 }
 
 sub start {
@@ -147,7 +163,12 @@ sub lookup {
 	my @steps = (
 		sub { my $then = shift; my $qid = Plugins::MallardHelper::Search::qobuzIdFromExtid($al->{extid});
 			return $then->() unless $qid && defined $al->{id};
-			$lms->slot(sub { _lyrion($al->{id}, 0, $then) }) },
+			# the Qobuz plugin's own album first (item 242); Lyrion's album info only when Qobuz can't be asked
+			$lms->slot(sub { Plugins::MallardHelper::ById::qobuzLabel($qid, sub {
+				my $label = shift;
+				return $then->(length $label ? $label : undef) if defined $label;
+				_lyrion($al->{id}, 0, $then);
+			}) }) },
 		sub { my $then = shift; return $then->() unless Plugins::MallardHelper::JS::truthy($al->{mbid});
 			(my $base = $Plugins::MallardHelper::MusicBrainz::ARTIST_BASE) =~ s{/artist\z}{/release};
 			Plugins::MallardHelper::MusicBrainz::get("$base/" . Plugins::MallardHelper::JS::encodeURIComponent($al->{mbid}) . '?inc=labels&fmt=json', sub { $then->(Plugins::MallardHelper::LabelSources::mbReleaseLabel(shift)) }) },

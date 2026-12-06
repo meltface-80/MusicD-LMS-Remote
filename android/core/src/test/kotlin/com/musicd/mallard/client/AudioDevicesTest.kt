@@ -29,4 +29,20 @@ class AudioDevicesTest {
         assertEquals("Idle", phone.stateShown)   // not yet running: idle, never "Offline"
         assertEquals("upnp", AudioDevices.parse(j, null)[0].kind)
     }
+
+    @Test fun `a phone's volume control says what it does for a phone (item 266)`() {
+        assertEquals(AudioDevices.PHONE_VOLUME_INFO, AudioDevices.prefInfo("digitalVolumeControl", phone = true, own = "Fix the output"))
+        assertEquals("Fix the output", AudioDevices.prefInfo("digitalVolumeControl", phone = false, own = "Fix the output"))
+        assertEquals("Crossfade", AudioDevices.prefInfo("transitionType", phone = true, own = "Crossfade"))
+        assertTrue(AudioDevices.PHONE_VOLUME_INFO.contains("Updates never change"))
+    }
+
+    // One table, run on the web page's copy too (lib/audiodevices.test.js MAX_TABLE): change one, change both.
+    @Test fun `a maximum volume is a whole number 0 to 100, or empty for none (item 267)`() {
+        val table = listOf("60" to 60, " 0 " to 0, "100" to 100, "" to 100, "  " to 100, "101" to null, "-5" to null, "6.5" to null, "loud" to null, "0060" to null)
+        for ((text, n) in table) assertEquals("\"$text\"", n, AudioDevices.maxVolumeOf(text))
+        assertEquals("", AudioDevices.maxVolumeText(100)); assertEquals("60", AudioDevices.maxVolumeText(60))
+        assertEquals("Set to 58: the volume never goes above 58.", AudioDevices.maxVolumeNote(58))
+        assertEquals("No maximum: the volume goes up to 100.", AudioDevices.maxVolumeNote(100))
+    }
 }
