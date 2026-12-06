@@ -314,7 +314,11 @@ data class SearchResults(val query: String, val albums: List<AlbumSummary>, val 
 data class HomeRow(val id: String, val on: Boolean, val unavailable: String?)
 
 object HomeRows {
-    fun parse(j: JSONObject): List<HomeRow> = j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable")) }
+    /** The layout; the pages added to Home that the answer names (item 270) kept in [HomeApps.known] for the rows' titles. */
+    fun parse(j: JSONObject): List<HomeRow> {
+        if (j.has("apps")) HomeApps.known = HomeApps.parse(j)
+        return j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable")) }
+    }
 }
 
 /** A Home row of albums (Recently played, Not played): the albums, latest first. */

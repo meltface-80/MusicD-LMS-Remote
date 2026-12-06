@@ -98,7 +98,7 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
     fun drag(id: String, by: Float) {
         dy += by
         while (true) {
-            val listed = HomeRowsSettings.listed(rows)
+            val listed = HomeRowsSettings.listed(rows, com.musicd.mallard.client.HomeApps.known)
             val at = listed.indexOfFirst { it.id == id }
             val prev = listed.getOrNull(at - 1)?.let { heights[it.id] } ?: Int.MAX_VALUE
             val next = listed.getOrNull(at + 1)?.let { heights[it.id] } ?: Int.MAX_VALUE
@@ -134,7 +134,7 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
         Block {
             SetupNote("Hold the handle to drag a row into a new position. A row switched off is not fetched at all — it does no work in the background.", Modifier.parity("settings-homescreen.note"))
             Column(Modifier.padding(top = 8.dp)) {
-                val listed = HomeRowsSettings.listed(rows)
+                val listed = HomeRowsSettings.listed(rows, com.musicd.mallard.client.HomeApps.known)
                 for ((i, row) in listed.withIndex()) key(row.id) {
                     val held = dragging == row.id
                     HomeRowItem(row, i == listed.lastIndex, held, if (held) dy else 0f,

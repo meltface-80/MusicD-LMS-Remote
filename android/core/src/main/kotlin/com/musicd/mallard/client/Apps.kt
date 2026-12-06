@@ -34,8 +34,19 @@ data class AppList(val apps: List<AppEntry>, val radio: List<AppEntry>) {
         const val LISTENING_HISTORY = "listeninghistory"
         fun parse(j: JSONObject) = AppList(
             j.optJSONArray("apps").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() },
-            j.optJSONArray("radio").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() })
+            j.optJSONArray("radio").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() }).also { l -> for (e in l.apps) AppRoots.put(e.go, e.tag) }
     }
+}
+
+/** The apps' top pages by their tokens (every app list read names them): a page opened from one is that app's top, where a
+ *  long press on a tab offers Add to Home (item 270). Tokens live 30 minutes, so the oldest are let go past 500. */
+object AppRoots {
+    private val roots = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 500
+    })
+    fun put(token: String, tag: String) { if (token.isNotEmpty() && tag.isNotEmpty()) roots[token] = tag }
+    /** The app whose top page [token] opens, or null (a page further in). */
+    fun tagOf(token: String): String? = roots[token]
 }
 
 /**

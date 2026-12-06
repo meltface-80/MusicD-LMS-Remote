@@ -66,9 +66,9 @@ internal fun SelectBar(onCancel: () -> Unit, modifier: Modifier = Modifier, hint
 /** What a selection's act needs no room for: Listen later, Merge albums, Unmerge. */
 internal val NoRoomActs = setOf("favourite", "merge")
 
-/** The ⋯ with the count, and its menu; [n] albums picked ([picks]: which); [onAct]: play_now, play_next, queue, later, merge, unmerge, clear. */
+/** The ⋯ with the count, and its menu; [n] albums picked ([picks]: which); [onAct]: play_now, play_next, queue, later, merge, unmerge, clear; [plugin]: a plugin's albums, the first three and clear alone. */
 @Composable
-internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier = Modifier, picks: List<AlbumSummary> = emptyList()) {
+internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier = Modifier, picks: List<AlbumSummary> = emptyList(), plugin: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val plural = if (n == 1) "" else "s"
     Box(modifier) {
@@ -88,6 +88,8 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
                 modifier = Modifier.parity("library.select-play-next wall.select-play-next artist.select-play-next", Contract.label("library.select-play-next")))
             DropdownMenuItem(text = { Text(Contract.label("library.select-queue"), fontSize = 15.sp) }, onClick = { open = false; onAct("queue") },
                 modifier = Modifier.parity("library.select-queue wall.select-queue artist.select-queue", Contract.label("library.select-queue")))
+            // A plugin's albums (a page added to Home, item 270) aren't the library's: play, play next and queue alone.
+            if (!plugin) {
             DropdownMenuItem(text = { Text("Add to Favourites", fontSize = 15.sp) }, onClick = { open = false; onAct("favourite") },
                 modifier = Modifier.parity("library.select-later wall.select-later artist.select-later", Contract.label("library.select-later")))
             // Add to playlist (the web's albumActPlaylist): every track of the picked albums; the selection let go after.
@@ -100,6 +102,7 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
             // Merge albums: two or more of the server's, your own files' alone (item 531); Unmerge: one merged (item 512, the server's AlbumMergeRoutes.cs).
             if (picks.size >= 2 && picks.all { it.offset >= 0 && (it.source == null || it.source == "local") }) DropdownMenuItem(text = { Text(Contract.label("library.select-merge"), fontSize = 15.sp) }, onClick = { open = false; onAct("merge") },
                 modifier = Modifier.parity("library.select-merge wall.select-merge artist.select-merge", Contract.label("library.select-merge")))
+            }
             DropdownMenuItem(text = { Text(Contract.label("library.select-clear"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp) }, onClick = { open = false; onAct("clear") },
                 modifier = Modifier.parity("library.select-clear wall.select-clear artist.select-clear", Contract.label("library.select-clear")))
         }

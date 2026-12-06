@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.AppRow
+import com.musicd.mallard.client.HomeApps
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavItem
@@ -118,6 +120,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
+    // A plugin's album tapped (ListenBrainz's rows, a page added to Home): HomeAppWall.kt's openAppRow.
+    fun openRow(r: AppRow) = openAppRow(r, zone, client(), scope, { finding }, { finding = it }, onAlbum, onPage)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {
@@ -157,22 +161,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             val new = row.id == "lbnew"
                             val page = if (new) HomeKept.lbNewPage else HomeKept.lbForYouPage
                             SectionTitle(Modifier.clickable(enabled = page != null) { page?.let { onPage("app-page", (if (new) "New Releases" else "For You") + "\n$it") } }, if (new) "New Releases" else "ListenBrainz For You", page != null)
-                            Carousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
-                                Box(Modifier.width((144 * prefs.tile).dp)) {
-                                    AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, r.source.takeIf { r.albumOffset == null }), prefs, coverPx, client, dl = null, fourLines = true) {
-                                        val o = r.albumOffset
-                                        val c = client()
-                                        if (o != null) onAlbum(o, zone, NavList(listOf(NavItem(o, r.title)), 0))
-                                        else if (r.release && c != null) { if (!finding) { finding = true   // its first streaming match, else its page (item 192)
-                                            scope.launch { val hit = firstMatchOf(c, r, zone); finding = false
-                                                val ho = hit?.albumOffset; val hg = hit?.go
-                                                if (hit != null && ho != null) onAlbum(ho, zone, NavList(listOf(NavItem(ho, hit.title)), 0))
-                                                else if (hit != null && hg != null) { AppAlbumOpen.row = hit; onPage("app-page", hit.title + "\n" + hg) }
-                                                else r.go?.let { onPage("app-page", r.title + "\n" + it) } } } }
-                                        else r.go?.let { onPage("app-page", r.title + "\n" + it) }
-                                    }
-                                }
-                            }
+                            AppCarousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), prefs, coverPx, client, ::openRow)
                             Spacer(Modifier.height(ROW_GAP))
                         }
                     }
@@ -196,7 +185,15 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             Spacer(Modifier.height(ROW_GAP))
                         }
                     }
-                    else -> {
+                    else -> if (HomeApps.isApp(row.id)) {
+                        // A plugin's page added to Home (item 270): its albums, the title the grid of them (WallScreen "app")
+                        val rows = HomeKept.appRows[row.id].orEmpty(); val a = HomeKept.apps.firstOrNull { it.id == row.id }
+                        if (a != null && rows.isNotEmpty()) item(row.id) { Column {
+                            SectionTitle(Modifier.parity("home.app-title").clickable { onWall("app", row.id) }, a.title, true)
+                            AppCarousel(rows, prefs, coverPx, client, ::openRow)
+                            Spacer(Modifier.height(ROW_GAP))
+                        } }
+                    } else {
                         val kept = HomeKept.rows[row.id] ?: continue
                         if (HomeKept.hidesWhenEmpty(row.id) && kept.albums.isEmpty()) continue
                         item(row.id) {
@@ -275,6 +272,16 @@ private fun AlbumRowItems(row: RowKept, prefs: WallPrefs, coverPx: Int, client: 
         Box(Modifier.width((144 * prefs.tile).dp)) { AlbumTile(a, prefs, coverPx, client, dl = null, fourLines = true) { onOpen(albums, i) } }
     }
     Spacer(Modifier.height(ROW_GAP))
+}
+
+/** A plugin's albums in a row (ListenBrainz's, a page added to Home): each a tile, the library's own with no service mark. */
+@Composable
+private fun AppCarousel(rows: List<AppRow>, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onOpen: (AppRow) -> Unit) {
+    Carousel(rows, key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
+        Box(Modifier.width((144 * prefs.tile).dp)) {
+            AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, r.source.takeIf { r.albumOffset == null }), prefs, coverPx, client, dl = null, fourLines = true) { onOpen(r) }
+        }
+    }
 }
 
 /** Home's rows while offline (item 174): only the phone's own. */

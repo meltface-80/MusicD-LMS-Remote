@@ -60,7 +60,7 @@
   function visible(e) { return !!e && !e.classList.contains("hidden") && e.getClientRects().length > 0; }
   function current() {
     if (!visible(grid) || (home && visible(home))) return null;
-    const wall = window.__artistsPage && window.__artistsPage();   // the Artists wall's own (item 163)
+    const wall = (window.__artistsPage && window.__artistsPage()) || (window.__appWallPage && window.__appWallPage());   // the Artists wall's own (item 163), a Home page's (270)
     if (wall) return wall;
     // An artist's page opened from the Library sits over it: the page is then the artist's albums.
     const artist = window.__inArtistView && window.__inArtistView();
@@ -90,6 +90,7 @@
 
   function run(id, p) {
     if (p.artists) return window.__artistsAct && window.__artistsAct(id);
+    if (p.app) return window.__appWallAct && window.__appWallAct(id);
     const items = (p.offsets || []).map((offset) => ({ offset }));
     if (id === "play" && window.__albumAction) return window.__albumAction(items, "play_now");
     if (id === "queue" && window.__albumAction) return window.__albumAction(items, "queue");

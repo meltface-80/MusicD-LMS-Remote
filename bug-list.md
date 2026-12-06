@@ -1583,6 +1583,22 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+270. **A plugin's page on Home as a carousel** (owner, 6 Dec: "when a tap and hold on one of these Qobuz tabs shows an option
+     to add to the home screen as a carousel and automatically gets added to the Home Screen settings. This allows it to be
+     moved to a position of choice. Turning the toggle off removes it permanently until added again by the long press. When
+     on the carousel it'll act like any other album carousel and the title will be tappable and open to an album grid, same
+     style as other album grids. Same options available with long press and the overflow menu options. The title of the
+     carousel will be the same as the Qobuz tab selected"). In Apps, holding one of an app's top-page tabs (Qobuz's New
+     Releases, Bestsellers, My Favorites…; any plugin's) offers Add to Home; the row goes to the top of Home and of Settings
+     → Home Screen under the tab's name, moved and switched as the rest, and switched off it is forgotten until added again.
+     Its albums are a carousel; its title opens them in the album grid, where a long press chooses (Play now, Play next, Add
+     to queue) and the page's ⋯ plays or queues them all — a plugin's albums carry no Tags, Favourites or Merge. Nothing the
+     plugin hands out lasts (tokens 30 minutes), so the plugin keeps the tab's app, name, picture and place and finds it again
+     at every read; a tab of folders (My Favorites) gives its albums folder. Plugin `ApiHomeApps.pm` (home/apps/add, home/app,
+     apps/act-all; Settings.pm homeApps/repairHomeRows = lib/features.js), web `home-apps.js`, Mallard core `HomeApps`,
+     `HomeAppWall.kt`. Tests: homeapps.t (31), lib/plugin-parity-home.test.js, lib/homeapps.test.js, HomeAppsTest; on a real
+     Lyrion with a Qobuz-shaped stand-in, the API and the web page end to end (add, carousel, wall, choose and queue, page ⋯,
+     switched off). *On dev (testing).*
 269. **v1.6.67's release went out with no notes** (found releasing it, 6 Dec). The bump's rename of `## Unreleased` hit the
      CHANGELOG intro's mention of it, not the heading: the v1.6.67 section had no `## v1.6.67` heading (and the intro lost
      its last sentences), so release.yml's awk found nothing and published the stand-in "Mallard v1.6.67." — the text both
