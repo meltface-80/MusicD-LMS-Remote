@@ -34,5 +34,28 @@ ok('the zone output\'s volume, as Lyrion\'s players show it', $o->{value} == 30 
 ok('fixed or unknown: no slider', !defined $L->can('output')->({ level => undef }) && !defined $L->can('output')->(undef));
 ok('a number in JSON, never text', JSON::PP->new->canonical->encode($o) =~ /"value":30\b/);
 
+# Lyrion's volume and the phone's, one level while Volume control is Variable (item 266).
+my $ly = $L->can('lyrion');
+ok('Lyrion\'s volume: 40, not muted', $ly->(40, 0)->{level} == 40 && !$ly->(40, 0)->{muted});
+ok('…negative (an older Lyrion\'s mute) or the mute pref: muted at the level', $ly->(-40, 0)->{level} == 40 && $ly->(-40, 0)->{muted} && $ly->(40, 1)->{muted});
+my $tp = $L->can('toPhone');
+ok('Lyrion moved to 40, the phone at 30: the phone is told 40', $tp->({ level => 40, muted => 0 }, { level => 30, muted => 0 })->{value} == 40);
+ok('…the phone already at 40 (its own level written back): nothing sent', !defined $tp->({ level => 40, muted => 0 }, { level => 40, muted => 0 }));
+ok('…muted in Lyrion: the phone is muted', ${ $tp->({ level => 40, muted => 1 }, { level => 40, muted => 0 })->{mute} } == 1);
+ok('…the phone\'s level not known yet: Lyrion\'s sent', $tp->({ level => 25, muted => 0 }, undef)->{value} == 25);
+my $tl = $L->can('toLyrion');
+ok('the phone says 47, Lyrion 40: Lyrion set to 47', $tl->({ level => 47, muted => 0 }, { level => 40, muted => 0 }, undef, 100) == 47);
+ok('…Lyrion says 47 already: nothing', !defined $tl->({ level => 47 }, { level => 47, muted => 0 }, undef, 100));
+ok('…within QUIET of a change from Lyrion: not written back (the report may be older)', !defined $tl->({ level => 30 }, { level => 50, muted => 0 }, 100 + $L->can('QUIET')->(), 101));
+ok('…after it: written back', $tl->({ level => 30 }, { level => 50, muted => 0 }, 103, 103) == 30);
+ok('…a fixed phone (no level): Lyrion left alone', !defined $tl->({ level => undef }, { level => 50, muted => 0 }, undef, 100));
+
+# The plugin never sets a phone's Volume control or level when it starts the player (item 266).
+my $ph = do { local $/; open(my $fh, '<', "$FindBin::Bin/../MallardHelper/Phones.pm") or die; <$fh> };
+my ($up) = $ph =~ /(sub _up \{.*?\n\})/s;
+ok('_up sets no digitalVolumeControl and no mixer volume', $up && $up !~ /digitalVolumeControl/ && $up !~ /'mixer'/);
+ok('Lyrion\'s volume changes are followed', $ph =~ /Request::subscribe\(\\&_mixer, \[\['mixer'\], \[qw\(volume muting\)\]\]\)/);
+ok('…only while Variable, both ways', ($ph =~ /sub _mixer \{.*?return unless _variable\(\$c\);/s) && ($ph =~ /sub _follow \{.*?return unless _variable\(\$c\);/s));
+
 print "\n$pass/" . ($pass + $fail) . " phone volume tests passed.\n";
 exit($fail ? 1 : 0);

@@ -686,7 +686,7 @@ tags, no automatic releases, no cluttered history.
   with the track as `gain_db` and is applied ON THE PHONE (`TrackGain` in WordsSink), as Mandarin's. THE TRAP: no
   DSCO/STMd before the first STMs of a started track (LMS would take the phone's STMs for the next track) — held, then
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
-  re-encodes WAV/ALAC. Player prefs `digitalVolumeControl 0`, level 100, `mp3StreamingMethod 1`; audg is ignored.
+  re-encodes WAV/ALAC. Player prefs `mp3StreamingMethod 1`, `powerOnResume`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
@@ -703,8 +703,10 @@ tags, no automatic releases, no cluttered history.
   which track each `strm s` is (`track_id`), so it plays it from its cache WHEN IT HOLDS IT WHOLE (else the player's bytes); a streaming service's track or a
   part-way start (a seek) has none and plays as the player's bytes. Relative addresses, resolved at open: a track
   cached at home plays away.
-  THIS PHONE'S VOLUME IS THE PHONE'S (Mandarin's rule): the server sets every phone player fixed at 100%
-  (`digitalVolumeControl 0` + level 100, `playerUp`), and Mallard's `ServerClient` hands every volume call for this
+  THIS PHONE'S VOLUME IS THE PHONE'S (Mandarin's rule). ITS VOLUME CONTROL IS THE OWNER'S (item 266): the plugin never sets
+  `digitalVolumeControl` or the level (Phones.pm `_up` did, at every start, so every update undid it); while Variable,
+  Lyrion's volume IS the phone's both ways (PhoneLevel.pm toPhone/toLyrion: any remote's change is sent to the phone, its
+  reported level written back, not for QUIET s after a change from Lyrion); Fixed leaves it alone. Mallard's `ServerClient` hands every volume call for this
   phone's player to `ThisPhone.volume` (`PhoneVolume.kt`: Android's media volume, or the USB DAC's level) instead of
   the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",

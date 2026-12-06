@@ -1583,6 +1583,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+266. **Updates no longer change a phone's Volume control, and Lyrion's volume is the phone's** (owner, 6 Dec: "Again, the
+     update reverted the R7 back to fixed 100% … I don't understand how mallard is causing this as this is a Lyrion setting
+     … I want the plugin updates/app updates to stop changing the settings for volume control … I want another app to be
+     able to control another app's volume"). The Mallard plugin creates a phone's Lyrion player, and set it to Fixed at 100%
+     (and the level to 100) every time it started it — every Lyrion restart, so every update. It no longer touches either:
+     Volume control is the owner's. And while it is Variable, Lyrion's volume IS the phone's: a change from Material,
+     Lyrion's web page or any remote is sent to the phone (as Mallard's slider is, item 260), and the phone's own level
+     (its buttons, Mallard; said at once while paused too) is written back as Lyrion's, not for 3 s after a change from
+     Lyrion, whose reports may be older (PhoneLevel.pm). Fixed: Lyrion leaves the phone alone. The apps' Audio Devices page
+     offers the choice for a phone again (item 264 had taken it away), saying what each does. phonelevel.t; the real-Lyrion
+     e2e: Material's 55 told to the phone, the phone's 60 written back, Fixed told nothing, Variable kept over a restart.
+     *On dev (testing).*
+
 265. **Mallard's volume for another phone's room sticks where it is set, and − and + move it** (owner, 6 Dec: "The volume
      slider on my phone with the t25 app doesn't control the r7 volume … it's now set at 28 but springs back and the - & +
      don't work … Webpage does it"). The log has every command reaching the R7 (43, 56, 66, 77, 80 from the slider), but
