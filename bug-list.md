@@ -1583,6 +1583,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
+     in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
+     ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
+     Releases' own This Week row, which bore Qobuz's tab's name, and both of that plugin's rows stayed listed once the plugin
+     was gone. The rows answer now names `absent` the rows whose plugin Lyrion lacks (Settings.pm absentRows, Lyrion's own
+     `can listenbrainzfreshreleases items ?`; can't say → none), the apps leave them out of the list (web home-apps.js's
+     titles, Mallard core HomeRowsSettings listed/swapped over HomeRows.absent) and they keep their place and state in the
+     layout for the plugin's return; the row is "ListenBrainz New Releases" in the list. homeapps.t (6), HomeAppsTest; on a
+     real Lyrion, the web list with the plugin (both, named apart) and with it removed (neither). *On dev (testing).*
+
 273. **The Library sorted by several keys** (owner, 6 Dec: "A user has asked how they can sortby artist and release date.
      Currently you cannot. So, a long press on a sort by field enters multi select mode … for 2 or more including random.
      (Then a user could bookmark that sortby)"). In the Sort sheet a tap still sorts by one; HOLDING a row sorts by several,

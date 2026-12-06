@@ -76,4 +76,16 @@ class HomeAppsTest {
         assertTrue(p.installed); assertEquals("tok", p.page); assertEquals(listOf("A"), p.rows.map { it.title })
         assertNull(HomeAppPage.parse(JSONObject("""{"installed":false,"title":"X","page":null,"rows":[]}""")).page)
     }
+
+    /** Item 274: ListenBrainz Fresh Releases removed from Lyrion, its rows stayed in Settings → Home Screen. */
+    @Test fun `a row whose plugin Lyrion lacks is not listed, and keeps its place`() {
+        val j = JSONObject("""{"rows":[{"id":"lbforyou","on":true},{"id":"history","on":true},{"id":"lbnew","on":false},{"id":"library","on":true}],"apps":[],"absent":["lbforyou","lbnew"]}""")
+        val rows = HomeRows.parse(j)
+        assertEquals(setOf("lbforyou", "lbnew"), HomeRows.absent)
+        assertEquals("history,library", HomeRowsSettings.listed(rows).joinToString(",") { it.id })
+        assertEquals("moved past the hidden one, which stays put", "lbforyou,library,lbnew,history", HomeRowsSettings.swapped(rows, "history", 1).joinToString(",") { it.id })
+        assertEquals("saved whole: its state kept", false, HomeRowsSettings.body(rows).getJSONArray("rows").getJSONObject(2).getBoolean("on"))
+        HomeRows.parse(JSONObject("""{"rows":[{"id":"lbnew","on":true}]}"""))
+        assertEquals("an answer that names none (an older plugin): nothing hidden", emptySet<String>(), HomeRows.absent)
+    }
 }

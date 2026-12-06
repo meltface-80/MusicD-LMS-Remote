@@ -319,7 +319,7 @@ window.__qualityBadge = function (a) {
     random:   "Random albums",
     library:  "Library",
     lotw:     "Label of the week",
-    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
+    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "ListenBrainz New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
   };
   let homeLayout = Object.keys(HOME_ROW_TITLES).map(id => ({ id, on: true }));
   window.__homeRowTitles = () => ({ ...HOME_ROW_TITLES });

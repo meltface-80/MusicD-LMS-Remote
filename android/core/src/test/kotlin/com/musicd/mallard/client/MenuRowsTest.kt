@@ -18,7 +18,7 @@ class MenuRowsTest {
 
     @Test fun homeHasANewReleasesRowAfterForYou() {
         val ids = HomeRowsSettings.TITLES.keys.toList()
-        assertEquals("New Releases", HomeRowsSettings.TITLES["lbnew"])
+        assertEquals("ListenBrainz New Releases", HomeRowsSettings.TITLES["lbnew"])   // named apart from Qobuz's New Releases (item 274)
         assertEquals(ids.indexOf("lbforyou") + 1, ids.indexOf("lbnew"))
     }
 
