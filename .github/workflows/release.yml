@@ -74,19 +74,6 @@ jobs:
         run: |
           V=$(jq -r .version package.json)
           TAG="v$V"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            # Run again: the release keeps its notes; its title is set (owner, 3 Dec: "Mallard plugin v1.6.xx"), and
-            # it is marked Latest when ticked.
-            if [ "$LATEST" = true ]; then
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest
-              echo "Release $TAG marked Latest."
-            else
-              # --latest=false said outright: an edit without it lets GitHub mark the release Latest (v1.6.33, 3 Dec).
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest=false
-              echo "Release $TAG already exists — title set, nothing else to do."
-            fi
-            exit 0
-          fi
           # Notes: CHANGELOG.md's section for this version, else the body of
           # the "Release v<version>" commit (releases before the changelog).
           awk -v h="## $TAG" '$0 == h || index($0, h " ") == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > /tmp/notes.md || true
@@ -98,6 +85,24 @@ jobs:
           fi
           if [ ! -s /tmp/notes.md ] || ! grep -q '[^[:space:]]' /tmp/notes.md; then
             echo "Mallard $TAG." > /tmp/notes.md
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # Run again: the release keeps its notes — unless they are only the stand-in ("Mallard vX."), which a
+            # changelog section found now replaces (v1.6.67 went out with the stand-in: its heading had been lost); its
+            # title is set (owner, 3 Dec: "Mallard plugin v1.6.xx"), and it is marked Latest when ticked.
+            if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body)" = "Mallard $TAG." ] && [ "$(cat /tmp/notes.md)" != "Mallard $TAG." ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file /tmp/notes.md --latest=false
+              echo "Release $TAG: its notes filled from CHANGELOG.md."
+            fi
+            if [ "$LATEST" = true ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest
+              echo "Release $TAG marked Latest."
+            else
+              # --latest=false said outright: an edit without it lets GitHub mark the release Latest (v1.6.33, 3 Dec).
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest=false
+              echo "Release $TAG already exists — title set, nothing else to do."
+            fi
+            exit 0
           fi
           # Notes go through a FILE: commit bodies carry backticks, which a
           # double-quoted --notes argument would run as command substitution.

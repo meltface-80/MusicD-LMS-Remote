@@ -1,7 +1,11 @@
 # Changelog
 
 What each version of Mallard changed: Mallard in Lyrion (the plugin, its web app and the wall display; numbered as the
-plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## v1.6.67
+plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
+renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
+Removed. Versions before v1.0.86 are described in their GitHub releases.
+
+## v1.6.67
 
 Mallard plugin **v1.6.67**
 
