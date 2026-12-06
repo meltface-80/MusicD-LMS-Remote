@@ -90,7 +90,7 @@ internal fun UsbBlock(info: (String) -> Unit) {
                 // The DAC's level, 0 to the limit, as the phone's volume buttons step it too.
                 var level by remember(u.volume) { mutableIntStateOf(u.volume) }
                 SetupRow("DAC volume", Modifier, null) { Text("$level%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
-                LevelTrack(level / 100f, u.limit / 100f) { frac, done -> level = Math.round(frac * 100).coerceIn(0, u.limit); if (done) { UsbDriver.setVolume(level); again() } }
+                LevelTrack(level / 100f, minOf(u.limit, com.musicd.mallard.client.ThisPhone.maxVolume) / 100f) { frac, done -> level = Math.round(frac * 100).coerceIn(0, minOf(u.limit, com.musicd.mallard.client.ThisPhone.maxVolume)); if (done) { UsbDriver.setVolume(level); again() } }
                 var limit by remember(u.limit) { mutableIntStateOf(u.limit) }
                 SetupRow("Volume limit", Modifier, null) { Text("$limit%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
                 // 10 to 100 in fives, the value beside it as it moves, kept once let go.

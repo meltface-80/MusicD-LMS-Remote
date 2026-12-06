@@ -36,4 +36,23 @@ object VolumeIndex {
         val reads = Math.round(current * 100.0 / m).toInt()
         return if (near == current && v != reads) (current + if (v > reads) 1 else -1).coerceIn(0, m) else near
     }
+
+    /**
+     * The highest step (0–[max]) a volume of [max] steps may be at under a maximum volume of [cap] (0–100, item 267): the
+     * step at or BELOW it, never the nearest — 50 on 15 steps is step 7 (47), never 8 (53).
+     */
+    fun ceiling(cap: Int, max: Int): Int {
+        val m = max.coerceAtLeast(1)
+        return if (cap >= 100) m else cap.coerceAtLeast(0) * m / 100
+    }
+
+    /** [of], held under [cap]: the step a level is set to while a maximum volume is kept. */
+    fun capped(value: Int, current: Int, max: Int, cap: Int): Int =
+        minOf(of(minOf(value, cap.coerceIn(0, 100)), current, max), ceiling(cap, max))
+
+    /** One step from [current] in [direction] (1 up, −1 down), never above [cap]'s ceiling: a step that would pass it stops there. */
+    fun stepped(current: Int, direction: Int, max: Int, cap: Int): Int {
+        val top = ceiling(cap, max)
+        return if (direction > 0) minOf(current + 1, top) else (current - 1).coerceIn(0, top)
+    }
 }

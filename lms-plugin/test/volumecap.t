@@ -10,8 +10,11 @@ sub ok { my ($label, $cond) = @_; if ($cond) { $pass++; print "  [PASS] $label\n
 
 # ---- stand-ins for the Lyrion parts it uses ------------------------------------------------------------------------
 my (%plugin, %server, @asked, @told);
-{ package StandIn::Prefs; sub new { my ($c, $h) = @_; bless { h => $h }, $c } sub get { $_[0]{h}{ $_[1] } } sub set { $_[0]{h}{ $_[1] } = $_[2] }
-  sub client { my ($s, $c) = @_; StandIn::Prefs->new($s->{h}{ 'client:' . $c->id } ||= {}) } }
+my %watch;   # Lyrion's setChange: a pref's watchers, called with ($pref, $new, $client) after a client pref is set
+{ package StandIn::Prefs; sub new { my ($c, $h, $o) = @_; bless { h => $h, o => $o }, $c } sub get { $_[0]{h}{ $_[1] } }
+  sub set { my ($s, $k, $v) = @_; $s->{h}{$k} = $v; $_->($k, $v, $s->{o}) for $s->{o} ? @{ $watch{$k} || [] } : () }
+  sub setChange { my ($s, $f, @p) = @_; push @{ $watch{$_} }, $f for @p }
+  sub client { my ($s, $c) = @_; StandIn::Prefs->new($s->{h}{ 'client:' . $c->id } ||= {}, $c) } }
 { package Slim::Utils::Prefs; sub preferences { my $ns = shift; StandIn::Prefs->new($ns eq 'server' ? \%server : \%plugin) } }
 { package Slim::Player::Client;   # Lyrion's own: holds to 100, keeps the level, answers it
   my %players;
@@ -52,6 +55,10 @@ $box->volume(45);
 ok('under the cap: as asked', $box->{sent}[-1] == 45);
 ok('the cap is kept per player, lower-cased', $plugin{maxVolumes}{'00:04:20:aa:bb:cc'} == 60);
 ok('another player: no cap', $V->can('of')->('00:04:20:11:22:33') == 100);
+Slim::Utils::Prefs::preferences('server')->client($box)->set('volume', 90);   # Lyrion's mixer while the level is held at 0
+ok('the volume pref written past the cap without volume() (Lyrion\'s temporary-silence path): put back to 60', Slim::Utils::Prefs::preferences('server')->client($box)->get('volume') == 60);
+Slim::Utils::Prefs::preferences('server')->client($box)->set('volume', 30);
+ok('…under it: left as written', Slim::Utils::Prefs::preferences('server')->client($box)->get('volume') == 30);
 $V->can('set')->('00:04:20:aa:bb:cc', 100);
 $box->volume(85);
 ok('cap taken off (100): 85 again', $box->{sent}[-1] == 85 && !exists $plugin{maxVolumes}{'00:04:20:aa:bb:cc'});

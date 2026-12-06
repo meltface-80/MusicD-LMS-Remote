@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - A maximum volume for each player: Settings → Audio Devices → a player → Max volume (0–100). Lyrion's Mallard holds every volume change for that player under it, from any app, remote or Lyrion page, and the volume sliders stop at it. A phone keeps its own volume under it too, the volume buttons included.
 - Fixed - An update no longer sets a phone's Volume control back to Fixed at 100%. Set to Variable, Lyrion's volume is the phone's: Material, Lyrion's web page and other remotes set the phone's own volume, and the phone's buttons move Lyrion's. Both apps' Audio Devices page offers the choice for a phone again.
 - Fixed - Mallard's volume for another phone's room (slider, − and +) stays where it is set instead of springing back to the old level, and − and + move a phone whose volume has coarse steps.
 - Changed - Split screen on a tablet held sideways shares the screen half and half, as on an opened fold, in both apps (the left side was a phone's width).

@@ -36,4 +36,11 @@ class AudioDevicesTest {
         assertEquals("Crossfade", AudioDevices.prefInfo("transitionType", phone = true, own = "Crossfade"))
         assertTrue(AudioDevices.PHONE_VOLUME_INFO.contains("Updates never change"))
     }
+
+    // One table, run on the web page's copy too (lib/audiodevices.test.js MAX_TABLE): change one, change both.
+    @Test fun `a maximum volume is a whole number 0 to 100, or empty for none (item 267)`() {
+        val table = listOf("60" to 60, " 0 " to 0, "100" to 100, "" to 100, "  " to 100, "101" to null, "-5" to null, "6.5" to null, "loud" to null, "0060" to null)
+        for ((text, n) in table) assertEquals("\"$text\"", n, AudioDevices.maxVolumeOf(text))
+        assertEquals("", AudioDevices.maxVolumeText(100)); assertEquals("60", AudioDevices.maxVolumeText(60))
+    }
 }

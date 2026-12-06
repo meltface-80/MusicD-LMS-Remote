@@ -14,7 +14,8 @@ package Plugins::MallardHelper::VolumeCap;
 #   scale($vol, $max)       a zone output's volume object with [max] as its top (and its value under it)
 #   of($client|$id)         the cap kept for a player (100 when none)
 #   set($id, $n)            keep [n] as [id]'s cap; a player above it now is brought down at once
-#   init()                  wraps Slim::Player::Client::volume once
+#   init()                  wraps Slim::Player::Client::volume once, and watches the volume pref
+#   held($pref, $v, $client)  the pref's watch: a level written past the cap without volume() is put back to it
 
 use strict;
 
@@ -70,9 +71,22 @@ sub set {
 	return $n;
 }
 
+# Lyrion's mixer writes the volume PREF alone, without volume(), while a player's volume is held at 0 for a moment
+# (Commands.pm mixerCommand, tempVolume 0): a level kept past the cap there is put back to it, so it is never what the
+# player gets when it comes back, nor what any screen reads.
+sub held {
+	my ($pref, $v, $client) = @_;
+	return unless ref $client && defined $v && !ref $v;
+	my $to = cap($v, eval { of($client) } // 100);
+	return if $to == $v;
+	$log->info('player ' . $client->id . ": volume $v kept past its maximum, put back to $to") if $log;
+	Slim::Utils::Prefs::preferences('server')->client($client)->set('volume', $to);
+}
+
 sub init {
 	$log = shift;
 	return if $wrapped++;
+	eval { Slim::Utils::Prefs::preferences('server')->setChange(\&held, 'volume') };
 	my $orig = Slim::Player::Client->can('volume') or return;
 	no strict 'refs';
 	no warnings 'redefine';

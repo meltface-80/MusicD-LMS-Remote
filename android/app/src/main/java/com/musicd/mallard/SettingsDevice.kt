@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -190,6 +192,10 @@ private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (Str
                 }, width = 170.dp)
             }
         }
+        // Its maximum volume (item 267): Lyrion's Mallard keeps it, so it is offered only when the answer carries it.
+        if (s.has("max_volume")) SetupRow("Max volume", Modifier, Modifier.clickable { info(AudioDevices.MAX_VOLUME_INFO) }) {
+            MaxVolumeField(s.optInt("max_volume", 100)) { n -> act(if (n >= 100) "No maximum volume ✓" else "Maximum volume $n ✓") { it.playerMaxVolume(id, n) } }
+        }
     }
     val sync = s.optJSONObject("sync")
     val others = sync?.optJSONArray("others")
@@ -204,6 +210,25 @@ private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (Str
                 }, width = 170.dp)
             }
         }
+    }
+}
+
+/** The maximum volume's box ("Max volume (0-100) - [  ]", item 267): a whole number 0–100, empty for none; saved on Done. */
+@Composable
+private fun MaxVolumeField(now: Int, onSave: (Int) -> Unit) {
+    val context = LocalContext.current
+    var text by remember(now) { mutableStateOf(AudioDevices.maxVolumeText(now)) }
+    val shape = RoundedCornerShape(10.dp)
+    Box(Modifier.width(72.dp).height(40.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape)
+        .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        if (text.isEmpty()) Text("None", color = paletteColor(Palette.TEXT_FAINT), fontSize = 15.sp)
+        BasicTextField(text, { t -> text = t.filter { it in '0'..'9' }.take(3) }, Modifier.fillMaxWidth(), singleLine = true,
+            textStyle = TextStyle(color = paletteColor(Palette.TEXT), fontSize = 15.sp, textAlign = TextAlign.Center), cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                val n = AudioDevices.maxVolumeOf(text)
+                if (n == null) setupToast(context, "0 to 100, or empty for none") else if (n != now) onSave(n)
+            }))
     }
 }
 

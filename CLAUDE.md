@@ -708,7 +708,15 @@ tags, no automatic releases, no cluttered history.
   Lyrion's volume IS the phone's both ways (PhoneLevel.pm toPhone/toLyrion: any remote's change is sent to the phone, its
   reported level written back, not for QUIET s after a change from Lyrion); Fixed leaves it alone. Mallard's `ServerClient` hands every volume call for this
   phone's player to `ThisPhone.volume` (`PhoneVolume.kt`: Android's media volume, or the USB DAC's level) instead of
-  the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
+  the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS.
+  A PLAYER'S MAXIMUM VOLUME (item 267, owner: "must always work"): `VolumeCap.pm` keeps it per player (plugin prefs
+  `maxVolumes`) and WRAPS `Slim::Player::Client::volume` — the one method every player class's volume goes through —
+  so no level over it ever reaches a player, whoever asks; zone-state's `max`/`soft_limit` are it (every slider's top).
+  A phone is told it (`{cmd:"limit"}`, on every events connection and each change); Mallard keeps it (`ThisPhone.maxVolume`,
+  Store) and PhoneVolume holds Android's volume / the DAC's under it (core VolumeIndex.capped/stepped/ceiling: the step AT
+  OR BELOW, never the nearest), takes the keys off the local session while one is kept, and brings a level raised past it
+  back down (VOLUME_CHANGED). Settings → Audio Devices → Max volume in both apps (core AudioDevices.maxVolumeOf = the web's,
+  one table). AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
   OFFLINE, THE PHONE PLAYS ON (items 106-108): away, a tunnel that misses is NOT "home" (core Route.afterTunnelLook — home
