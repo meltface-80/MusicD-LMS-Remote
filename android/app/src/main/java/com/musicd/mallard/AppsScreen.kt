@@ -37,8 +37,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -366,7 +364,7 @@ internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> U
                 modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(6.dp).size(22.dp))
             RowMenu(row, open, { open = false }, onAct, onMore)
         } else if (row.tap == "open") Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f })
-        if (onHome != null) Box { DropdownMenu(home, { home = false }) { DropdownMenuItem(text = { Text(HomeApps.ADD) }, onClick = { home = false; onHome() }) } }
+        if (onHome != null) HomeAddPop(row.title, home, { home = false }) { home = false; onHome() }   // above the row, the zone picker's look (item 272)
     }
 }
 

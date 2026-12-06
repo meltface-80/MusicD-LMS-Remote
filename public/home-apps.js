@@ -5,7 +5,8 @@
  * title will be tappable and open to an album grid, same style as other album grids. Same options available with long
  * press and the overflow menu options. The title of the carousel will be the same as the Qobuz tab selected").
  * Mallard's is the same (core HomeApps.kt, HomeScreen's app rows, HomeAppWall.kt); lib/homeapps.test.js holds the words.
- *  - In Apps, a long press on one of an app's TOP-PAGE tabs (apps-browser.js asks __homeAddItem) offers Add to Home:
+ *  - In Apps, a long press on one of an app's TOP-PAGE tabs (apps-browser.js asks __homeAddPop) offers Add to Home, in the
+ *    zone picker's popover above the row (item 272):
  *    POST /api/home/apps/add puts the row ("app:<tag>:<key>") at the top of Home's layout, switched on.
  *  - Home's layout answers (GET/POST /api/settings/home-rows) name the pages added ("apps"): each gets its section here,
  *    before app.js lays Home out (this file reads those answers as they arrive: fetch is wrapped), and its title in
@@ -149,22 +150,48 @@
   /** @param {(id: string) => boolean} rowOn Home's own switch for a row */
   w.__homeExtras = (rowOn) => { if (before) before(rowOn); for (const a of apps) if (rowOn(a.id)) load(a.id); };
 
-  // ---- Add to Home, from Apps (apps-browser.js line(): a long press's menu) -----------------------------------------
-  /** @param {any} r the row held @param {any} top the page it is on ({ token, term, menu }) */
-  w.__homeAddItem = (r, top) => {
+  // ---- Add to Home, from Apps (apps-browser.js line(): a long press on an app's tab) ------------------------------
+  // The zone picker's popover (item 272, Mallard's HomeAddPop.kt): the tab's name, one boxed button; ABOVE the row held.
+  const HOME_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5L12 3.5l8.5 7M5.5 9v11H10v-6h4v6h4.5V9"/></svg>';
+  /** @returns {HTMLElement} */
+  function addPop() {
+    let p = document.getElementById("home-add-pop");
+    if (p) return p;
+    p = el("div", "np-popover queue-again-pop hidden"); p.id = "home-add-pop"; p.setAttribute("role", "dialog");
+    document.body.appendChild(p);
+    const q = p;
+    document.addEventListener("pointerdown", (e) => { if (!q.classList.contains("hidden") && !q.contains(/** @type {Node} */ (e.target))) q.classList.add("hidden"); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") q.classList.add("hidden"); });
+    return p;
+  }
+  /** Whether the row [r] on the page [top] ({ token, term, menu }) can go on Home. @param {any} r @param {any} top */
+  w.__homeCanAdd = (r, top) => canAdd(r, top, top && roots.get(String(top.token)));
+  /** Offer Add to Home for [r] by its row [at]; false when it can't go on Home. @param {HTMLElement} at @param {any} r @param {any} top */
+  w.__homeAddPop = (at, r, top) => {
     const tag = top && roots.get(String(top.token));
-    if (!canAdd(r, top, tag)) return [];
-    const index = Math.max(0, ((top.menu && top.menu.rows) || []).indexOf(r));
-    return [{ label: "Add to Home", act: async () => {
+    if (!canAdd(r, top, tag)) return false;
+    const index = Math.max(0, ((top.menu && top.menu.rows) || []).indexOf(r)), title = String(r.title).trim();
+    const p = addPop();
+    p.textContent = ""; p.setAttribute("aria-label", title);
+    const row = el("div", "zone-all-row"), b = el("button", "zone-all-btn");
+    b.type = "button"; b.dataset.option = "home-add"; b.innerHTML = HOME_SVG; b.appendChild(el("span", "", "Add to Home"));
+    b.addEventListener("click", async () => {
+      p.classList.add("hidden");
       try {
         const res = await fetch("/api/home/apps/add", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tag, title: String(r.title).trim(), image_path: r.image_path || "", index }) });
+          body: JSON.stringify({ tag, title, image_path: r.image_path || "", index }) });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(j.error || "HTTP " + res.status);
         if (w.__applyHomeLayout && Array.isArray(j.rows)) w.__applyHomeLayout(j.rows);
-        toast(added(String(r.title).trim(), j.added === false));
+        toast(added(title, j.added === false));
       } catch (e) { toast(e instanceof Error ? e.message : String(e), "error"); }
-    } }];
+    });
+    row.appendChild(b); p.append(el("div", "np-popover-title", title), row);
+    p.classList.remove("hidden");
+    const rr = at.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+    p.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pw - 8, rr.right - pw - 6))) + "px";
+    p.style.top = Math.round(rr.top - ph - 6 >= 8 ? rr.top - ph - 6 : rr.bottom + 6) + "px";
+    return true;
   };
 
   // ---- the wall: the page's albums in the album grid ---------------------------------------------------------------

@@ -1583,6 +1583,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+272. **Add to Home above the row, in the zone picker's look** (owner, 6 Dec: "I was holding on New Releases and add to home
+     showed below, it needs to show above. Change the style of the add to home to the visual style of the zone selector
+     popup"). Holding an app's tab in Apps opens the zone picker's popover — 252 wide on its darker ground, the brass edge,
+     corners of 14 — the tab's name as its title over one boxed Add to Home button, ABOVE the row held (under it only when
+     there is no room above). Mallard `HomeAddPop.kt` (a Popup placed by the row), web `home-apps.js` `__homeAddPop`
+     (`#home-add-pop`, zone-views.css's picker rules; apps-browser.js asks `__homeCanAdd`). On a real Lyrion, the web page:
+     the popover above the row, 252 wide, the zone picker's ground, edge and corners, and adding through it (also My
+     Purchases beside New Releases, item 271). *On dev (testing).*
+
 271. **A second Qobuz tab can't be added; Home Screen's switches don't move** (owner, 6 Dec: "I went to add a second Qobuz tab,
      my purchases. It fails… I then tried to toggle off a couple of carousels but the toggles are unresponsive"). Two plugin
      faults. (a) A tab's id named its picture alone, and Qobuz's tabs (My Purchases, Bestsellers, New Releases, In the Press)
