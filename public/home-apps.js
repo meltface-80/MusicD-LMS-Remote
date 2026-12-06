@@ -62,6 +62,8 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   /** @type {{id: string, tag: string, title: string}[]} */ let apps = [];
+  /** The rows whose plugin Lyrion doesn't have (item 274: the answers' `absent`): left out of Settings → Home Screen. */
+  let absent = /** @type {string[]} */ ([]);
   /** The apps' top pages by token (every /api/apps answer names them): where Add to Home is offered. @type {Map<string, string>} */
   const roots = new Map();
   /** Each page's rows as last read (their tokens are that answer's), when, and its section. */
@@ -71,6 +73,7 @@
 
   /** The pages added, as the server named them: a section each (new ones made, gone ones taken away), and their titles. */
   function learn(/** @type {any} */ j) {
+    if (j && Array.isArray(j.absent)) absent = j.absent.map(String);
     const got = appsOf(j);
     if (!got) return;
     apps = got;
@@ -93,7 +96,7 @@
     }
   }
   const titles = w.__homeRowTitles;
-  w.__homeRowTitles = () => { const t = titles ? titles() : {}; for (const a of apps) t[a.id] = a.title; return t; };
+  w.__homeRowTitles = () => { const t = titles ? titles() : {}; for (const a of apps) t[a.id] = a.title; for (const id of absent) delete t[id]; return t; };   // a row untitled isn't listed (its place and state kept)
 
   // Home's layout answers name the pages added; read before app.js lays Home out from them. The apps list names the tops.
   const fetched = w.fetch.bind(w);

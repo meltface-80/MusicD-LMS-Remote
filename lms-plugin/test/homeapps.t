@@ -142,5 +142,19 @@ ok('a page added: the row switched off stays off in the answer', ${ $r[1]{added}
   @r = call($POST{'home/apps/add'}, { tag => 'qobuz', title => 'Old Tab', image_path => 'old.png', index => 6 });
   ok('a tab added under an older id: already there, that id kept', !${ $r[1]{added} } && $r[1]{id} eq $oldId && (grep { $_->{title} eq 'Old Tab' } @{ $doc->{homeApps} }) == 1); }
 
+# ---- item 274: a plugin's own rows while Lyrion lacks the plugin --------------------------------------------------------
+ok('Lyrion can\'t say which plugins it runs: nothing left out', !@{ (call($GET{'settings/home-rows'}, {}))[1]{absent} });
+my %tags = (qobuz => 1);   # Lyrion's dispatch table, by the `can <tag> items ?` it answers
+{ package FakeCan; sub isStatusError { 0 } sub getResult { $_[0]{can} } }
+{ no warnings 'once'; *Slim::Control::Request::executeRequest = sub { my (undef, $cmd) = @_; bless { can => ($tags{ $cmd->[1] } ? 1 : 0) }, 'FakeCan' }; }
+@r = call($GET{'settings/home-rows'}, {});
+ok('ListenBrainz Fresh Releases removed: its two rows named absent', join(',', @{ $r[1]{absent} }) eq 'lbforyou,lbnew');
+ok('…and kept in the layout, in their state (back with the plugin as they were)', (grep { $_->{id} eq 'lbnew' && !${ $_->{on} } } @{ $r[1]{rows} }) == 1 && (grep { $_->{id} eq 'lbforyou' } @{ $r[1]{rows} }) == 1);
+@r = call($POST{'settings/home-rows'}, { rows => [ map { +{ id => $_->{id}, on => ($_->{on} ? JSON::PP::true : JSON::PP::false) } } grep { $_->{id} ne 'lbforyou' && $_->{id} ne 'lbnew' } @{ $r[1]{rows} } ] });
+ok('a save that leaves them out (the list didn\'t show them) keeps them, and says absent again', $r[0] == 200 && join(',', @{ $r[1]{absent} }) eq 'lbforyou,lbnew' && (grep { $_->{id} eq 'lbnew' } @{ $r[1]{rows} }) == 1);
+$tags{listenbrainzfreshreleases} = 1;
+ok('the plugin back: nothing left out', !@{ (call($GET{'settings/home-rows'}, {}))[1]{absent} });
+ok('Settings absentRows: Lyrion can\'t say hides nothing', !@{ Plugins::MallardHelper::Settings::absentRows(undef) } && !@{ Plugins::MallardHelper::Settings::absentRows(sub { undef }) });
+
 print "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

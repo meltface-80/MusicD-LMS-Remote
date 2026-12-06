@@ -11,6 +11,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - A second tab of the same app (Qobuz's My Purchases after New Releases) can be added to Home, and Settings → Home Screen's switches move again while a plugin's page is on Home.
 - Changed - Holding an app's tab in Apps opens Add to Home above the row, in the zone picker's look.
 - New - Sort the Library by several things at once — artist, then release date, say: hold a row in Sort to start, tap others to add them (Random too), tap one to reverse it, hold it to take it out. A bookmark keeps it.
+- Fixed - Settings → Home Screen no longer lists a plugin's rows once the plugin is removed from Lyrion (ListenBrainz Fresh Releases' For You and New Releases), and that New Releases row is now called ListenBrainz New Releases, apart from Qobuz's.
 - Changed - Test builds now lead to plugin v1.6.68 and Mallard app v0.7.7.
 
 ## v1.6.67

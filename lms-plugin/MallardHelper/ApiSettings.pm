@@ -30,12 +30,24 @@ sub _save {
 	return 0;
 }
 
-# The layout, and the plugins' pages added to it (item 270): each { id, tag, title } for the apps to name its row.
+# The layout, and the plugins' pages added to it (item 270): each { id, tag, title } for the apps to name its row; and the
+# rows whose plugin Lyrion doesn't have (item 274: ListenBrainz Fresh Releases removed, its two rows stayed listed), which the
+# apps leave out of Settings → Home Screen. They stay in the layout, in their place and state, for the plugin's return.
 sub _rows { my $s = (_settings())[0]; $_[1]->(200, rowsAnswer($s->{homeRows}, $s->{homeApps})) }
 sub rowsAnswer {
 	my ($rows, $apps) = @_;
 	my $added = Plugins::MallardHelper::Settings::homeApps($apps);
-	return { rows => Plugins::MallardHelper::Settings::repairHomeRows($rows, $added), apps => [ map { +{ id => $_->{id}, tag => $_->{tag}, title => $_->{title} } } @$added ] };
+	return { rows => Plugins::MallardHelper::Settings::repairHomeRows($rows, $added), apps => [ map { +{ id => $_->{id}, tag => $_->{tag}, title => $_->{title} } } @$added ],
+		absent => Plugins::MallardHelper::Settings::absentRows(\&_has) };
+}
+
+# Whether Lyrion has the plugin answering command tag [tag] (its own `can <tag> items ?`): 1, 0, or undef when it can't say.
+sub _has {
+	my $tag = shift;
+	my $r = eval { Slim::Control::Request::executeRequest(undef, ['can', $tag, 'items', '?']) };
+	return undef unless $r && !$r->isStatusError;
+	my $v = $r->getResult('_can');
+	return defined $v ? ("$v" eq '1' ? 1 : 0) : undef;
 }
 
 sub _setRows {

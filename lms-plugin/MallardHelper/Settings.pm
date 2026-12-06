@@ -73,6 +73,18 @@ sub repairHomeRows {
 	return \@out;
 }
 
+# The Home rows a plugin brings, by the plugin's command tag (item 274; the MPP knows it by the same tag).
+our %ROW_PLUGIN = (lbforyou => 'listenbrainzfreshreleases', lbnew => 'listenbrainzfreshreleases');
+
+# The rows whose plugin Lyrion lacks, in the layout's order: [has] answers a tag 1 (there), 0 (not) or undef (can't say,
+# which hides nothing); no [has], none.
+sub absentRows {
+	my $has = shift;
+	return [] unless ref $has eq 'CODE';
+	my %known;
+	return [ grep { my $t = $ROW_PLUGIN{$_}; defined $t && do { $known{$t} = $has->($t) unless exists $known{$t}; defined $known{$t} && !$known{$t} } } @HOME_ROW_IDS ];
+}
+
 # Every feature's flag: on only when stored true.
 sub features { my $s = shift || {}; return { map { ($_ => (_isTrue($s->{$_}) ? \1 : \0)) } @FEATURE_IDS } }
 
