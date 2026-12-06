@@ -642,6 +642,13 @@ tags, no automatic releases, no cluttered history.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
+- **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
+  `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
+  is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],
+  20 at most, rows at the top (`repairHomeRows`, Settings.pm = lib/features.js, lib/plugin-parity-home.test.js); a row
+  switched off is FORGOTTEN (definition too). The tab is FOUND AGAIN at each read (picture+title, picture, title, place); its
+  albums go through their own rows' tokens (apps/act-all: play then adds / inserts reversed / adds = core HomeApps.tokens =
+  home-apps.js tokens). The web learns the pages from the home-rows answers by wrapping fetch, before app.js lays Home out.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

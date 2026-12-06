@@ -4,6 +4,9 @@ package Plugins::MallardHelper::Settings;
 # (a flag is on only when stored true), and the Home rows' layout repaired (unknown ids dropped, each once, every known row
 # there: one the stored layout has never heard of is appended switched ON). The settings are the store's "settings"
 # (lms-settings.json without the login, address or keys). lib/plugin-parity.test.js holds it to the server's.
+# A plugin's page added to Home (owner, 6 Dec, item 270: a long press on a Qobuz tab) is a row of its own, "app:<tag>:<key>",
+# defined in the settings' homeApps ([{ id, tag, title, image_path, index }], homeApps() below); the layout keeps such a row
+# only while its definition is there, and one it lacks goes at the TOP, switched on (just added: seen at once).
 
 use strict;
 use Plugins::MallardHelper::JS;
@@ -15,10 +18,38 @@ sub _isFalse { my $v = shift; ref $v && "$v" =~ /^(?:0|false)$/ ? 1 : 0 }   # a 
 sub _isTrue { my $v = shift; ref $v && !_isFalse($v) && "$v" =~ /^(?:1|true)$/ ? 1 : 0 }
 sub isBool { my $v = shift; ref $v && (_isTrue($v) || _isFalse($v)) ? 1 : 0 }
 
-# The Home rows as stored, repaired: [{ id, on }] for every known row.
+use constant APPS_MAX => 20;
+
+# The plugins' pages added to Home, as stored, cleaned: each { id, tag, title, image_path?, index }, each id once, 20 at most.
+sub homeApps {
+	my $list = shift;
+	my (@out, %seen);
+	for my $a (ref $list eq 'ARRAY' ? @$list : ()) {
+		next unless ref $a eq 'HASH';
+		my ($id, $tag, $title) = map { defined $a->{$_} && !ref $a->{$_} ? '' . $a->{$_} : '' } qw(id tag title);
+		next unless $id =~ /^app:[A-Za-z0-9_.\-]{1,40}:[0-9a-f]{6,32}\z/ && $tag =~ /^[A-Za-z0-9_.\-]{1,40}\z/ && length $title && length $title <= 100 && !$seen{$id}++;
+		my $img = defined $a->{image_path} && !ref $a->{image_path} && length $a->{image_path} <= 300 ? '' . $a->{image_path} : undef;
+		my $i = defined $a->{index} && !ref $a->{index} && "$a->{index}" =~ /^[0-9]{1,4}\z/ ? 0 + $a->{index} : 0;
+		push @out, { id => $id, tag => $tag, title => $title, (defined $img && length $img ? (image_path => $img) : ()), index => $i };
+		last if @out >= APPS_MAX;
+	}
+	return \@out;
+}
+
+# The id a plugin's page added to Home goes by: its app and what names the row (its picture, else its title).
+sub appId {
+	my ($tag, $title, $image) = @_;
+	require Digest::MD5;
+	my $what = defined $image && length $image ? "pic:$image" : 'title:' . ($title // '');
+	utf8::encode($what) if utf8::is_utf8($what);
+	return 'app:' . $tag . ':' . substr(Digest::MD5::md5_hex($what), 0, 10);
+}
+
+# The Home rows as stored, repaired: [{ id, on }] for every known row, and for every page added ([apps], homeApps()).
 sub repairHomeRows {
-	my $stored = shift;
-	my %valid = map { $_ => 1 } @HOME_ROW_IDS;
+	my ($stored, $apps) = @_;
+	my @added = map { $_->{id} } @{ homeApps($apps) };
+	my %valid = map { $_ => 1 } @HOME_ROW_IDS, @added;
 	my (@out, %seen);
 	if (ref $stored eq 'ARRAY') {
 		for my $r (@$stored) {
@@ -35,6 +66,7 @@ sub repairHomeRows {
 		J: for (my $j = $i - 1; $j >= 0; $j--) { for my $k (0 .. $#out) { if ($out[$k]{id} eq $HOME_ROW_IDS[$j]) { $at = $k + 1; last J } } }
 		splice @out, $at, 0, { id => $id, on => \1 };
 	}
+	unshift @out, map { +{ id => $_, on => \1 } } grep { !$seen{$_}++ } reverse @added;   # a page just added: at the top
 	return \@out;
 }
 

@@ -34,9 +34,10 @@ object HomeRowsSettings {
         return out
     }
 
-    /** The rows as the list shows them: only those this phone has (Downloads, item 172, switched and moved as the rest). */
-    fun listed(rows: List<HomeRow>): List<ListedRow> = rows.mapNotNull { r ->
-        val name = TITLES[r.id] ?: return@mapNotNull null
+    /** The rows as the list shows them: only those this phone has (Downloads, item 172, switched and moved as the rest), and
+     *  each plugin's page added to Home under the name it was added with ([apps], item 270: switched off, it goes). */
+    fun listed(rows: List<HomeRow>, apps: List<HomeApp> = emptyList()): List<ListedRow> = rows.mapNotNull { r ->
+        val name = TITLES[r.id] ?: apps.firstOrNull { it.id == r.id }?.title ?: return@mapNotNull null
         ListedRow(r.id, name, r.unavailable, r.unavailable == null && r.on)
     }
 
@@ -51,7 +52,7 @@ object HomeRowsSettings {
         val at = rows.indexOfFirst { it.id == id }
         if (at < 0) return rows
         var other = at + by
-        while (other in rows.indices && rows[other].id !in TITLES) other += by
+        while (other in rows.indices && rows[other].id !in TITLES && !HomeApps.isApp(rows[other].id)) other += by
         if (other !in rows.indices) return rows
         val out = rows.toMutableList()
         out[at] = rows[other]; out[other] = rows[at]

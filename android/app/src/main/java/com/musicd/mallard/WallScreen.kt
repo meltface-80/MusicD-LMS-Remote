@@ -56,6 +56,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onAlbum: (Long, String, NavList) -> Unit,
                         onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
+    // A plugin's page added to Home (item 270): its own wall, the page's albums by their tokens
+    if (kind == "app") return HomeAppWall(filterQuery, prefs, zoneId, client, onBack, onAlbum, onNowPlaying, onRoom, onNav, onPage)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val filter = remember(filterQuery) { WallFilter.parse(filterQuery) }
