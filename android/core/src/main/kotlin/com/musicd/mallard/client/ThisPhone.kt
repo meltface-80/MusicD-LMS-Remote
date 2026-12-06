@@ -29,6 +29,12 @@ object ThisPhone {
      * plays, for the transport, the state and the queue of this phone's room. Set by the app.
      */
     @Volatile var own: OwnPlayer? = null
+    /**
+     * This phone's player's MAXIMUM VOLUME, 0–100 (item 267, owner: "must never allow volume to increase past its setpoint"):
+     * Lyrion's Mallard holds every level for the player to it and tells the phone ("limit"), which keeps it (Store) and
+     * holds its own volume under it (the app's PhoneVolume). 100 = none.
+     */
+    @Volatile var maxVolume: Int = 100
 
     /**
      * This phone's LMS player id for [deviceId], whether or not it runs: the server's macFor (lib/phoneplayers.js) —
@@ -44,14 +50,16 @@ object ThisPhone {
 
     /**
      * /api/zone-state's answer with the phone's own volume put in for its outputs: [level] 0–100, or null for a level the
-     * phone can't change (a USB DAC at fixed volume), which the screens show as "Volume control is fixed".
+     * phone can't change (a USB DAC at fixed volume), which the screens show as "Volume control is fixed". The slider's top
+     * is the maximum volume ([cap], item 267), as the plugin's answers for every other player: it cannot be dragged past.
      */
-    fun withLevel(j: JSONObject, level: Int?, muted: Boolean): JSONObject {
+    fun withLevel(j: JSONObject, level: Int?, muted: Boolean, cap: Int = maxVolume): JSONObject {
+        val top = cap.coerceIn(0, 100)
         val outs = j.optJSONObject("zone")?.optJSONArray("outputs") ?: return j
         for (i in 0 until outs.length()) {
             val o = outs.optJSONObject(i) ?: continue
             if (level == null) o.remove("volume")
-            else o.put("volume", JSONObject().put("value", level).put("min", 0).put("max", 100).put("step", 1).put("type", "number"))
+            else o.put("volume", JSONObject().put("value", minOf(level, top)).put("min", 0).put("max", top).put("soft_limit", top).put("step", 1).put("type", "number"))
             o.put("is_muted", muted)
         }
         return j

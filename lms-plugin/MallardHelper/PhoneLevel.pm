@@ -8,7 +8,8 @@ package Plugins::MallardHelper::PhoneLevel;
 # for its zone, and /api/volume for its zone is sent to the phone over its event channel ({ cmd: "volume", value |
 # relative | mute }), which sets it — Mallard's PhoneRelay "volume" (core RelayCommand). Pure: Phones.pm keeps the level.
 #   reported($report)         { level => 0–100 | undef (fixed), muted } when the report says it, else undef
-#   command($q, $known)       ({ cmd => 'volume', … }, the level expected after it | undef) for an /api/volume body; () bad
+#   command($q, $known, $max) ({ cmd => 'volume', … }, the level expected after it | undef) for an /api/volume body, never
+#                             over the player's maximum [max] (item 267: a step from a known level goes as the level); () bad
 #   output($known)            the zone output's volume object (lib/zonesview.js's shape), undef when fixed or unknown
 # LYRION'S OWN VOLUME AND THE PHONE'S, ONE LEVEL (owner, 6 Dec, item 266: "I want the plugin updates/app updates to stop
 # changing the settings for volume control … I want another app to be able to control another app's volume"). The plugin
@@ -38,17 +39,19 @@ sub reported {
 sub _cap { my $v = shift; $v < 0 ? 0 : $v > 100 ? 100 : $v }
 
 sub command {
-	my ($q, $known) = @_;
+	my ($q, $known, $max) = @_;
+	$max = 100 unless defined $max && $max < 100;
 	my $was = $known && defined $known->{level} ? $known->{level} : undef;
 	if (exists $q->{mute}) { return ({ cmd => 'volume', mute => (_true($q->{mute}) ? \1 : \0) }, $was) }
 	if (exists $q->{value}) {
 		my $n = _num($q->{value}); return () unless defined $n;
-		my $to = _cap(_round($n));
+		my $to = _cap(_round($n)); $to = $max if $to > $max;
 		return ({ cmd => 'volume', value => 0 + $to }, $to);
 	}
 	if (exists $q->{relative}) {
 		my $n = _num($q->{relative}); return () unless defined $n;
 		my $d = _round($n);
+		if (defined $was && $max < 100) { my $to = _cap($was + $d); $to = $max if $to > $max; return ({ cmd => 'volume', value => 0 + $to }, $to) }
 		return ({ cmd => 'volume', relative => 0 + $d }, defined $was ? _cap($was + $d) : undef);
 	}
 	return ();

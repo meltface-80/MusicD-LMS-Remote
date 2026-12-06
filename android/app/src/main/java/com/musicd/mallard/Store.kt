@@ -91,6 +91,9 @@ object Store {
     fun setUsbFixed(context: Context, on: Boolean) { prefs(context).edit().putBoolean("usb_fixed", on).apply() }
     fun usbLimit(context: Context): Int = prefs(context).getInt("usb_limit", 80).coerceIn(1, 100)
     fun setUsbLimit(context: Context, pct: Int) { prefs(context).edit().putInt("usb_limit", pct.coerceIn(1, 100)).apply() }
+    /** This phone's player's maximum volume as Lyrion's Mallard last said it (item 267, ThisPhone.maxVolume): kept for when it can't say. */
+    fun maxVolume(context: Context): Int = prefs(context).getInt("max_volume", 100).coerceIn(0, 100)
+    fun setMaxVolume(context: Context, pct: Int) { prefs(context).edit().putInt("max_volume", pct.coerceIn(0, 100)).apply() }
     /** This phone's cache (Mandarin's): tracks kept ahead on Wi-Fi and on mobile data, and its size in GB (CachePlan's choices). */
     fun cacheWifi(context: Context): Int = CachePlan.pick(prefs(context).getInt("cache_wifi", 0), CachePlan.WIFI_CHOICES, CachePlan.WIFI_DEFAULT)
     fun cacheMobile(context: Context): Int = CachePlan.pick(prefs(context).getInt("cache_mobile", 0), CachePlan.MOBILE_CHOICES, CachePlan.MOBILE_DEFAULT)

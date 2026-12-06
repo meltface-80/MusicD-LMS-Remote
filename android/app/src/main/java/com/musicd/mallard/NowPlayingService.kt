@@ -314,28 +314,28 @@ class NowPlayingService : Service() {
                     .build()
             )
             s.setPlaybackState(state(zone))
-            // The phone's volume keys move the room's volume while the session is showing, as any Cast or Sonos app; on this
-            // phone's own player (fixed at 100% in LMS) they move the phone's (PhoneVolume.session).
+            // The volume keys move the room's volume while the session shows, as any Cast app; this phone's own, the phone's (PhoneVolume.session).
             local = zone != null && PhoneVolume.session(s, zone.id, local)
             if (local) { volumeProvider = null; return }
             val v = zone?.volume
             if (zone != null && v != null) {
-                volumeProvider?.let { it.currentVolume = v } ?: RoomVolume(v).also { volumeProvider = it; s.setPlaybackToRemote(it) }
+                val top = zone.volumeTop   // the room's maximum volume (item 267): a new provider when it moves
+                volumeProvider?.takeIf { it.maxVolume == top }?.let { it.currentVolume = minOf(v, top) } ?: RoomVolume(minOf(v, top), top).also { volumeProvider = it; s.setPlaybackToRemote(it) }
             }
         } catch (e: Exception) {
             Log.w(TAG, "could not update the session", e)
         }
     }
 
-    private inner class RoomVolume(initial: Int) :
-        VolumeProvider(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, 100, initial) {
+    private inner class RoomVolume(initial: Int, top: Int) :
+        VolumeProvider(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, top, initial) {
 
         override fun onSetVolumeTo(volume: Int) {
             val zone = latest ?: return
             val delta = volume - (zone.volume ?: volume)
             currentVolume = volume
             for (o in zone.outputs) {
-                val target = ((o.volume ?: 0) + delta).coerceIn(0, 100)
+                val target = ((o.volume ?: 0) + delta).coerceIn(0, maxVolume)
                 send { it.volumeAbsolute(o.id, target) }
             }
         }
@@ -343,7 +343,7 @@ class NowPlayingService : Service() {
         override fun onAdjustVolume(direction: Int) {
             if (direction == 0) return
             val zone = latest ?: return
-            currentVolume = ((zone.volume ?: 0) + 2 * direction).coerceIn(0, 100)
+            currentVolume = ((zone.volume ?: 0) + 2 * direction).coerceIn(0, maxVolume)
             for (o in zone.outputs) send { it.volumeRelative(o.id, 2 * direction) }
         }
     }

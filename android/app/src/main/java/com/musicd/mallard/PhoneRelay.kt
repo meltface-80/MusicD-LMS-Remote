@@ -379,17 +379,17 @@ internal class PhoneRelay(
             "pause" -> player.pause()
             "resume" -> player.play()
             "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }
-            "volume" -> setVolume(c)
+            "volume", "limit" -> setVolume(c)
         }
     }
 
     /** Another device moved this phone's volume (item 260): Android's media volume, or the USB DAC's level, then said back. */
     private fun setVolume(c: RelayCommand) {
         val v = ThisPhone.volume ?: return
-        c.mute?.let { v.mute(it) }
+        if (c.cmd == "limit") (v as? PhoneVolume)?.limit(c) else c.mute?.let { v.mute(it) }   // its maximum volume (item 267)
         val to = c.level ?: v.level()?.let { if (c.delta != 0) it + c.delta else null }
         if (to != null) v.set(to.coerceIn(0, 100))
-        AppLog.line("PHONE", "volume set from another device: ${c.level ?: (if (c.delta != 0) "%+d".format(c.delta) else "")}${c.mute?.let { if (it) " muted" else " unmuted" } ?: ""}")
+        if (c.cmd == "volume") AppLog.line("PHONE", "volume set from another device: ${c.level ?: (if (c.delta != 0) "%+d".format(c.delta) else "")}${c.mute?.let { if (it) " muted" else " unmuted" } ?: ""}")
         pos()
     }
 

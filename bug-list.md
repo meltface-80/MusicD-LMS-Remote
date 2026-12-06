@@ -1583,6 +1583,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+267. **A maximum volume per player** (owner, 6 Dec: "I want a max volume limiter in mallard. I don't think LMS natively has
+     this feature … per device … Max volume (0-100) - [  ] … If set to 60, then neither the slider or + will allow volume to
+     increase past 60. This must never allow volume to increase past its setpoint … I'd set the slider 0-60 … This is
+     important and must always work"). Lyrion has none (its ceiling is a constant 100). Settings → Audio Devices → a player →
+     Max volume, a box in both apps (0–100, empty for none). The plugin keeps it per player (`VolumeCap.pm`, its prefs) and
+     holds it INSIDE Lyrion: every player's volume, whoever sets it — Mallard, the web page, Material, Lyrion's own pages, a
+     remote, an alarm, a synced player — goes through Lyrion's one `Slim::Player::Client::volume`, which the plugin wraps,
+     so a level over the maximum never reaches a player even for a moment; set lower than the level, the player comes down
+     at once. Every screen's slider runs 0 to the maximum (zone-state's `max`/`soft_limit`), so it cannot be dragged past.
+     A phone's player, whose volume is the phone's own, is told its maximum ("limit") and holds Android's media volume (or
+     the USB DAC's level) under it: the slider, − and +, the volume keys (taken by Mallard's media session while a maximum is
+     kept) and anything else that raises it (brought back down at once while it plays). Tests: lms-plugin/test/volumecap.t
+     (23; failing with the hold or the pref backstop taken out), phonelevel.t's cap cases, core VolumeHoldTest/ThisPhoneTest/PhonePlayerTest/
+     AudioDevicesTest, lib/audiodevices.test.js (one table for the box in both apps). *On dev (testing).*
+
 266. **Updates no longer change a phone's Volume control, and Lyrion's volume is the phone's** (owner, 6 Dec: "Again, the
      update reverted the R7 back to fixed 100% … I don't understand how mallard is causing this as this is a Lyrion setting
      … I want the plugin updates/app updates to stop changing the settings for volume control … I want another app to be

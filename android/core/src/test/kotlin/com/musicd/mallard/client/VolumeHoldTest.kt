@@ -39,4 +39,25 @@ class VolumeHoldTest {
         assertEquals(15, VolumeIndex.of(100, 15, 15)); assertEquals(0, VolumeIndex.of(0, 0, 15))
         assertEquals(29, VolumeIndex.of(29, 28, 100), "fine steps: the level itself")
     }
+
+    @Test fun aMaximumVolumeIsNeverPassed() {   // item 267
+        assertEquals(9, VolumeIndex.ceiling(60, 15), "60 on 15 steps is step 9 (60)")
+        assertEquals(7, VolumeIndex.ceiling(50, 15), "the step under it, never the nearest: 7 (47), not 8 (53)")
+        assertEquals(15, VolumeIndex.ceiling(100, 15)); assertEquals(0, VolumeIndex.ceiling(0, 15))
+        assertEquals(9, VolumeIndex.capped(100, 4, 15, 60), "100 asked: the maximum's step")
+        assertEquals(7, VolumeIndex.capped(50, 7, 15, 50), "at its maximum, 50 asked: no step past it")
+        assertEquals(5, VolumeIndex.capped(29, 4, 15, 60), "under it, as before")
+        assertEquals(60, VolumeIndex.capped(80, 28, 100, 60), "fine steps")
+        assertEquals(9, VolumeIndex.stepped(9, 1, 15, 60), "+ at the maximum stays")
+        assertEquals(9, VolumeIndex.stepped(8, 1, 15, 60))
+        assertEquals(9, VolumeIndex.stepped(12, 1, 15, 60), "+ above it (raised elsewhere) comes down to it")
+        assertEquals(9, VolumeIndex.stepped(12, -1, 15, 60), "and − too")
+        assertEquals(7, VolumeIndex.stepped(8, -1, 15, 60)); assertEquals(0, VolumeIndex.stepped(0, -1, 15, 60))
+        for (cap in 0..100) for (steps in listOf(7, 15, 25, 100)) for (v in 0..100 step 5) for (cur in 0..steps) {
+            val top = VolumeIndex.ceiling(cap, steps)
+            assertEquals(true, Math.round(top * 100.0 / steps) <= cap, "step $top of $steps reads at most $cap")
+            assertEquals(true, VolumeIndex.capped(v, cur, steps, cap) <= top, "$v from $cur of $steps under $cap")
+            assertEquals(true, VolumeIndex.stepped(cur, 1, steps, cap) <= top, "+ from $cur of $steps under $cap")
+        }
+    }
 }

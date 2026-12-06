@@ -20,6 +20,10 @@
   // the phone's both ways — so it is offered, and says what each does for a phone. Core AudioDevices.prefInfo /
   // PHONE_VOLUME_INFO, the same words (lib/audiodevices.test.js).
   const PHONE_VOLUME_INFO = "A phone's volume is its own. Volume adjusts outputs: Lyrion's volume is the phone's, so Material, Lyrion's web page and every remote set it, and the phone's own buttons move Lyrion's. Fixed at 100%: Lyrion leaves the phone's volume alone; its buttons and Mallard still set it. Updates never change this choice.";
+  // A player's maximum volume (item 267): core AudioDevices.maxVolumeOf / MAX_VOLUME_INFO, the same rule and words.
+  const MAX_VOLUME_INFO = "The loudest this player can be set to, 0 to 100. Its volume slider stops there, and no + button, app, remote or Lyrion page takes it past: Lyrion holds every level for the player under it, and a phone holds its own volume under it too. Empty for none.";
+  /** A whole number 0–100, or empty for none (100); null for anything else. */
+  const maxVolumeOf = (text) => { const t = String(text == null ? "" : text).trim(); if (!t) return 100; return /^[0-9]{1,3}$/.test(t) && Number(t) <= 100 ? Number(t) : null; };
   const prefInfo = (pref, phone, own) => (phone && pref === "digitalVolumeControl" ? PHONE_VOLUME_INFO : own);
   const ch = (pairs) => pairs.map(([v, t]) => ({ v: String(v), t }));
   const OFF_ON = ch([[0, "Off"], [1, "On"]]);
@@ -111,6 +115,8 @@
       d.current == null ? "0" : d.current, "dstm"));
     const prefs = s.prefs || {};
     for (const [pref, name, help, choices] of PREF_ROWS) if (prefs[pref] != null) play.push(selectRow(name, prefInfo(pref, phone, help), choices, prefs[pref], "pref:" + pref));
+    if (typeof s.max_volume === "number") play.push(`<div class="settings-row"><span class="settings-label">Max volume${info(MAX_VOLUME_INFO)}</span>` +
+      `<input type="text" inputmode="numeric" maxlength="3" class="settings-token-input ad-max" style="flex:0 0 72px;text-align:center;font-size:15px" data-ad="max" placeholder="None" value="${s.max_volume >= 100 ? "" : esc(s.max_volume)}" aria-label="Max volume, 0 to 100"></div>`);
     if (play.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' + title("Playback") + play.join("") + "</div>");
     const sync = s.sync || {};
     if (Array.isArray(sync.others) && sync.others.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' +
@@ -166,6 +172,11 @@
     if (key === "repeat") return act(p + "/mode", { repeat: Number(el.value) }, "Saved ✓");
     if (key === "dstm") return act(p + "/dstm", { provider: el.value }, "Saved ✓");
     if (key === "sync") return act(p + "/sync", { with: el.value || null }, el.value ? "Synced ✓" : "Unsynced ✓");
+    if (key === "max") {
+      const n = maxVolumeOf(el.value);
+      if (n == null) { toast("0 to 100, or empty for none", "error"); return loadDevice(); }
+      return act(p + "/max-volume", { value: n }, n >= 100 ? "No maximum volume ✓" : `Maximum volume ${n} ✓`);
+    }
     if (key.startsWith("pref:")) return act(`${p}/pref/${enc(key.slice(5))}`, { value: el.value }, "Saved ✓");
   }
 
@@ -181,6 +192,7 @@
   });
   document.addEventListener("keydown", (e) => {
     const el = e.target;
+    if (e.key === "Enter" && el && el.matches && el.matches("#ad-dev-body input[data-ad=max]")) { el.blur(); return; }   // its change saves it
     if (e.key !== "Enter" || !el || !el.matches || !el.matches("#ad-dev-body input[data-ad=name]")) return;
     const name = el.value.trim();
     el.blur();

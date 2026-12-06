@@ -97,7 +97,7 @@ class ServerClient(
 
     /** The room's volume to [value] (0–100); for this phone's own player, the phone's (ThisPhone). */
     fun zoneVolume(zoneId: String, value: Double) {
-        ThisPhone.owning(zoneId)?.let { it.set(Math.round(value).toInt().coerceIn(0, 100)); return }
+        ThisPhone.owning(zoneId)?.let { it.set(Math.round(value).toInt().coerceIn(0, ThisPhone.maxVolume)); return }   // never past its maximum (item 267)
         post("/api/volume", JSONObject().put("zone_or_output_id", zoneId).put("value", value))
     }
 
@@ -332,6 +332,9 @@ class ServerClient(
         post("/api/lms/player/" + enc(zoneId) + "/dstm", JSONObject().put("provider", provider ?: JSONObject.NULL))
     fun playerSync(zoneId: String, with: String?): JSONObject =
         post("/api/lms/player/" + enc(zoneId) + "/sync", JSONObject().put("with", with ?: JSONObject.NULL))
+    /** The player's maximum volume, 0–100 (100 = none; item 267): Lyrion's Mallard holds every level for it under it. */
+    fun playerMaxVolume(zoneId: String, max: Int): JSONObject =
+        post("/api/lms/player/" + enc(zoneId) + "/max-volume", JSONObject().put("value", max.coerceIn(0, 100)))
     fun renamePlayer(zoneId: String, name: String): JSONObject =
         post("/api/lms/player/" + enc(zoneId) + "/name", JSONObject().put("name", name))
 

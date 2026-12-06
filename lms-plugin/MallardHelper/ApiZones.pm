@@ -110,6 +110,7 @@ sub _zoneState {
 		$o->{volume} = Plugins::MallardHelper::PhoneLevel::output($lv);
 		$o->{is_muted} = $lv->{muted} ? \1 : \0;
 	}
+	for my $o (@{ $zone->{outputs} || [] }) { $o->{volume} = Plugins::MallardHelper::VolumeCap::scale($o->{volume}, Plugins::MallardHelper::VolumeCap::of($id)) }   # its maximum the slider's top (item 267)
 	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too
 	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;

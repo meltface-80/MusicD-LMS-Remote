@@ -34,6 +34,16 @@ ok('the zone output\'s volume, as Lyrion\'s players show it', $o->{value} == 30 
 ok('fixed or unknown: no slider', !defined $L->can('output')->({ level => undef }) && !defined $L->can('output')->(undef));
 ok('a number in JSON, never text', JSON::PP->new->canonical->encode($o) =~ /"value":30\b/);
 
+# Held to the player's maximum volume (item 267).
+($ev, $to) = $L->can('command')->({ value => 80 }, { level => 30 }, 60);
+ok('a value over the maximum: sent as the maximum', $ev->{value} == 60 && $to == 60);
+($ev, $to) = $L->can('command')->({ relative => 5 }, { level => 58 }, 60);
+ok('a step past it from a known level: sent as the level, the maximum', !exists $ev->{relative} && $ev->{value} == 60 && $to == 60);
+($ev, $to) = $L->can('command')->({ relative => -5 }, { level => 58 }, 60);
+ok('…a step down: as asked (53)', $ev->{value} == 53);
+($ev) = $L->can('command')->({ value => 80 }, { level => 30 }, 100);
+ok('no maximum: 80', $ev->{value} == 80);
+
 # Lyrion's volume and the phone's, one level while Volume control is Variable (item 266).
 my $ly = $L->can('lyrion');
 ok('Lyrion\'s volume: 40, not muted', $ly->(40, 0)->{level} == 40 && !$ly->(40, 0)->{muted});

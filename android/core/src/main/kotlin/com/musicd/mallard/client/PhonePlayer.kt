@@ -87,7 +87,9 @@ data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = ""
                         /** Sent by Mallard in Lyrion (its adds carry `ready`); the Docker server's never do. */
                         val plugin: Boolean = false,
                         /** A "volume" from another device (item 260): the level to set (0–100), or null for [delta]/[mute] alone. */
-                        val level: Int? = null, val delta: Int = 0, val mute: Boolean? = null) {
+                        val level: Int? = null, val delta: Int = 0, val mute: Boolean? = null,
+                        /** A "limit" (item 267): this phone's player's maximum volume, 0–100 (100 = none). */
+                        val max: Int? = null) {
     /**
      * How the phone plays it (owner, 1 Dec: "it's the plugin doing all of it"): BY ITS ID from Mallard — from the phone's
      * cache when it holds it ([held]), else from the plugin as it is made — whenever it has an id; a start part-way only
@@ -104,8 +106,9 @@ data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = ""
         fun parse(json: String): RelayCommand? {
             val j = runCatching { JSONObject(json) }.getOrNull() ?: return null
             val cmd = j.optString("cmd")
-            if (cmd !in setOf("add", "drop", "stop", "pause", "resume", "say", "volume")) return null
+            if (cmd !in setOf("add", "drop", "stop", "pause", "resume", "say", "volume", "limit")) return null
             if (cmd == "volume") return volume(j)
+            if (cmd == "limit") return j.optDouble("max", Double.NaN).takeIf { !it.isNaN() }?.let { RelayCommand("limit", max = Math.round(it).toInt().coerceIn(0, 100)) }
             if ((cmd == "add" || cmd == "drop") && j.optInt("seq", 0) <= 0) return null
             if (cmd == "say") return j.optString("text").trim().takeIf { it.isNotEmpty() }?.let { RelayCommand("say", text = it) }
             return RelayCommand(cmd, j.optInt("seq", 0), j.optString("mime"), j.optBoolean("fresh"), j.optBoolean("play"),
