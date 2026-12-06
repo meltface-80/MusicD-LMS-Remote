@@ -1583,6 +1583,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+271. **A second Qobuz tab can't be added; Home Screen's switches don't move** (owner, 6 Dec: "I went to add a second Qobuz tab,
+     my purchases. It fails… I then tried to toggle off a couple of carousels but the toggles are unresponsive"). Two plugin
+     faults. (a) A tab's id named its picture alone, and Qobuz's tabs (My Purchases, Bestsellers, New Releases, In the Press)
+     all wear one picture, so My Purchases had New Releases' id and was answered "already on Home"; the id now names the
+     picture and the title, and a tab added under the old id is still known as itself (never added twice). (b) The answer
+     to a save (and to an add) repaired rows that had already been repaired, and the plugin's own "off" (\0) read as true:
+     every answer said every row was on, Mallard drew that, and its next save stored it. Settings.pm `_isFalse`/`_isTrue`
+     now read \0 and \1. homeapps.t +5 (each seen failing); on a real Lyrion with the stand-in's tabs sharing one picture,
+     three tabs added with their own albums, and a row switched off answered off. *On dev (testing).*
+
 270. **A plugin's page on Home as a carousel** (owner, 6 Dec: "when a tap and hold on one of these Qobuz tabs shows an option
      to add to the home screen as a carousel and automatically gets added to the Home Screen settings. This allows it to be
      moved to a position of choice. Turning the toggle off removes it permanently until added again by the long press. When

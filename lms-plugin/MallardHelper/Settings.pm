@@ -14,8 +14,10 @@ use Plugins::MallardHelper::JS;
 our @FEATURE_IDS = qw(labels smartPicks shelf diagnostics);
 our @HOME_ROW_IDS = qw(bookmarks unplayed history favourites phone downloads picks random library lotw genres later wishlist lbforyou lbnew);
 
-sub _isFalse { my $v = shift; ref $v && "$v" =~ /^(?:0|false)$/ ? 1 : 0 }   # a JSON false (JavaScript's === false)
-sub _isTrue { my $v = shift; ref $v && !_isFalse($v) && "$v" =~ /^(?:1|true)$/ ? 1 : 0 }
+# A JSON false (JavaScript's === false), or the plugin's own \0 (item 271: a row repaired once, read again, was "SCALAR(…)":
+# true, so every answer to a save switched the off rows back on).
+sub _isFalse { my $v = shift; return 0 unless ref $v; return ($$v ? 0 : 1) if ref $v eq 'SCALAR'; "$v" =~ /^(?:0|false)$/ ? 1 : 0 }
+sub _isTrue { my $v = shift; return 0 unless ref $v; return ($$v ? 1 : 0) if ref $v eq 'SCALAR'; !_isFalse($v) && "$v" =~ /^(?:1|true)$/ ? 1 : 0 }
 sub isBool { my $v = shift; ref $v && (_isTrue($v) || _isFalse($v)) ? 1 : 0 }
 
 use constant APPS_MAX => 20;
@@ -36,11 +38,12 @@ sub homeApps {
 	return \@out;
 }
 
-# The id a plugin's page added to Home goes by: its app and what names the row (its picture, else its title).
+# The id a plugin's page added to Home goes by: its app and what names the row — its picture AND its title (item 271: Qobuz's
+# tabs all wear one picture, so the picture alone gave My Purchases New Releases' id), else its title.
 sub appId {
 	my ($tag, $title, $image) = @_;
 	require Digest::MD5;
-	my $what = defined $image && length $image ? "pic:$image" : 'title:' . ($title // '');
+	my $what = defined $image && length $image ? "pic:$image\ntitle:" . ($title // '') : 'title:' . ($title // '');
 	utf8::encode($what) if utf8::is_utf8($what);
 	return 'app:' . $tag . ':' . substr(Digest::MD5::md5_hex($what), 0, 10);
 }
