@@ -19,7 +19,7 @@
     const p = new URLSearchParams();
     p.set("sort", v.sort || "album");
     p.set("dir", v.dir === "desc" ? "desc" : "asc");
-    if (v.sort === "random") p.set("seed", String(v.seed == null ? 1 : v.seed));
+    if (String(v.sort || "").split(",").includes("random")) p.set("seed", String(v.seed == null ? 1 : v.seed));
     const keys = ids || Object.keys(v).filter((k) => !NOT_FACETS.has(k));
     for (const id of keys) for (const x of (Array.isArray(v[id]) ? v[id] : [])) p.append(id, String(x));
     if (v.played && v.played !== "any") p.set("played", v.played);

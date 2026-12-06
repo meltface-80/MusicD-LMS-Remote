@@ -14,6 +14,8 @@ class BookmarksTest {
         assertEquals("Random · 3 in Focus", Bookmarks.summary(v("""{"sort":"random","dir":"desc","bits":["24"],"decade":["1990","!2000"]}""")))
         assertEquals("Most played ↓ · 1 in Focus", Bookmarks.summary(v("""{"sort":"plays","dir":"desc","played":"never"}""")))
         assertEquals("Album name ↑", Bookmarks.summary(v("""{"sort":"nope"}""")))
+        assertEquals("Artist ↑, Release date ↓ · 1 in Focus", Bookmarks.summary(v("""{"sort":"artist,released","dir":"asc,desc","genre":["Rock"]}""")))   // item 273
+        assertEquals("Artist ↓, Random", Bookmarks.summary(v("""{"sort":"artist,random,artist,nope","dir":"desc"}""")))
     }
 
     /** A Home tile's name (item 183; lib/bookmarksui.test.js, one table): the bookmark's name and its way. */
@@ -24,6 +26,8 @@ class BookmarksTest {
         assertEquals("New in ↑", t(" New in ", """{}"""))
         assertEquals("a random one has no way", "Shuffle", t("Shuffle", """{"sort":"random","dir":"desc"}"""))
         assertEquals("an arrow it already says isn't said twice", "Release year ↓ · 1 in Focus", t("Release year ↓ · 1 in Focus", """{"sort":"year","dir":"desc"}"""))
+        assertEquals("several keys: no one way", "By artist then date", t("By artist then date", """{"sort":"artist,released","dir":"asc,desc"}"""))
+        assertEquals("Shuffled artists", t("Shuffled artists", """{"sort":"random,artist","dir":"asc,desc"}"""))
     }
 
     @Test fun readAsTheServerSendsThem() {

@@ -15,21 +15,29 @@
   const NOT_FACETS = new Set(["sort", "dir", "seed", "played", "prefix"]);
   const toast = (t, kind) => { if (window.__showToast) window.__showToast(t, kind); };
 
-  /** What a view says in a line: its sort and way, and how many Focus choices it holds. */
+  /** A view's keys, in order ([[id, way]]: each once, known ones only, four at most; lib-sort.js keys). */
+  function keys(v) {
+    const dirs = String(v.dir || "").split(","), out = [];
+    for (const [i, id] of String(v.sort || "").split(",").entries()) if (SORTS[id] && out.length < 4 && !out.some((k) => k[0] === id)) out.push([id, dirs[i]]);
+    return out;
+  }
+  /** What a view says in a line: its sort and way — each key's, several in order (item 273) — and how many Focus choices it holds. */
   function summary(v) {
     if (!v) return "";
-    const sort = (SORTS[v.sort] || "Album name") + (v.sort === "random" ? "" : v.dir === "desc" ? " ↓" : " ↑");
+    const ks = keys(v), one = (id, way) => SORTS[id] + (id === "random" ? "" : way === "desc" ? " ↓" : " ↑");
+    const sort = ks.length ? ks.map(([id, way]) => one(id, way)).join(", ") : one("album", String(v.dir || "").split(",")[0]);
     let n = 0;
     for (const k of Object.keys(v)) if (!NOT_FACETS.has(k) && Array.isArray(v[k])) n += v[k].length;
     if (v.played && v.played !== "any") n++;
     return sort + (n ? " · " + n + " in Focus" : "");
   }
   /** A Home tile's name (item 183; core Bookmarks.tile): the bookmark's name and its way, ↑ or ↓ (none for a random one,
-   *  nor when the name already says it). */
+   *  nor for several keys, nor when the name already says it). */
   function tile(b) {
     const name = String((b && b.name) || "").trim();
     const v = (b && b.view) || {};
-    return v.sort === "random" || /[↑↓]/.test(name) ? name : name + (v.dir === "desc" ? " ↓" : " ↑");
+    const ks = keys(v);
+    return ks.length > 1 || (ks[0] && ks[0][0] === "random") || /[↑↓]/.test(name) ? name : name + (String(v.dir || "").split(",")[0] === "desc" ? " ↓" : " ↑");
   }
   window.__bookmarks = { summary, tile };
   const controls = document.getElementById("library-controls");

@@ -25,9 +25,14 @@ data class LibraryView(
     /** The listening facet's choices. */
     data class Played(val id: String, val label: String)
 
-    val sortOption: Sort get() = SORTS.firstOrNull { it.id == sort } ?: SORTS[0]
+    /** The sort's keys, in order: one, or several (item 273, [LibrarySort]). */
+    val keys: List<LibrarySort.Key> get() = LibrarySort.keys(sort, dir, IDS)
+    /** Whether the wall is ordered by several keys. */
+    val many: Boolean get() = LibrarySort.many(sort)
+    /** The first key's way of ordering. */
+    val sortOption: Sort get() = SORTS.firstOrNull { it.id == keys[0].id } ?: SORTS[0]
     /** What the arrow means now, in words ("A → Z", "Newest first"); "" for Random. */
-    val dirLabel: String get() = sortOption.let { if (!it.hasDir) "" else if (dir == "desc") it.desc else it.asc }
+    val dirLabel: String get() = sortOption.let { if (!it.hasDir) "" else if (keys[0].desc) it.desc else it.asc }
     /** How many filters are on: every selected value, excluded ones too, and the listening when not Any. */
     val focusCount: Int get() = facets.values.sumOf { it.size } + (if (played != "any") 1 else 0)
     /** Whether anything narrows the wall beyond its order (the heading says "matching"). */
@@ -57,6 +62,23 @@ data class LibraryView(
         return copy(sort = id, dir = o.dir, seed = if (o.hasDir) seed else nextSeed(seed))
     }
 
+    /** Held [id] in the Sort sheet: sorting by several starts with it alone (its way now if it is the one sort, else its own). */
+    fun hold(id: String): LibraryView {
+        val o = SORTS.firstOrNull { it.id == id } ?: return this
+        val (s, d) = LibrarySort.start(id, if (!many && sort == id) dir else o.dir)
+        return copy(sort = s, dir = d, seed = if (o.hasDir) seed else nextSeed(seed))
+    }
+
+    /** Tapped [id] while sorting by several: a chosen key reversed (Random reshuffled), another added last. */
+    fun tapKey(id: String): LibraryView {
+        val o = SORTS.firstOrNull { it.id == id } ?: return this
+        val (s, d) = LibrarySort.tap(sort, dir, id, o.dir, IDS)
+        return copy(sort = s, dir = d, seed = if (o.hasDir) seed else nextSeed(seed))
+    }
+
+    /** Held a chosen [id] while sorting by several: taken out (the only one stays). */
+    fun dropKey(id: String): LibraryView { val (s, d) = LibrarySort.drop(sort, dir, id, IDS); return copy(sort = s, dir = d) }
+
     /** Every filter off, the order kept. */
     fun cleared(): LibraryView = copy(played = "any", facets = emptyMap())
 
@@ -64,7 +86,7 @@ data class LibraryView(
     fun query(): String {
         val p = ArrayList<String>()
         p += "sort=" + enc(sort); p += "dir=" + enc(dir)
-        if (sort == "random") p += "seed=$seed"
+        if (LibrarySort.has(sort, "random")) p += "seed=$seed"
         for (id in FACET_IDS) for (v in facets[id] ?: emptyList()) p += id + "=" + enc(v)
         if (played != "any") p += "played=" + enc(played)
         if (prefix.isNotEmpty()) p += "prefix=" + enc(prefix)
@@ -75,7 +97,7 @@ data class LibraryView(
      * The order alone, as Home's Library row asks with it (the page's libSortKey): the sort, its direction and a random
      * one's seed, none of the Focus nor the name filter, which narrow the wall and never the row (item 63).
      */
-    fun sortQuery(): String = "sort=" + enc(sort) + "&dir=" + enc(dir) + (if (sort == "random") "&seed=$seed" else "")
+    fun sortQuery(): String = "sort=" + enc(sort) + "&dir=" + enc(dir) + (if (LibrarySort.has(sort, "random")) "&seed=$seed" else "")
 
     /** The view as a backup keeps it (the page's currentLibViewSnapshot): the sort, its direction and seed, the listening, every facet. */
     fun json(): JSONObject = JSONObject().put("sort", sort).put("dir", dir).put("seed", seed).put("played", played).also { o ->
@@ -96,6 +118,8 @@ data class LibraryView(
             Sort("lastplayed", "Last played", "desc", "Longest ago first", "Most recent first", "from about 13 months of plays this server has seen"),
             Sort("random", "Random", "asc", "", "")
         )
+        /** Every sort's id, as the server knows them. */
+        val IDS: List<String> get() = SORTS.map { it.id }
         val PLAYED = listOf(Played("any", "Any"), Played("never", "Never played"), Played("6", "Not in 6 months"), Played("12", "Not in 12 months"))
 
         /** A seed the server hasn't just served (1..100000: 0 would mean the default). */
@@ -115,21 +139,23 @@ data class LibraryView(
 
         fun parse(query: String?): LibraryView {
             var v = LibraryView()
+            var sort: String? = null; var dir: String? = null
             val facets = HashMap<String, MutableList<String>>()
             for (part in (query ?: "").split('&')) {
                 if (part.isEmpty()) continue
                 val k = dec(part.substringBefore('='))
                 val value = dec(part.substringAfter('=', ""))
                 when (k) {
-                    "sort" -> if (SORTS.any { it.id == value }) v = v.copy(sort = value)
-                    "dir" -> if (value == "asc" || value == "desc") v = v.copy(dir = value)
+                    "sort" -> sort = value   // one key, or several in order (item 273): made clean below
+                    "dir" -> dir = value
                     "seed" -> value.toIntOrNull()?.let { v = v.copy(seed = it) }
                     "played" -> if (PLAYED.any { it.id == value }) v = v.copy(played = value)
                     "prefix" -> v = v.copy(prefix = value)
                     in FACET_IDS -> if (value.isNotEmpty()) facets.getOrPut(k) { ArrayList() }.add(value)
                 }
             }
-            return v.copy(facets = facets)
+            val (s, d) = LibrarySort.clean(sort, dir, IDS)
+            return v.copy(sort = s, dir = d, facets = facets)
         }
 
         /**
@@ -138,8 +164,7 @@ data class LibraryView(
          */
         fun ofJson(j: JSONObject): LibraryView {
             var v = LibraryView()
-            j.optString("sort").takeIf { s -> SORTS.any { it.id == s } }?.let { v = v.copy(sort = it) }
-            j.optString("dir").takeIf { it == "asc" || it == "desc" }?.let { v = v.copy(dir = it) }
+            LibrarySort.clean(j.optString("sort"), j.optString("dir"), IDS).let { (s, d) -> v = v.copy(sort = s, dir = d) }   // several keys too (item 273)
             if (j.has("seed")) v = v.copy(seed = j.optInt("seed", v.seed))
             j.optString("played").takeIf { p -> PLAYED.any { it.id == p } }?.let { v = v.copy(played = it) }
             val facets = LinkedHashMap<String, List<String>>()

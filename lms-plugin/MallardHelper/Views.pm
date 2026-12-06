@@ -14,6 +14,7 @@ use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::ReleaseDates;
+use Plugins::MallardHelper::SortKeys;
 
 # JavaScript's localeCompare (ICU's root order: punctuation and spaces count, then digits, then letters, case after).
 sub localeCmp { Plugins::MallardHelper::Fold::cmpLocale($_[0] // '', $_[1] // '') }
@@ -105,11 +106,38 @@ sub playStats {
 }
 sub _lt { my $s = lc('' . (shift // '')); $s =~ s/^\s+|\s+$//g; $s }
 
+# Several keys (item 273) = lib/libraryview.js byKeys: each compared in turn, in its own direction; an album with no value for a
+# key (no year, no date added, no release date) after those with one, whichever way; ties end on the title, then the artist.
+# Each album's keys worked out once.
+sub byKeys {
+	my ($list, $keys, $statOf, $seed, $byTitle) = @_;
+	my %val = (
+		album => sub { $_[0]{sortTitle} }, artist => sub { $_[0]{sortArtist} },
+		genre => sub { Plugins::MallardHelper::Fold::localeKey(lc($_[0]{genre} // '')) },
+		year => sub { $_[0]{year} }, released => sub { Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) }, added => sub { $_[0]{addedAt} },
+		plays => sub { $statOf->($_[0])->{count} || 0 }, lastplayed => sub { $statOf->($_[0])->{lastTs} || 0 },
+		random => sub { seededRank($_[0]{nTitle} . $_[0]{nArtist}, $seed) },
+	);
+	my %text = (album => 1, artist => 1, genre => 1, released => 1);
+	my %k = map { my $r = $_; ($r => [ map { $val{ $_->{id} }->($r) } @$keys ]) } @$list;
+	my $cmp = sub {
+		my ($x, $y) = ($k{ $_[0] }, $k{ $_[1] });
+		for my $i (0 .. $#$keys) {
+			my ($u, $v) = ($x->[$i], $y->[$i]);
+			if (!defined $u || !defined $v) { next if !defined $u && !defined $v; return defined $u ? -1 : 1 }
+			my $c = $text{ $keys->[$i]{id} } ? ($u cmp $v) : ($u <=> $v);
+			return $keys->[$i]{desc} ? -$c : $c if $c;
+		}
+		return $byTitle->($_[0], $_[1]) || (($_[0]{sortArtist} // '') cmp ($_[1]{sortArtist} // ''));
+	};
+	return [ sort { $cmp->($a, $b) } @$list ];
+}
+
 # The wall for query [q] ({ sort, dir, seed, played, prefix, <facet id> => value or [values] }).
 sub libraryView {
 	my ($index, $q, $plays, $now, $labelName, $tagsOf) = @_;
-	my $sort = $SORTS{ $q->{sort} // '' } ? $q->{sort} : 'album';
-	my $desc = ($q->{dir} // 'asc') eq 'desc';
+	my $keys = Plugins::MallardHelper::SortKeys::sortKeys($q->{sort}, $q->{dir}, \%SORTS);   # one key, or several in order (item 273)
+	my ($sort, $desc) = ($keys->[0]{id}, $keys->[0]{desc});
 	my $seed = (($q->{seed} // '') =~ /^\s*(-?\d+)/ ? $1 + 0 : 0) || 1;
 	my $asList = sub { my $v = shift; return [] unless defined $v; [ grep { length } map { "$_" } (ref $v eq 'ARRAY' ? @$v : ($v)) ] };
 	my $defs = facetDefs($now, $labelName, $tagsOf);
@@ -126,7 +154,7 @@ sub libraryView {
 			: playedTitlesSince($plays, $now - ((defined $months && $months > 0) ? $months : 6) * MONTH_MS);
 		@list = grep { !$seen->{ _lt($_->{title}) } } @list;
 	}
-	my $stats = ($sort eq 'plays' || $sort eq 'lastplayed') ? playStats($plays) : undef;
+	my $stats = (grep { $_->{id} eq 'plays' || $_->{id} eq 'lastplayed' } @$keys) ? playStats($plays) : undef;
 	my $statOf = sub { $stats->{ _lt($_[0]{title}) } || {} };
 	my $byTitle = sub { $_[0]{sortTitle} cmp $_[1]{sortTitle} };
 	my %cmp = (
@@ -146,7 +174,9 @@ sub libraryView {
 	if ($sort eq 'random') { my %k = map { ($_ => seededRank($_->{nTitle} . $_->{nArtist}, $seed)) } @list; $cmp = sub { $k{ $_[0] } <=> $k{ $_[1] } } }
 	if ($sort eq 'genre') { my %k = map { ($_ => Plugins::MallardHelper::Fold::localeKey(lc($_->{genre} // ''))) } @list; $cmp = sub { $k{ $_[0] } cmp $k{ $_[1] } || $byTitle->(@_) } }
 	my @out;
-	if ($sort eq 'year' || $sort eq 'added' || $sort eq 'released') {
+	if (@$keys > 1) {
+		@out = @{ byKeys(\@list, $keys, $statOf, $seed, $byTitle) };
+	} elsif ($sort eq 'year' || $sort eq 'added' || $sort eq 'released') {
 		my $key = $sort eq 'year' ? 'year' : 'addedAt';
 		my $has = $sort eq 'released' ? sub { defined Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) } : sub { defined $_[0]{$key} };
 		my @known = sort { $cmp->($a, $b) } grep { $has->($_) } @list;

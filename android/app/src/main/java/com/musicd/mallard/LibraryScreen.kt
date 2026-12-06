@@ -197,7 +197,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         if (naming) NameDialog(if (editing != null) "Rename this Dynamic Playlist" else "Name this Dynamic Playlist", editing?.name ?: LiveSaves.suggest(view),
             onCancel = { naming = false }) { name -> naming = false; if (name.isBlank()) toast("Give it a name first") else saveLive(name) }
         // A sort chosen closes the sheet; the one on, tapped again, reverses in place (Random reshuffles and closes), as the page's.
-        if (sortOpen) SortSheet(view, onChoose = { id -> val same = id == view.sort; val v = view.choose(id); change(v); if (!same || !v.sortOption.hasDir) sortOpen = false }, onClose = { sortOpen = false })
+        if (sortOpen) SortSheet(view, onChoose = { id -> val same = id == view.sort; val v = view.choose(id); change(v); if (!same || !v.sortOption.hasDir) sortOpen = false }, onChange = { change(it) }, onClose = { sortOpen = false })
     }
 }
 

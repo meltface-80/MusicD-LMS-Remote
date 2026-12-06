@@ -997,8 +997,6 @@ window.__qualityBadge = function (a) {
   // biggest-first. The default lives ON the option so adding a sort is one
   // entry, not an entry plus a name in a list somewhere else.
   const libSortHasDir     = (id) => id !== "random";
-  const libSortDefaultDir = (id) =>
-    ((LIB_SORT_OPTIONS.find(o => o.id === id) || {}).dir === "desc") ? "desc" : "asc";
   const libNextSeed = () => 1 + Math.floor(Math.random() * 100000);
 
   // Why a facet covers less than the whole library. Every sentence describes
@@ -1040,8 +1038,8 @@ window.__qualityBadge = function (a) {
       if (v && typeof v === "object") {
         const arr = (x) => Array.isArray(x) ? x.map(String) : [];
         libView = {
-          sort:   LIB_SORT_OPTIONS.some(o => o.id === v.sort) ? v.sort : "album",
-          dir:    v.dir === "desc" ? "desc" : "asc",
+          sort:   LibSort.clean(v.sort, v.dir, LIB_SORT_OPTIONS.map(o => o.id)).sort,   // one key, or several in order (lib-sort.js, item 273)
+          dir:    LibSort.clean(v.sort, v.dir, LIB_SORT_OPTIONS.map(o => o.id)).dir,
           seed:   Number.isFinite(v.seed) && v.seed > 0 ? v.seed : 1,
           played: LIB_PLAYED_OPTIONS.some(o => o.id === v.played) ? v.played : "any",
           ...emptyFacets(),
@@ -1064,7 +1062,7 @@ window.__qualityBadge = function (a) {
   const libFocusCount = () =>
     LIB_FACET_IDS.reduce((n, id) => n + (libView[id] || []).length, 0) +
     (libView.played !== "any" ? 1 : 0);
-  const libSortLabel = () => (LIB_SORT_OPTIONS.find(o => o.id === libView.sort) || LIB_SORT_OPTIONS[0]).label;
+  const libSortMany = () => LibSort.many(libView.sort), libSortLabel = () => LibSort.label(libView.sort, libView.dir, Object.fromEntries(LIB_SORT_OPTIONS.map(o => [o.id, o.label])));
   function libDirLabel() {
     const o = LIB_SORT_OPTIONS.find(x => x.id === libView.sort) || LIB_SORT_OPTIONS[0];
     return libView.dir === "desc" ? (o.desc || "Descending") : (o.asc || "Ascending");
@@ -1073,7 +1071,7 @@ window.__qualityBadge = function (a) {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
     p.set("dir", libView.dir);
-    if (libView.sort === "random") p.set("seed", String(libView.seed));
+    if (LibSort.has(libView.sort, "random")) p.set("seed", String(libView.seed));
     for (const id of LIB_FACET_IDS) for (const v of (libView[id] || [])) p.append(id, v);
     if (libView.played !== "any") p.set("played", libView.played);
     // Only when set: an empty prefix in the query string would give the server
@@ -1092,7 +1090,7 @@ window.__qualityBadge = function (a) {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
     p.set("dir", libView.dir);
-    if (libView.sort === "random") p.set("seed", String(libView.seed));
+    if (LibSort.has(libView.sort, "random")) p.set("seed", String(libView.seed));
     return p.toString();
   }
   async function loadHomeLibrary() {
@@ -1266,14 +1264,14 @@ window.__qualityBadge = function (a) {
     arrow.className = "lib-ctl-arrow"; arrow.setAttribute("aria-hidden", "true");
     // A label, not a button: it says which way the current sort runs. Random
     // has no direction, so it shows the reshuffle glyph instead.
-    arrow.textContent = libSortHasDir(libView.sort) ? (libView.dir === "desc" ? "\u2193" : "\u2191") : "\u27f3";
+    arrow.textContent = libSortMany() ? "" : libSortHasDir(libView.sort) ? (libView.dir === "desc" ? "\u2193" : "\u2191") : "\u27f3";   // several keys: the label carries each one's way
     const caret = document.createElement("span");
     caret.className = "lib-ctl-caret"; caret.setAttribute("aria-hidden", "true"); caret.textContent = "\u2304";
     sort.appendChild(stext); sort.appendChild(arrow); sort.appendChild(caret);
-    sort.setAttribute("aria-label", libSortHasDir(libView.sort)
+    sort.setAttribute("aria-label", libSortHasDir(libView.sort) && !libSortMany()
       ? "Sort \u2014 " + libSortLabel() + ", " + libDirLabel()
       : "Sort \u2014 " + libSortLabel());
-    sort.addEventListener("click", openLibSortSheet);
+    sort.addEventListener("click", () => window.__openLibSortSheet());   // lib-sort.js: one key, or several (item 273)
     libControls.appendChild(sort);
 
     /* Filter by name — collapsed to a magnifier until it is used, matching the
@@ -1369,73 +1367,8 @@ window.__qualityBadge = function (a) {
     return close;
   }
 
-  window.__openLibSheet = openLibSheet;
+  window.__openLibSheet = openLibSheet; window.__libSort = { options: LIB_SORT_OPTIONS, get: () => ({ sort: libView.sort, dir: libView.dir }), set: (sort, dir, reshuffle) => { libView.sort = sort; libView.dir = dir; if (reshuffle) libView.seed = libNextSeed(); applyLibView(); } };   // lib-sort.js's sheet
   window.__selectedZoneId = () => selectedZoneId;
-
-  function openLibSortSheet() {
-    const close = openLibSheet("Sort by", (body) => {
-      const paint = () => {
-        // Rebuilding the list moves focus to <body>, which strands a keyboard
-        // or screen-reader user mid-sheet after every reverse — so put it back
-        // on the row that replaced the one they were on.
-        const rows0 = [...body.querySelectorAll(".lib-sort-row")];
-        const focused = rows0.indexOf(document.activeElement);
-        body.innerHTML = "";
-        for (const opt of LIB_SORT_OPTIONS) {
-          const on = libView.sort === opt.id;
-          const row = document.createElement("button");
-          row.type = "button";
-          row.className = "lib-sort-row" + (on ? " is-on" : "");
-          const arrow = document.createElement("span");
-          arrow.className = "lib-sort-arrow";
-          arrow.setAttribute("aria-hidden", "true");
-          // The column is present on every row — empty on the unselected ones —
-          // so all the labels keep one left edge.
-          arrow.textContent = (on && libSortHasDir(opt.id)) ? (libView.dir === "desc" ? "\u2193" : "\u2191") : "";
-          const txt = document.createElement("span");
-          txt.className = "lib-sort-text";
-          const lab = document.createElement("span"); lab.className = "lib-sort-label"; lab.textContent = opt.label;
-          txt.appendChild(lab);
-          // The note says what the sort MEANS. It used to be replaced by the
-          // direction on the selected row, which threw away the explanation on
-          // the one row the user was looking hardest at; the arrow already says
-          // the direction.
-          if (opt.note) {
-            const nt = document.createElement("span"); nt.className = "lib-sort-note"; nt.textContent = opt.note;
-            txt.appendChild(nt);
-          }
-          if (on && libSortHasDir(opt.id)) {
-            row.setAttribute("aria-label", opt.label + " \u2014 " + libDirLabel() + ", tap to reverse");
-          }
-          row.appendChild(arrow); row.appendChild(txt);
-          row.addEventListener("click", () => {
-            let stay = false;
-            if (on) {
-              // Tapping the current sort reverses it (no separate direction
-              // control inside the sheet). The sheet STAYS OPEN for that one
-              // case, so the arrow flips under the finger and a second reverse
-              // needs no reopening.
-              if (libSortHasDir(opt.id)) { libView.dir = libView.dir === "desc" ? "asc" : "desc"; stay = true; }
-              else libView.seed = libNextSeed();
-            } else {
-              libView.sort = opt.id;
-              libView.dir = libSortDefaultDir(opt.id);
-              if (!libSortHasDir(opt.id)) libView.seed = libNextSeed();
-            }
-            if (!stay) close();
-            if (document.body.contains(body)) paint();
-            applyLibView();
-          });
-          body.appendChild(row);
-        }
-        if (focused >= 0) {
-          const again = body.querySelectorAll(".lib-sort-row")[focused];
-          if (again) again.focus();
-        }
-      };
-      paint();
-    });
-  }
 
   // `editTarget` is a PARAMETER, never module state: scoped to exactly one
   // sheet-open lifecycle, so an edit the user abandons cannot still be armed
@@ -1688,7 +1621,7 @@ window.__qualityBadge = function (a) {
   function applyViewToLibView(v) {
     if (!v) return;
     libView = {
-      sort: v.sort || "album", dir: v.dir === "desc" ? "desc" : "asc", seed: v.seed || 1,
+      sort: LibSort.clean(v.sort, v.dir, LIB_SORT_OPTIONS.map(o => o.id)).sort, dir: LibSort.clean(v.sort, v.dir, LIB_SORT_OPTIONS.map(o => o.id)).dir, seed: v.seed || 1,
       played: v.played || "any", ...emptyFacets(),
     };
     for (const id of LIB_FACET_IDS) libView[id] = (v[id] || []).map(String);
@@ -8345,7 +8278,7 @@ window.__qualityBadge = function (a) {
     if (v.decade && v.decade.length) bits.push(v.decade.slice().sort().map(d => d + "s").join("/"));
     if (v.source && v.source.length) bits.push(v.source.join("/"));
     if (v.played && v.played !== "any") bits.push(PLAYED_LABEL[v.played] || v.played);
-    bits.push(SORT_LABEL[v.sort] || v.sort);
+    bits.push(String(v.sort || "album").split(",").map(k => SORT_LABEL[k] || k).join(" then "));   // several keys, in order (item 273)
     return bits.join(", ");
   }
 
