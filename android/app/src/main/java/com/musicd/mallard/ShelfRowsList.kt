@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,7 +43,7 @@ import kotlin.math.roundToInt
  * The Shelf as rows on a phone held upright (bug-list item 250, the owner: "the shelf albums to be horizontal so you swipe
  * up and down … on the far left will be a small album cover, then two lines of text for artist (top) and album name
  * (bottom) on the far right the quality (top) and date (bottom). Off centred to the right would be the genre … No big
- * album cover … Tapping one opens to the main album view"). ShelfScreen draws this in the stage's place while core
+ * album cover … Tapping one opens to the main album view"; the genre then moved up to the quality and date). ShelfScreen draws this in the stage's place while core
  * ShelfRows.on says the screen is a normal phone upright; the web's shelf-rows.js draws the same rows.
  */
 
@@ -74,12 +75,15 @@ private fun ShelfRow(shelf: ShelfControl, a: ShelfCase, i: Int, client: () -> Se
             Text(a.artist, color = paletteColor(Palette.TEXT), fontSize = 15.sp, fontWeight = FontWeight.W700, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(a.baseTitle, color = paletteColor(Palette.TEXT_DIM), fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Column(Modifier.width(88.dp)) {
-            for (line in genre) Text(line, color = paletteColor(Palette.TEXT_DIM), fontSize = 11.5.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(a.format.orEmpty(), color = paletteColor(Palette.ACCENT_TEXT), fontSize = 12.sp, fontWeight = FontWeight.W700, maxLines = 1, textAlign = TextAlign.End)
-            Text(a.year?.toString().orEmpty(), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End)
+        // the genre hugs the quality and year (owner, 6 Dec): right-aligned, 8 from them
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.End) {
+                for (line in genre) Text(line, color = paletteColor(Palette.TEXT_DIM), fontSize = 11.5.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
+            }
+            Column(Modifier.widthIn(min = 43.dp), horizontalAlignment = Alignment.End) {   // as wide as "16/44.1" on every row
+                Text(a.format.orEmpty(), color = paletteColor(Palette.ACCENT_TEXT), fontSize = 12.sp, fontWeight = FontWeight.W700, maxLines = 1, textAlign = TextAlign.End)
+                Text(a.year?.toString().orEmpty(), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End)
+            }
         }
     }
 }
