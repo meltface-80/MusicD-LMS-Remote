@@ -1583,6 +1583,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+269. **v1.6.67's release went out with no notes** (found releasing it, 6 Dec). The bump's rename of `## Unreleased` hit the
+     CHANGELOG intro's mention of it, not the heading: the v1.6.67 section had no `## v1.6.67` heading (and the intro lost
+     its last sentences), so release.yml's awk found nothing and published the stand-in "Mallard v1.6.67." — the text both
+     apps show under "v… is available". This session can't edit a release. The heading and intro are restored; release.yml,
+     run again, now replaces stand-in notes with the changelog section it finds (once main has the fix, ticking Latest
+     fills them); lib/releasenotes.test.js holds that package.json's version always has its section, read by release.yml's
+     own awk (failing on the broken file). *On dev (testing).*
 267. **A maximum volume per player** (owner, 6 Dec: "I want a max volume limiter in mallard. I don't think LMS natively has
      this feature … per device … Max volume (0-100) - [  ] … If set to 60, then neither the slider or + will allow volume to
      increase past 60. This must never allow volume to increase past its setpoint … I'd set the slider 0-60 … This is
