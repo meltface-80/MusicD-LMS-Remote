@@ -126,5 +126,21 @@ ok('moved: kept in its new place', $first =~ /^app:/ && $r[1]{rows}[-1]{id} eq $
 @r = call($POST{'home/apps/add'}, { tag => 'qobuz', title => 'Nouveautés', image_path => 'plugins/Qobuz/html/images/new.png', index => 1 });
 ok('added again by a long press: back, at the top', ${ $r[1]{added} } && $r[1]{rows}[0]{id} eq $newId);
 
+# ---- item 271: tabs that wear one picture, and an off row in the answers ------------------------------------------------
+@r = call($POST{'home/apps/add'}, { tag => 'qobuz', title => 'My Purchases', image_path => 'plugins/Qobuz/html/images/new.png', index => 4 });
+ok('a tab wearing another tab\'s picture is a page of its own (Qobuz\'s tabs share one icon)', ${ $r[1]{added} } && $r[1]{id} ne $newId && $r[1]{rows}[0]{id} eq $r[1]{id});
+my $buyId = $r[1]{id};
+ok('…and its own albums are found by its title among the tabs sharing the picture', ($find->({ title => 'Meilleures ventes', image_path => 'shared.png' }, [ map { +{ %$_, image_path => 'shared.png' } } @$top ]) || {})->{go} eq 'best');
+$rows = $r[1]{rows};
+@r = call($POST{'settings/home-rows'}, { rows => [ map { +{ id => $_->{id}, on => ($_->{id} eq 'lbnew' ? JSON::PP::false : JSON::PP::true) } } @$rows ] });
+ok('a row switched off while a page is on Home: the answer says off', $r[0] == 200 && !${ (grep { $_->{id} eq 'lbnew' } @{ $r[1]{rows} })[0]{on} } && (grep { $_->{id} eq $buyId } @{ $r[1]{rows} }) == 1);
+ok('…and so does the layout read again', !${ (grep { $_->{id} eq 'lbnew' } @{ (call($GET{'settings/home-rows'}, {}))[1]{rows} })[0]{on} });
+@r = call($POST{'home/apps/add'}, { tag => 'qobuz', title => 'In the Press', image_path => 'plugins/Qobuz/html/images/new.png', index => 5 });
+ok('a page added: the row switched off stays off in the answer', ${ $r[1]{added} } && !${ (grep { $_->{id} eq 'lbnew' } @{ $r[1]{rows} })[0]{on} });
+{ require Digest::MD5; my $oldId = 'app:qobuz:' . substr(Digest::MD5::md5_hex('pic:old.png'), 0, 10);
+  push @{ $doc->{homeApps} }, { id => $oldId, tag => 'qobuz', title => 'Old Tab', image_path => 'old.png', index => 6 };
+  @r = call($POST{'home/apps/add'}, { tag => 'qobuz', title => 'Old Tab', image_path => 'old.png', index => 6 });
+  ok('a tab added under an older id: already there, that id kept', !${ $r[1]{added} } && $r[1]{id} eq $oldId && (grep { $_->{title} eq 'Old Tab' } @{ $doc->{homeApps} }) == 1); }
+
 print "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

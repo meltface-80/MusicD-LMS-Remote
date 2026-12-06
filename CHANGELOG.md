@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - New - Hold one of a plugin's tabs in Apps (Qobuz's New Releases, Bestsellers, My Favorites…) to add it to Home as a carousel, named as the tab; its title opens the albums in a grid to choose from, play or queue. Move it or switch it off in Settings → Home Screen.
+- Fixed - A second tab of the same app (Qobuz's My Purchases after New Releases) can be added to Home, and Settings → Home Screen's switches move again while a plugin's page is on Home.
 - Changed - Test builds now lead to plugin v1.6.68 and Mallard app v0.7.7.
 
 ## v1.6.67

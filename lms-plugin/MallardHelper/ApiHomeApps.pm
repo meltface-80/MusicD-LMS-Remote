@@ -139,7 +139,10 @@ sub _add {
 	my $def = defOf($q) or return $done->(400, { error => 'Not a page that can go on Home' });
 	my ($s) = Plugins::MallardHelper::ApiSettings::_settings();
 	my $apps = Plugins::MallardHelper::Settings::homeApps($s->{homeApps});
-	my $was = grep { $_->{id} eq $def->{id} } @$apps;
+	# the same tab already on Home, under the id it was added with (before item 271 an id named the picture alone)
+	my ($had) = grep { $_->{id} eq $def->{id} || ($_->{tag} eq $def->{tag} && $_->{title} eq $def->{title} && ($_->{image_path} // '') eq ($def->{image_path} // '')) } @$apps;
+	my $was = $had ? 1 : 0;
+	$def = $had if $had;
 	return $done->(409, { error => 'Home has 20 pages added already: switch one off first' }) if !$was && @$apps >= Plugins::MallardHelper::Settings::APPS_MAX;
 	$apps = [ @$apps, $def ] unless $was;
 	my $rows = Plugins::MallardHelper::Settings::repairHomeRows($s->{homeRows}, $apps);
