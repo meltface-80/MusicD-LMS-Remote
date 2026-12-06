@@ -41,6 +41,7 @@ use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::WebApp;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::ResumeInPlace;
+use Plugins::MallardHelper::VolumeCap;
 use Plugins::MallardHelper::Phones;
 use Plugins::MallardHelper::Transfer;
 use Plugins::MallardHelper::Listener;
@@ -98,6 +99,7 @@ sub initPlugin {
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
 	Plugins::MallardHelper::ResumeInPlace::init($log);   # a paused phone goes on where it stopped (item 259)
+	Plugins::MallardHelper::VolumeCap::init($log);   # each player's maximum volume, held inside Lyrion (item 267)
 	Plugins::MallardHelper::Transfer::init();   # the last zone that played, for the queue's handover (item 219)
 	Plugins::MallardHelper::Listener::init();   # the tailnet's one way in (Step 79)
 	Plugins::MallardHelper::Tailscale::init($log, \&Plugins::MallardHelper::Listener::port, \@Plugins::MallardHelper::Listener::PREFIXES);   # away from home, once switched on

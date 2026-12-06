@@ -16,6 +16,7 @@ use Digest::SHA1 ();
 use JSON::XS ();
 use Plugins::MallardHelper::Relay;
 use Plugins::MallardHelper::PhoneLevel;
+use Plugins::MallardHelper::VolumeCap;
 # PhoneFiles.pm: loaded by Plugin.pm (it needs Lyrion; this file is also read by plain Perl for its pure half)
 
 use constant IDLE_S => 15 * 60;    # a phone with no channel open and not heard from for this long: its player stopped
@@ -161,7 +162,17 @@ sub events {
 	my $hello = "retry: 2000\n\n";
 	Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$hello, 1, 1);
 	$p->{events}{$httpClient} = [$httpClient, $response];
+	_tell($p, { cmd => 'limit', max => 0 + Plugins::MallardHelper::VolumeCap::of($id) });   # its maximum volume, held on the phone (item 267)
 	_ping($httpClient, $id);
+	return 1;
+}
+
+# Phone [id]'s maximum volume changed to [n] (item 267, VolumeCap.pm): the phone told, and brought down to it if above.
+sub limit {
+	my ($id, $n) = @_;
+	my $p = $phones{ $id // '' } or return 0;
+	_tell($p, { cmd => 'limit', max => 0 + $n });
+	setVolume($id, { value => $n }) if $p->{level} && defined $p->{level}{level} && $p->{level}{level} > $n;
 	return 1;
 }
 
@@ -203,7 +214,7 @@ sub setVolume {
 	my ($id, $q) = @_;
 	my $p = $phones{ $id // '' };
 	return 0 unless $p && $p->{relay} && %{ $p->{events} };
-	my ($ev, $to) = Plugins::MallardHelper::PhoneLevel::command($q, $p->{level});
+	my ($ev, $to) = Plugins::MallardHelper::PhoneLevel::command($q, $p->{level}, Plugins::MallardHelper::VolumeCap::of($id));
 	return -1 unless $ev;
 	_tell($p, $ev);
 	if ($p->{level}) {   # the screens show the new level at once; the phone's next report confirms it
