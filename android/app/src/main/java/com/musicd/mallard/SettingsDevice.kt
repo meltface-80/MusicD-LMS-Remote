@@ -182,17 +182,13 @@ private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (Str
             }
         }
         val prefs = s.optJSONObject("prefs") ?: JSONObject()
-        for (row in PREF_ROWS.filter { prefs.has(it.pref) && !prefs.isNull(it.pref) && AudioDevices.prefShown(it.pref, phone) }) {
+        for (row in PREF_ROWS.filter { prefs.has(it.pref) && !prefs.isNull(it.pref) }) {
             val v = prefs.optString(row.pref)
-            SetupRow(row.name, Modifier, Modifier.clickable { info(row.info) }) {
+            SetupRow(row.name, Modifier, Modifier.clickable { info(AudioDevices.prefInfo(row.pref, phone, row.info)) }) {
                 SelectBox(choiceWords(row.choices, v), row.choices, Modifier, Modifier.clickable {
                     pickChoice(context, row.choices, v) { n -> act("Saved ✓") { it.playerPref(id, row.pref, n) } }
                 }, width = 170.dp)
             }
-        }
-        // A phone's own player: no Fixed/Variable choice, its volume is the phone's (item 264, core AudioDevices.prefShown).
-        if (phone) SetupRow("Volume control", Modifier, Modifier.clickable { info(AudioDevices.PHONE_VOLUME_INFO) }) {
-            Text(AudioDevices.PHONE_VOLUME, color = paletteColor(Palette.TEXT_DIM), fontSize = 15.sp)
         }
     }
     val sync = s.optJSONObject("sync")

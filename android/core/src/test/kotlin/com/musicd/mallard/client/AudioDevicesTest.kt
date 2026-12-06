@@ -30,9 +30,10 @@ class AudioDevicesTest {
         assertEquals("upnp", AudioDevices.parse(j, null)[0].kind)
     }
 
-    @Test fun `a phone's player offers no volume control - its volume is the phone's own (item 264)`() {
-        assertFalse(AudioDevices.prefShown("digitalVolumeControl", phone = true))
-        assertTrue(AudioDevices.prefShown("digitalVolumeControl", phone = false))
-        for (p in listOf("transitionType", "replayGainMode", "powerOnResume", "syncVolume")) assertTrue(AudioDevices.prefShown(p, phone = true))
+    @Test fun `a phone's volume control says what it does for a phone (item 266)`() {
+        assertEquals(AudioDevices.PHONE_VOLUME_INFO, AudioDevices.prefInfo("digitalVolumeControl", phone = true, own = "Fix the output"))
+        assertEquals("Fix the output", AudioDevices.prefInfo("digitalVolumeControl", phone = false, own = "Fix the output"))
+        assertEquals("Crossfade", AudioDevices.prefInfo("transitionType", phone = true, own = "Crossfade"))
+        assertTrue(AudioDevices.PHONE_VOLUME_INFO.contains("Updates never change"))
     }
 }

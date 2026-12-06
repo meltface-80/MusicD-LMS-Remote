@@ -131,9 +131,12 @@ internal class PhoneRelay(
             if (player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() }   // playing on only if it was (item 60)
         }
     }
+    private fun level(): PhoneLevel? = ThisPhone.volume?.let { runCatching { PhoneLevel(it.level(), it.muted()) }.getOrNull() }   // as a report says it
+    @Volatile private var saidLevel: PhoneLevel? = null
     private val ticker = object : Runnable {
         override fun run() {
             if (player.isPlaying && !LocalNow.on) pos()
+            else if (!LocalNow.on && level() != saidLevel) pos()   // its buttons while paused: Lyrion's volume follows (item 266)
             if (!LocalNow.on) carryOn()
             main.postDelayed(this, 1000)
         }
@@ -276,7 +279,7 @@ internal class PhoneRelay(
 
     private fun report(ev: String, s: Int, ms: Long, playing: Boolean, form: String? = null) {
         if (!running || s <= 0) return   // the phone's own items (item 107): Lyrion knows nothing of them
-        val vol = ThisPhone.volume?.let { runCatching { PhoneLevel(it.level(), it.muted()) }.getOrNull() }   // for the other devices' sliders (item 260)
+        val vol = level().also { saidLevel = it }   // for the other devices' sliders (item 260), and Lyrion's own volume (item 266)
         runCatching { reports.execute { runCatching { client()?.phoneReport(playerId, ev, s, ms, playing, form, vol) } } }
     }
 
@@ -387,8 +390,7 @@ internal class PhoneRelay(
         val to = c.level ?: v.level()?.let { if (c.delta != 0) it + c.delta else null }
         if (to != null) v.set(to.coerceIn(0, 100))
         AppLog.line("PHONE", "volume set from another device: ${c.level ?: (if (c.delta != 0) "%+d".format(c.delta) else "")}${c.mute?.let { if (it) " muted" else " unmuted" } ?: ""}")
-        val s = seq()
-        if (s > 0 && s in started) report("pos", s, (player.currentPosition - (base[s] ?: 0)).coerceAtLeast(0), player.isPlaying)
+        pos()
     }
 
     private companion object {

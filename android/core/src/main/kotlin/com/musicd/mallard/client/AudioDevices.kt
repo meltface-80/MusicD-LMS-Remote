@@ -45,15 +45,15 @@ object AudioDevices {
     }
 
     /**
-     * Whether a player's page offers Lyrion's pref [pref]. A phone's own player ([phone]) has no Volume control (owner, 6 Dec,
-     * item 264): Lyrion keeps it fixed at 100% (the plugin's Phones _up, at every start) and its volume is the phone's own,
-     * which every device's slider sets (item 260) — so the choice changed nothing and came back as "fixed" after each update.
-     * Its row says so instead ([PHONE_VOLUME], [PHONE_VOLUME_INFO]). The web's audio-devices.js holds the same.
+     * What a player's row for Lyrion's pref [pref] says when tapped, its own words [own] but for a phone's Volume control
+     * (owner, 6 Dec, item 266: "I want the plugin updates/app updates to stop changing the settings for volume control … I
+     * want another app to be able to control another app's volume"). The plugin no longer sets a phone's player to Fixed at
+     * every start, and while it is Variable Lyrion's volume is the phone's both ways (PhoneLevel.pm) — so the choice is
+     * offered again (item 264 had taken it away) and says what each does for a phone. The web's audio-devices.js holds the same.
      */
-    fun prefShown(pref: String, phone: Boolean): Boolean = !(phone && pref == "digitalVolumeControl")
+    fun prefInfo(pref: String, phone: Boolean, own: String): String = if (phone && pref == "digitalVolumeControl") PHONE_VOLUME_INFO else own
 
-    const val PHONE_VOLUME = "The phone's own"
-    const val PHONE_VOLUME_INFO = "A phone's volume is its own: the phone's buttons, or the volume slider on any device, set it. Lyrion keeps the phone's player fixed at 100%, so there is nothing to choose here."
+    const val PHONE_VOLUME_INFO = "A phone's volume is its own. Volume adjusts outputs: Lyrion's volume is the phone's, so Material, Lyrion's web page and every remote set it, and the phone's own buttons move Lyrion's. Fixed at 100%: Lyrion leaves the phone's volume alone; its buttons and Mallard still set it. Updates never change this choice."
     const val ZONE_INFO = "The player Play, Queue and the transport controls send to — on every screen. The same as Play on."
     const val DEVICES_INFO = "Every player Lyrion knows. Tap one for its own page: switch it on or off, random album radio, its name, and Lyrion's settings for it — crossfade, volume levelling, Don't Stop The Music, sync."
     const val RADIO_INFO = "When this player's queue runs out, keep it going by queueing whole random albums from your library rather than shuffling single tracks. It stands down on its own while Lyrion's own Don't Stop The Music is on for the player, so the two never fight over the queue."

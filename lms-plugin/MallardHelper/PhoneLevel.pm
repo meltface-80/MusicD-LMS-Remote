@@ -10,6 +10,17 @@ package Plugins::MallardHelper::PhoneLevel;
 #   reported($report)         { level => 0–100 | undef (fixed), muted } when the report says it, else undef
 #   command($q, $known)       ({ cmd => 'volume', … }, the level expected after it | undef) for an /api/volume body; () bad
 #   output($known)            the zone output's volume object (lib/zonesview.js's shape), undef when fixed or unknown
+# LYRION'S OWN VOLUME AND THE PHONE'S, ONE LEVEL (owner, 6 Dec, item 266: "I want the plugin updates/app updates to stop
+# changing the settings for volume control … I want another app to be able to control another app's volume"). The plugin
+# no longer sets a phone's player to Fixed at 100% (or its level) when it starts it: Volume control is the owner's, in
+# Lyrion. Set to Variable, Lyrion's volume IS the phone's: a change from any of Lyrion's remotes (Material, its web page)
+# goes to the phone as above, and the phone's own level (its buttons, Mallard) is written back as Lyrion's. Fixed: Lyrion
+# leaves the phone's level alone, and the phone's own buttons and Mallard still set it.
+#   lyrion($volume, $mute)    { level, muted } for Lyrion's volume pref (negative = muted, as older Lyrions keep it) + mute
+#   toPhone($lyr, $known)     the /api/volume body that brings the phone to Lyrion's level, undef when it is there already
+#   toLyrion($known, $lyr, $quietUntil, $now)   the level Lyrion is set to so it says the phone's, undef when it does
+#                             already, the phone's level is unknown or fixed, or a change from Lyrion is still on its way
+#   QUIET                     how long after a change from Lyrion the phone's reports aren't written back (they may be older)
 
 use strict;
 
@@ -41,6 +52,31 @@ sub command {
 		return ({ cmd => 'volume', relative => 0 + $d }, defined $was ? _cap($was + $d) : undef);
 	}
 	return ();
+}
+
+use constant QUIET => 3;
+
+sub lyrion {
+	my ($vol, $mute) = @_;
+	my $n = _num($vol); return undef unless defined $n;
+	return { level => _cap(_round($n < 0 ? -$n : $n)), muted => ($n < 0 || _true($mute)) ? 1 : 0 };
+}
+
+sub toPhone {
+	my ($lyr, $known) = @_;
+	return undef unless $lyr;
+	my $has = $known && defined $known->{level};
+	return { mute => ($lyr->{muted} ? \1 : \0) } if $has && ($known->{muted} ? 1 : 0) != $lyr->{muted};
+	return undef if $has && $known->{level} == $lyr->{level};
+	return { value => 0 + $lyr->{level} };
+}
+
+sub toLyrion {
+	my ($known, $lyr, $quietUntil, $now) = @_;
+	return undef unless $known && defined $known->{level};
+	return undef if defined $quietUntil && $now < $quietUntil;
+	return undef if $lyr && $lyr->{level} == $known->{level};
+	return 0 + $known->{level};
 }
 
 sub output {

@@ -33,6 +33,7 @@ my $JSON = JSON::XS->new->utf8->canonical;
 sub init {
 	$log = shift;
 	Slim::Web::HTTP::addCloseHandler(\&_gone);   # global, no remove: one, dispatching by connection
+	Slim::Control::Request::subscribe(\&_mixer, [['mixer'], [qw(volume muting)]]);   # Lyrion's volume to the phone (item 266)
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 60, \&_sweep);
 }
 
@@ -59,18 +60,44 @@ sub _start {
 	_up($id, 10);
 }
 
-# Once Lyrion knows it: FIXED AT 100% (its volume is the phone's own), no direct streaming (every track through Lyrion and
-# so through the player), and never resumed by Lyrion on its own when it says hello again (item 60).
+# Once Lyrion knows it: no direct streaming (every track through Lyrion and so through the player), and never resumed by
+# Lyrion on its own when it says hello again (item 60). Its Volume control is the owner's, never set here (item 266: it was
+# set to Fixed at 100% at every start, so every update undid the owner's Variable).
 sub _up {
 	my ($id, $left) = @_;
 	my $c = Slim::Player::Client::getClient($id);
 	if (!$c) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, sub { _up($id, $left - 1) if $phones{$id} && $left > 1 }); return }
 	my $cp = Slim::Utils::Prefs::preferences('server')->client($c);
-	$cp->set('digitalVolumeControl', 0);
 	$cp->set('mp3StreamingMethod', 1);
 	$cp->set('powerOnResume', 'PauseOff-NoneOn');
-	Slim::Control::Request::executeRequest($c, ['mixer', 'volume', 100]);
-	$log->info("phone player $id: fixed at 100%, no direct streaming") if $log;
+	$log->info("phone player $id: no direct streaming") if $log;
+}
+
+# ---- Lyrion's volume and the phone's, one level when Volume control is Variable (item 266, PhoneLevel.pm) -----------------
+sub _variable { my $c = shift; return (Slim::Utils::Prefs::preferences('server')->client($c)->get('digitalVolumeControl') // 1) ? 1 : 0 }
+sub _lyrionLevel { my $cp = Slim::Utils::Prefs::preferences('server')->client(shift); Plugins::MallardHelper::PhoneLevel::lyrion($cp->get('volume'), $cp->get('mute')) }
+
+# A change to a phone player's volume in Lyrion (any remote): sent to the phone while Variable.
+sub _mixer {
+	my $request = shift;
+	my $c = $request->client or return;
+	my $p = $phones{ $c->id } or return;
+	return unless _variable($c);
+	my $q = Plugins::MallardHelper::PhoneLevel::toPhone(_lyrionLevel($c), $p->{level}) or return;   # the phone's own, written back
+	$p->{lyrionAt} = time();
+	setVolume($c->id, $q);
+}
+
+# The phone's own level, as its report says it, written back as Lyrion's while Variable.
+sub _follow {
+	my $p = shift;
+	my $c = Slim::Player::Client::getClient($p->{id}) or return;
+	return unless _variable($c);
+	my $lyr = _lyrionLevel($c);
+	my $to = Plugins::MallardHelper::PhoneLevel::toLyrion($p->{level}, $lyr, defined $p->{lyrionAt} ? $p->{lyrionAt} + Plugins::MallardHelper::PhoneLevel::QUIET : undef, time());
+	Slim::Control::Request::executeRequest($c, ['mixer', 'volume', $to]) if defined $to;
+	Slim::Control::Request::executeRequest($c, ['mixer', 'muting', $p->{level}{muted} ? 1 : 0])
+		if $lyr && defined $p->{level}{level} && ($p->{level}{muted} ? 1 : 0) != $lyr->{muted};
 }
 
 sub _halt { my $p = shift; if (my $r = delete $p->{relay}) { $r->stop } }
@@ -162,7 +189,7 @@ sub report {
 	my $p = $phones{$id};
 	return 0 unless $p && $p->{relay};
 	$p->{seen} = time();
-	if (my $v = Plugins::MallardHelper::PhoneLevel::reported($ev)) { $p->{level} = $v }   # its own volume (item 260)
+	if (my $v = Plugins::MallardHelper::PhoneLevel::reported($ev)) { $p->{level} = $v; eval { _follow($p) } }   # its own volume (items 260, 266)
 	$p->{relay}->phoneEvent($ev);
 	return 1;
 }
