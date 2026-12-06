@@ -1,67 +1,90 @@
 # Changelog
 
 What each version of Mallard changed: Mallard in Lyrion (the plugin, its web app and the wall display; numbered as the
-plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
-renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
-Removed. Versions before v1.0.86 are described in their GitHub releases.
+plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## v1.6.67
 
-## Unreleased
+Mallard plugin **v1.6.67**
 
-- Added - A maximum volume for each player: Settings → Audio Devices → a player → Max volume (0–100). Lyrion's Mallard holds every volume change for that player under it, from any app, remote or Lyrion page, and the volume sliders stop at it. A phone keeps its own volume under it too, the volume buttons included.
-- Fixed - An update no longer sets a phone's Volume control back to Fixed at 100%. Set to Variable, Lyrion's volume is the phone's: Material, Lyrion's web page and other remotes set the phone's own volume, and the phone's buttons move Lyrion's. Both apps' Audio Devices page offers the choice for a phone again.
-- Fixed - Mallard's volume for another phone's room (slider, − and +) stays where it is set instead of springing back to the old level, and − and + move a phone whose volume has coarse steps.
-- Changed - Split screen on a tablet held sideways shares the screen half and half, as on an opened fold, in both apps (the left side was a phone's width).
-- Fixed - The Shelf's album view on the web page has only the brass back button at its top left, as the Android app has, on every screen: no × at the top right on tablets and computers, and no "Remote" button under it in split screen.
-- Changed - Every mini player and the Shelf's bar keep the zone's volume at the foot of the zone menu, with no volume button of their own, on every screen in both apps; its − and + sit a little further apart and higher above the slider. Now playing keeps its own volume button, and on the web page its volume sheet is the Android app's. Fixed - the web page's volume slider dot sat above the line on iPads.
-- Changed - Held landscape on a tablet or a computer, the bottom row and the mini player sit side by side at the foot of the screen (half and half on a tablet, a quarter and three quarters on a computer), 15% taller, and the mini player has previous, play/pause and next, as Now playing. In both apps.
-- Changed - The mini player's zone menu ends with the zone's volume (when it isn't fixed at 100%), in both apps and on every screen. On a phone the mini player is play/pause, next, the track and the zone, with no volume button.
-- Changed - On a tablet held upright, the web page's Shelf is the scrolling list of albums, as on a phone. A fold opened out, landscape and computers keep the flicking shelf.
-- Fixed - The volume of a phone playing as one of Lyrion's players (This phone) can be set from another device: its slider shows the phone's own level and moves it, including a USB DAC Mallard drives (both apps and the web page).
-- Fixed - Resuming a paused track on a phone playing as one of Lyrion's players (This phone) carries on where it paused. Lyrion used to restart the track, and a Qobuz track that failed to reopen skipped to the next one.
-- New - Tap a track still to come in the queue for Play from here, Play next, Move to end or Remove, in the same style as a played track's options (both apps).
-- New - The queue keeps the tracks already played, above Now playing under "N played earlier" (both apps). Tap one for Play next, Play from here or Add to queue, in the zone chooser's style; long press, or the ⋯'s Select played tracks, to choose several and put them back in together.
-- Changed - On tablets and desktops (the web page, and Mallard in landscape) the Shelf starts just below the Remote and Wall Display buttons, with no empty strip above the spines.
-- New - On a phone held upright (Mallard and the web page) and in split screen's Shelf, the Shelf is a list you scroll up and down: each album a row with its cover, artist and album, and at the right its genre over its quality and year. A tap opens the album; Spin turns the list and marks the album it lands on.
-- New - Tapping the wall display now also shows a Shelf button at the top left (while the Shelf is on) and a Remote button at the top right, in the Shelf's button style.
-- Changed - The wall display's track, artist and album are in Now playing's type (the serif title, the artist in brass, the album under it), and its progress is Now playing's level meter with the times under it.
-- New - The wall display's controls bar has a zone chooser: pick the zone the display shows, or Follow the music. It changes nothing that plays. The bar is now in the Mallard look.
-- Changed - In split screen, the Shelf beside the remote shows only its own row and Spin: the transport, zone and volume are on the other side already, and the Wall Display button is gone there. Web tablets and computers, and Mallard on tablets.
-- Changed - The Shelf's zone menu and volume are now the mini player's, on the web page and in Mallard: All zones, Play on, Group zones and Device power, the same volume panel, and the zone and volume buttons in brass.
-- Changed - The plugin reads the library for its index in a separate helper program instead of on Lyrion's own thread, so Lyrion stays quick after a scan. If the program can't run, the library is read as before.
-- Changed - Test builds now lead to plugin v1.6.67 and Mallard app v0.7.6.
-- New - The web page's zone picker, on Now playing and the mini player, now has Group zones and Device power.
-- Changed - In both apps, Group zones and Device power open inside the zone picker, in the same place, with Back. The picker is darker and its buttons are in the Mallard style.
-- Fixed - Grouping players from Mallard grouped them the wrong way round with the plugin, stopping the room you were in.
-- Changed - Settings → Wall display is now Wall Display & Shelf in both apps, with a note that says what it holds.
-- New - The Shelf's spines show the album's genre at the foot, with the quality and year, in both apps; the foot sits a little higher off the shelf.
-- Changed - On a tablet or computer in landscape, the web page's Now playing shows the cover on the left and the details, progress and controls on the right.
-- Fixed - Leaving home no longer starts the music on your phone: the queue comes over ready, and waits for you to press Play.
-- New - Settings → Audio Devices has the queue's handover, in both apps: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue and the Default Home Zone. Leaving home takes the queue of the zone that played last, playing or not; coming home gives the phone's queue to the default home zone, which waits for Play.
-- New - Split Screen Mode, in Settings → Appearance in both apps: on a tablet held sideways, an opened fold or a computer, the page as on a phone sits on the left and Now playing with its Queue on the right, so you can search and build the queue at once. On a computer the line between them can be dragged.
-- Changed - Audio Devices fits on one phone screen: each handover switch's note is one line.
-- Fixed - Another device running Mallard at home (a FiiO R7, say) now counts as a zone for the queue's handover: it can be the last zone that played and the Default Home Zone. A phone never hands a queue to itself.
-- Fixed - Coming home, the queue from your trip becomes This phone's queue, instead of the one it had before you left. If the home zone is already playing, it is left alone and Mallard says so.
-- Changed - Split Screen Mode works in landscape only, in both apps: turn a tablet, fold or window upright and the ordinary single screen comes back by itself.
-- Fixed - With thousands of tags, Lyrion no longer freezes for a minute after starting or after a scan. Mallard brings its tag and bookmark views up to date in small steps, and only the views whose tracks changed. Tags in Cyrillic and other scripts now appear in Lyrion as views too.
-- Fixed - Mallard's background work in Lyrion (play counts, radio, the library index, backups and the rest) now waits while Lyrion is busy with its own, instead of running in the middle of it, which could make Lyrion report a locked database or stop answering for a moment.
-- Fixed - A change made while Mallard was rebuilding its library list in Lyrion (renaming, merging, Reindex) could come back showing the library as it was before. One album Lyrion sent badly could also leave Mallard waiting for a rebuild that never finished, until Lyrion restarted.
-- Fixed - Random album radio no longer queues several albums at once when the queue runs out while Mallard is still rebuilding its library list (after a scan or a restart).
-- Fixed - Away from home, skipping through the queue no longer leaves Lyrion preparing tracks for your phone that are no longer coming up, several at a time. Only the tracks ahead now are prepared.
-- Fixed - Away from home, when Lyrion sent nothing for a track, your phone was kept waiting up to a minute before it moved on. It now hears at once. A second fetch of the same track could also be left waiting for good.
-- Fixed - Away from home, a Qobuz or TIDAL track that Lyrion had to fetch a second time could arrive on your phone cut short.
-- Fixed - Each time Away from home's Tailscale restarted inside Lyrion, Lyrion added another round of status checks, so the checks multiplied. There is now always one.
-- Fixed - An album added while Mallard in Lyrion was still looking for covers had to wait for the next library change for its own cover. It is now looked for straight after.
-- Fixed - Mallard in Lyrion's label search could forget which albums it had already looked up, and look them all up again.
-- Fixed - After a rescan or a new Qobuz/TIDAL favourite, an album page that was already open could play, tag or edit the album next to it. Each album now keeps its own number for good.
-- Fixed - On the web page, just after choosing another zone, the previous zone's track could come back on screen and a tap on Play/Pause could control the zone you had just left.
-- Fixed - The web page could check on the player several times over after being hidden and shown quickly, loading Lyrion for nothing. It now checks once.
-- Fixed - The web page's queue could show every track twice when it was reloaded quickly.
-- Fixed - In Mallard at home, choosing This phone and then a room straight away could leave the phone playing anyway.
-- Fixed - On the web page and the Shelf, the play/pause button could flip back for a moment just after a tap, and each tap checked on the player twice.
-- Fixed - Mallard could say it couldn't reach the server just after changing network, because of a late answer from the network it had left.
-- Fixed - Finding record labels for Qobuz albums no longer makes Lyrion build each album's info menu up to four times; the label is read from the Qobuz plugin directly.
-- Fixed - Mallard coming back on screen asked the server for the same things several times over at once; each is now asked once.
-- Fixed - After Lyrion restarts, Mallard's library answers at once instead of waiting about 15 seconds for the plugin to read the library again, which could make the apps say they were offline.
+Mallard app **v0.7.6**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **A maximum volume for each player.** Settings → Audio Devices → a player → Max volume (0–100). Lyrion holds every volume change for that player at or under it, whether it comes from Mallard, Material, Lyrion's own pages or a remote, and the volume sliders stop at it. A phone playing as a Lyrion player keeps its own volume under it too, volume buttons included.
+- **Split Screen Mode.** Settings → Appearance, in both apps. On a tablet held sideways, an opened fold or a computer, the phone layout sits on the left and Now playing with its Queue on the right, so you can search and build the queue at the same time. On a computer the divider can be dragged. Turn the device upright and the single screen comes back.
+- **Queue handover between home and away.** Settings → Audio Devices has Transfer Queue, Stop Transfer Zone Playing, Away from Home Transfer Queue and Default Home Zone. Leaving home takes the queue of the zone that played last; coming home gives the phone's queue to the Default Home Zone. Nothing starts playing until you press Play.
+- **Played tracks in the Queue.** Tracks already played stay above Now playing under "N played earlier". Tap one for Play next, Play from here or Add to queue, or long press to choose several. A track still to come has Play from here, Play next, Move to end and Remove.
+- **A phone's volume from other devices.** When a phone plays as one of Lyrion's players (This phone), its volume slider on other devices shows the phone's own level and moves it, including a USB DAC that Mallard drives. With Volume control set to Variable, Material, Lyrion's web page and other remotes set it too, and the phone's own buttons move Lyrion's volume.
+- **Group zones and Device power on the web page.** The zone picker on Now playing and the mini player now has both, as the app does.
+- **The Shelf as a list.** On a phone, or a tablet held upright, the Shelf is a list you scroll: each album a row with its cover, artist and album, and its genre, quality and year. Spin turns the list and marks the album it lands on. The spines on the full Shelf now show each album's genre.
+- **Wall display controls.** The controls bar has a zone chooser, or Follow the music; it changes only what the display shows. Tapping the display also shows Shelf and Remote buttons.
+
+### What's changed
+
+- In landscape on a tablet or computer, the bottom row and the mini player sit side by side at the foot of the screen: half and half on a tablet, a quarter and three quarters on a computer. The mini player is 15% taller and has previous, play/pause and next.
+- The zone's volume is at the foot of the zone menu on every mini player and on the Shelf, with no separate volume button. On a phone the mini player has play/pause, next, the track and the zone. Now playing keeps its own volume button, and the web page's volume sheet matches the app's.
+- Group zones and Device power open inside the zone picker, with Back, in both apps. The Shelf's zone menu and volume are the mini player's.
+- On a tablet or computer in landscape, the web page's Now playing shows the cover on the left and the details and controls on the right.
+- In Split Screen Mode, a tablet shares the screen half and half, and the Shelf beside the remote shows only its own row and Spin.
+- The wall display uses Now playing's type and level-meter progress bar, in the Mallard look.
+- Settings → Wall display is now Wall Display & Shelf, and Audio Devices fits on one phone screen.
+- The Shelf's album view has only the brass back button at its top left, on every screen. On tablets and computers the Shelf starts just below its buttons.
+- The plugin reads the library for its index in a separate helper program, so Lyrion stays responsive after a scan. If the helper can't run, the library is read as before.
+
+### What's fixed
+
+**Volume and This phone**
+
+- Plugin and app updates no longer set a phone's Volume control back to Fixed at 100%.
+- Mallard's volume slider, − and + for another phone's room no longer spring back to the old level, and − and + now move phones whose volume has coarse steps.
+- Resuming a paused track on This phone carries on where it paused. Lyrion used to restart the track, and a Qobuz track that failed to reopen skipped to the next one.
+- Leaving home no longer starts the music on the phone.
+- Coming home, the trip's queue becomes This phone's queue, not the one it had before you left. A home zone that is already playing is left alone, and Mallard says so.
+- Another device running Mallard at home, such as a FiiO R7, counts as a zone for the handover.
+- Choosing This phone and then a room straight away no longer leaves the phone playing.
+- Grouping players with the plugin no longer groups them the wrong way round and stops the room you were in.
+
+**Away from home**
+
+- Skipping through the queue no longer leaves Lyrion preparing tracks that are no longer coming up.
+- When Lyrion sends nothing for a track, the phone moves on at once instead of waiting up to a minute.
+- A Qobuz or TIDAL track fetched a second time no longer arrives cut short.
+- Tailscale's status checks no longer multiply each time it restarts inside Lyrion.
+- Mallard no longer says it can't reach the server just after a network change.
+
+**Lyrion and the library**
+
+- With thousands of tags, Lyrion no longer freezes for a minute after starting or after a scan. Tags in Cyrillic and other scripts now appear as Lyrion views.
+- Mallard's background work waits while Lyrion is busy, so Lyrion no longer reports a locked database or stops answering for a moment.
+- After Lyrion restarts, the library answers at once instead of after about 15 seconds, so the apps no longer show as offline.
+- A change made during a library rebuild (rename, merge, Reindex) is no longer lost, and one badly formed album can no longer stall the rebuild until Lyrion restarts.
+- After a rescan or a new Qobuz or TIDAL favourite, an open album page no longer plays, tags or edits the album next to it.
+- Random album radio no longer queues several albums at once after a scan or restart.
+- A newly added album gets its cover straight away. The label search no longer repeats lookups or builds Qobuz album menus up to four times.
+
+**Web page and app**
+
+- After choosing another zone, the previous zone's track no longer comes back, and Play/Pause no longer controls the zone you left.
+- The web page's queue no longer shows every track twice, its play/pause button no longer flips back after a tap, and it no longer checks the player several times over.
+- The web page's volume slider dot sits on the line on iPads.
+- Mallard coming back on screen asks the server for each thing once, not several times over.
+
+## Mallard v0.7.6
+
+- Added - A maximum volume for each player (Settings → Audio Devices → a player → Max volume). This phone holds its own volume under it, volume buttons included.
+- Added - Split Screen Mode (Settings → Appearance) on tablets held sideways and opened folds.
+- Added - Queue handover between home and away in Settings → Audio Devices.
+- Added - Played tracks stay in the Queue under "N played earlier"; tap a track for its options, or long press to choose several.
+- Added - The Shelf as a scrolling list on a phone.
+- Changed - In landscape on a tablet, the bottom row and the mini player sit side by side, and the mini player has previous, play/pause and next.
+- Changed - The zone's volume is at the foot of the zone menu; on a phone the mini player has play/pause, next, the track and the zone.
+- Changed - Group zones and Device power open inside the zone picker.
+- Fixed - The volume for another phone's room no longer springs back, and − and + move phones with coarse volume steps.
+- Fixed - A phone's volume can be set from other devices, including a USB DAC Mallard drives.
+- Fixed - Choosing This phone and then a room straight away no longer leaves the phone playing.
+- Fixed - Mallard no longer says it can't reach the server just after a network change.
+- Fixed - Coming back on screen asks the server for each thing once.
 
 ## v1.6.66
 
