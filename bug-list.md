@@ -1594,7 +1594,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      - [x] c. **A Lyrion skin**: `HTML/Mallard/` + `MALLARD_SKIN`, so Settings → Interface → Web Interface offers
        "Mallard" and `http://lyrion:9000/` opens it; Lyrion's other pages fall back to its classic templates; a
        "Make Mallard Lyrion's web page" switch in both apps; `/mallard/` keeps working.
-     - [ ] d. **Push, not polling**: `/api/events`, a held-open stream fed by Lyrion's own notifications (playlist,
+     - [x] d. **Push, not polling**: `/api/events`, a held-open stream fed by Lyrion's own notifications (playlist,
        mixer, pause, players, rescan, library); the apps fetch once per change, ordered by a sequence number, and
        fall back to the slow poll when the stream is down. Both apps.
      - [ ] e. **Lyrion's settings natively**: the common server and player settings bound to `pref`/`playerpref` in

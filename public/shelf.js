@@ -387,8 +387,8 @@
   ways.maybeShowHelp();
   // The player bar ADAPTIVELY, as the remote and the wall display poll /api/zone-state (CLAUDE.md: never a fixed fast
   // poll): every 2 s while a record plays, 6 s otherwise; the progress between is drawn from the clock.
-  (function pollLoop() { setTimeout(() => { if (!document.hidden) player.poll(); pollLoop(); }, player.playing() ? 2000 : 6000); })();
-  setInterval(ways.checkLive, 30000);
+  (function pollLoop() { const go = () => { if (!document.hidden) player.poll(); pollLoop(); }; if (window.__live) window.__live.wait(player.playing() ? 2000 : 6000, go, () => player.zoneKnown() ? player.zoneId() : ""); else setTimeout(go, player.playing() ? 2000 : 6000); })();   // woken by a change (item 276d)
+  setInterval(ways.checkLive, 30000); if (window.__live) window.__live.on((e) => { const w = e.what || []; if (e.resync || w.indexOf("library") >= 0) ways.checkLive(); if (queue.isOpen() && (e.resync || (w.indexOf("queue") >= 0 && player.zoneKnown() && e.player === player.zoneId()))) queue.load(true); });
   setInterval(ways.checkIdle, 15000);
   // Coming back to a hidden page is a touch: its clock is however long it was away.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { ways.touched(); ways.checkLive(); player.poll(); } });
