@@ -246,8 +246,8 @@
     if (r.kind !== "text") {
       b.addEventListener("click", (e) => { if (!e.target.closest(".app-btn")) onTap(r); });
       b.addEventListener("keydown", (e) => { if (e.key === "Enter") onTap(r); });
-      const items = menuItems(r);   // a long press: the row's menu, as Mallard's AppListRow (item 194)
-      if (items.length && window.__addLongPress) window.__addLongPress(b, () => menu(b, items));
+      const items = menuItems(r), top = stack[stack.length - 1], home = !!(window.__homeCanAdd && window.__homeCanAdd(r, top));   // a long press: an app's tab Add to Home (270/272), else the row's menu (194)
+      if ((items.length || home) && window.__addLongPress) window.__addLongPress(b, () => { if (!(home && window.__homeAddPop(b, r, top))) menu(b, items); });
     }
     return b;
   }

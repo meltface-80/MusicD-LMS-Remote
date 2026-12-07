@@ -50,9 +50,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.6-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.7-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.67tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.68tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -642,6 +642,13 @@ tags, no automatic releases, no cluttered history.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
+- **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
+  `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
+  is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],
+  20 at most, rows at the top (`repairHomeRows`, Settings.pm = lib/features.js, lib/plugin-parity-home.test.js); a row
+  switched off is FORGOTTEN (definition too). The tab is FOUND AGAIN at each read (picture+title, picture, title, place); its
+  albums go through their own rows' tokens (apps/act-all: play then adds / inserts reversed / adds = core HomeApps.tokens =
+  home-apps.js tokens). The web learns the pages from the home-rows answers by wrapping fetch, before app.js lays Home out.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

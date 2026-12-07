@@ -15,7 +15,7 @@ object PlaybackChange {
     /** The requests that change what plays, by path (the query left off). Volume and mute are not: their sliders keep their own. */
     private val EXACT = setOf(
         "/api/play", "/api/control", "/api/seek", "/api/radio", "/api/transfer-zone", "/api/pause-all",
-        "/api/qobuz/play", "/api/smart-picks/play", "/api/apps/act", "/api/playlist/play", "/api/playlist/play-track",
+        "/api/qobuz/play", "/api/smart-picks/play", "/api/apps/act", "/api/apps/act-all", "/api/playlist/play", "/api/playlist/play-track",
         "/api/queue/remove", "/api/queue/move", "/api/queue/clear", "/api/queue/again", "/api/tags/play",
     )
     /** A room's shuffle and repeat, and its power (off stops it). */

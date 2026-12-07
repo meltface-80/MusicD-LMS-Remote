@@ -21,7 +21,7 @@ object HomeRowsSettings {
         "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
         "later" to "Listen Later", "wishlist" to "Wish List",   // Listen Later's (its LMS plugin), hidden while empty
         "lbforyou" to "ListenBrainz For You",   // ListenBrainz Fresh Releases' For You (its LMS plugin), hidden while empty
-        "lbnew" to "New Releases")   // the same plugin's This Week (bug-list item 39), hidden while empty
+        "lbnew" to "ListenBrainz New Releases")   // the same plugin's This Week (bug-list item 39), hidden while empty; named apart from Qobuz's New Releases (item 274)
 
     /**
      * The layout the server keeps, made whole for this phone (the page's loadHomeLayout): every row in the table's order, on,
@@ -34,9 +34,12 @@ object HomeRowsSettings {
         return out
     }
 
-    /** The rows as the list shows them: only those this phone has (Downloads, item 172, switched and moved as the rest). */
-    fun listed(rows: List<HomeRow>): List<ListedRow> = rows.mapNotNull { r ->
-        val name = TITLES[r.id] ?: return@mapNotNull null
+    /** The rows as the list shows them: only those this phone has (Downloads, item 172, switched and moved as the rest), and
+     *  each plugin's page added to Home under the name it was added with ([apps], item 270: switched off, it goes); never a
+     *  row whose plugin Lyrion doesn't have ([absent], item 274), which keeps its place and state for the plugin's return. */
+    fun listed(rows: List<HomeRow>, apps: List<HomeApp> = emptyList(), absent: Collection<String> = HomeRows.absent): List<ListedRow> = rows.mapNotNull { r ->
+        if (r.id in absent) return@mapNotNull null
+        val name = TITLES[r.id] ?: apps.firstOrNull { it.id == r.id }?.title ?: return@mapNotNull null
         ListedRow(r.id, name, r.unavailable, r.unavailable == null && r.on)
     }
 
@@ -47,11 +50,11 @@ object HomeRowsSettings {
      * The row [id] moved one place past its neighbour in the list ([by] -1 up, 1 down), as the page's drag swaps the row it
      * passes; a row the list doesn't show stays where it is. Unchanged at either end.
      */
-    fun swapped(rows: List<HomeRow>, id: String, by: Int): List<HomeRow> {
+    fun swapped(rows: List<HomeRow>, id: String, by: Int, absent: Collection<String> = HomeRows.absent): List<HomeRow> {
         val at = rows.indexOfFirst { it.id == id }
         if (at < 0) return rows
         var other = at + by
-        while (other in rows.indices && rows[other].id !in TITLES) other += by
+        while (other in rows.indices && ((rows[other].id !in TITLES && !HomeApps.isApp(rows[other].id)) || rows[other].id in absent)) other += by
         if (other !in rows.indices) return rows
         val out = rows.toMutableList()
         out[at] = rows[other]; out[other] = rows[at]

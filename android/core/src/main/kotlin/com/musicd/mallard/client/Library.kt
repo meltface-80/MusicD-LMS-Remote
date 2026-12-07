@@ -314,7 +314,15 @@ data class SearchResults(val query: String, val albums: List<AlbumSummary>, val 
 data class HomeRow(val id: String, val on: Boolean, val unavailable: String?)
 
 object HomeRows {
-    fun parse(j: JSONObject): List<HomeRow> = j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable")) }
+    /** The rows whose plugin Lyrion doesn't have (item 274, the answer's "absent"): left out of Settings → Home Screen. */
+    @Volatile var absent: Set<String> = emptySet()
+
+    /** The layout; the pages added to Home that the answer names (item 270) kept in [HomeApps.known] for the rows' titles. */
+    fun parse(j: JSONObject): List<HomeRow> {
+        if (j.has("apps")) HomeApps.known = HomeApps.parse(j)
+        if (j.has("rows")) absent = j.optJSONArray("absent")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
+        return j.optJSONArray("rows").items { HomeRow(it.getString("id"), it.optBoolean("on", true), it.str("unavailable")) }
+    }
 }
 
 /** A Home row of albums (Recently played, Not played): the albums, latest first. */

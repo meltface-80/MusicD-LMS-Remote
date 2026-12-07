@@ -3854,6 +3854,11 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 .lib-sort-row.is-on .lib-sort-label { font-weight: 700; }
 .lib-sort-text { display: flex; flex-direction: column; min-width: 0; }
 .lib-sort-note { font-size: 11.5px; color: var(--text-faint); margin-top: 2px; }
+/* Sorting by several (item 273, lib-sort.js): each chosen key's place in a brass disc beside its way; the hint says how. */
+.lib-sort-arrow:has(.lib-sort-num) { flex-basis: 44px; display: inline-flex; align-items: center; gap: 4px; }
+.lib-sort-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 700; }
+.lib-sort-hint { margin: 10px 12px 4px; font-size: 12.5px; color: var(--text-faint); }
 
 /* Multi-select facet chips (Focus) */
 .lib-sheet-section-label {

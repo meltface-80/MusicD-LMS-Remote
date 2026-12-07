@@ -64,9 +64,10 @@ has every step.
 ## What it does
 
 - **Discovery** — a Home that changes every day: Random Album, Album of the Day, Label of the Week, albums not played in
-  six months, recently played, new releases. Smart Picks: six albums a day by artists you don't own, each with its
+  six months, recently played, new releases, and any plugin's page (Qobuz's New Releases, say) as a row of its own. Smart Picks: six albums a day by artists you don't own, each with its
   reason. Random album radio: whole albums when a queue runs out (hidden while Lyrion's Don't Stop The Music is on).
-- **The Library** — the whole collection, sorted by release date, year, date added, plays and more, and narrowed by
+- **The Library** — the whole collection, sorted by release date, year, date added, plays and more (by several at
+  once: artist, then release date), and narrowed by
   genre (every genre an album has), your own tags, decade, label, format, sample rate, bit depth, channels or listening
   history. Save a view as a bookmark, or as a Dynamic Playlist that keeps itself up to date.
 - **The Shelf** — the library as a record shop's racks, in both apps and on the wall.

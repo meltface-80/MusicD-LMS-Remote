@@ -37,8 +37,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +75,11 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
 import com.musicd.mallard.client.AppEntry
 import com.musicd.mallard.client.AppMenu
+import com.musicd.mallard.client.AppRoots
 import com.musicd.mallard.client.AppRow
+import com.musicd.mallard.client.HomeApps
+import com.musicd.mallard.client.HomeRows
+import com.musicd.mallard.client.addHomeApp
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.Glyph
 import com.musicd.mallard.client.Palette
@@ -205,6 +207,16 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     BackHandler(enabled = albumRow != null) { if (alone) onBack() else albumRow = null }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     page?.let { (path, name) -> LmsPage(path, name, client) { page = null }; return }
+    // An app's top page (item 270): a long press on one of its tabs adds it to Home as a carousel, at the top of its rows
+    val homeTag = remember(token, term) { if (term.isEmpty()) AppRoots.tagOf(token) else null }
+    fun addHome(i: Int, row: AppRow) {
+        val c = client() ?: return; val tag = homeTag ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.addHomeApp(tag, row, i) } }
+                .onSuccess { j -> HomeKept.setLayout(HomeRows.parse(j)); toast(HomeApps.added(row.title.trim(), !j.optBoolean("added", true))) }
+                .onFailure { e -> toast(Failure.said(e, "Couldn't reach the server")) }
+        }
+    }
 
     // A page from [start]: the first replaces, the rest append. An expired token goes back (its menu is gone on the server).
     suspend fun page(start: Int) {
@@ -298,7 +310,8 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
                 item { WallHead(heading, WallPrefs(), notice) }
                 if (m == null && failed == null) item { Text("Loading…", Modifier.padding(vertical = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 itemsIndexed(rows) { i, row ->
-                    AppListRow(row, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") })
+                    AppListRow(row, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") },
+                        onHome = if (HomeApps.canAdd(row, homeTag != null, homeTag)) ({ addHome(i, row) }) else null)
                     if (i < rows.lastIndex) HorizontalDivider(color = paletteColor(Palette.PANEL_HAIRLINE))
                 }
                 if (loading && rows.isNotEmpty()) item { Text("Loading more…", Modifier.padding(vertical = 14.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp) }
@@ -316,11 +329,12 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, onHome: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
+    var home by remember { mutableStateOf(false) }   // an app's tab held: Add to Home (item 270)
     val enabled = row.tap != null
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).combinedClickable(enabled = enabled || row.hasMenu(), onClick = { if (enabled) onTap() else if (row.hasMenu()) open = true },
-        onLongClick = { if (row.hasMenu()) open = true }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).combinedClickable(enabled = enabled || row.hasMenu() || onHome != null, onClick = { if (enabled) onTap() else if (row.hasMenu()) open = true },
+        onLongClick = { if (onHome != null) home = true else if (row.hasMenu()) open = true }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         when (row.kind) {
             "choice" -> Box(Modifier.size(22.dp).clip(if (row.choice == "checkbox") RoundedCornerShape(5.dp) else CircleShape)
                 .border(2.dp, if (row.selected) MaterialTheme.colorScheme.primary else paletteColor(Palette.TEXT_FAINT), if (row.choice == "checkbox") RoundedCornerShape(5.dp) else CircleShape)
@@ -350,6 +364,7 @@ internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> U
                 modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(6.dp).size(22.dp))
             RowMenu(row, open, { open = false }, onAct, onMore)
         } else if (row.tap == "open") Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f })
+        if (onHome != null) HomeAddPop(row.title, home, { home = false }) { home = false; onHome() }   // above the row, the zone picker's look (item 272)
     }
 }
 

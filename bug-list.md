@@ -1583,6 +1583,63 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
+     in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
+     ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
+     Releases' own This Week row, which bore Qobuz's tab's name, and both of that plugin's rows stayed listed once the plugin
+     was gone. The rows answer now names `absent` the rows whose plugin Lyrion lacks (Settings.pm absentRows, Lyrion's own
+     `can listenbrainzfreshreleases items ?`; can't say → none), the apps leave them out of the list (web home-apps.js's
+     titles, Mallard core HomeRowsSettings listed/swapped over HomeRows.absent) and they keep their place and state in the
+     layout for the plugin's return; the row is "ListenBrainz New Releases" in the list. homeapps.t (6), HomeAppsTest; on a
+     real Lyrion, the web list with the plugin (both, named apart) and with it removed (neither). **Fixed** (owner, 6 Dec).
+
+273. **The Library sorted by several keys** (owner, 6 Dec: "A user has asked how they can sortby artist and release date.
+     Currently you cannot. So, a long press on a sort by field enters multi select mode … for 2 or more including random.
+     (Then a user could bookmark that sortby)"). In the Sort sheet a tap still sorts by one; HOLDING a row sorts by several,
+     that row first: a tap adds another (numbered in a brass disc, four at most), taps a chosen one to reverse it (Random
+     reshuffles), holding a chosen one takes it out; each change applies at once, and the sheet says how. The wire carries
+     the keys as lists in order (`sort=artist,released&dir=asc,desc`; one key is what it always was), so a bookmark, a Dynamic
+     Playlist and Home's Library row keep them. Server `lib/sortkeys.js` + libraryview.js `byKeys`, plugin `SortKeys.pm` +
+     Views.pm `byKeys` (an undated key last whichever way, ties on the title); web `lib-sort.js` (the sheet, out of app.js),
+     Mallard core `LibrarySort` + LibraryView, the sheet in LibrarySheets.kt; bookmarks say each key's way. Tests:
+     lib/plugin-parity-sort.test.js (both sides, the owner's artist-then-date order), lib/libsort.test.js = LibrarySortTest,
+     bookmarks both apps. **Fixed** (owner, 6 Dec).
+
+272. **Add to Home above the row, in the zone picker's look** (owner, 6 Dec: "I was holding on New Releases and add to home
+     showed below, it needs to show above. Change the style of the add to home to the visual style of the zone selector
+     popup"). Holding an app's tab in Apps opens the zone picker's popover — 252 wide on its darker ground, the brass edge,
+     corners of 14 — the tab's name as its title over one boxed Add to Home button, ABOVE the row held (under it only when
+     there is no room above). Mallard `HomeAddPop.kt` (a Popup placed by the row), web `home-apps.js` `__homeAddPop`
+     (`#home-add-pop`, zone-views.css's picker rules; apps-browser.js asks `__homeCanAdd`). On a real Lyrion, the web page:
+     the popover above the row, 252 wide, the zone picker's ground, edge and corners, and adding through it (also My
+     Purchases beside New Releases, item 271). **Fixed** (owner, 6 Dec).
+
+271. **A second Qobuz tab can't be added; Home Screen's switches don't move** (owner, 6 Dec: "I went to add a second Qobuz tab,
+     my purchases. It fails… I then tried to toggle off a couple of carousels but the toggles are unresponsive"). Two plugin
+     faults. (a) A tab's id named its picture alone, and Qobuz's tabs (My Purchases, Bestsellers, New Releases, In the Press)
+     all wear one picture, so My Purchases had New Releases' id and was answered "already on Home"; the id now names the
+     picture and the title, and a tab added under the old id is still known as itself (never added twice). (b) The answer
+     to a save (and to an add) repaired rows that had already been repaired, and the plugin's own "off" (\0) read as true:
+     every answer said every row was on, Mallard drew that, and its next save stored it. Settings.pm `_isFalse`/`_isTrue`
+     now read \0 and \1. homeapps.t +5 (each seen failing); on a real Lyrion with the stand-in's tabs sharing one picture,
+     three tabs added with their own albums, and a row switched off answered off. **Fixed** (owner, 6 Dec).
+
+270. **A plugin's page on Home as a carousel** (owner, 6 Dec: "when a tap and hold on one of these Qobuz tabs shows an option
+     to add to the home screen as a carousel and automatically gets added to the Home Screen settings. This allows it to be
+     moved to a position of choice. Turning the toggle off removes it permanently until added again by the long press. When
+     on the carousel it'll act like any other album carousel and the title will be tappable and open to an album grid, same
+     style as other album grids. Same options available with long press and the overflow menu options. The title of the
+     carousel will be the same as the Qobuz tab selected"). In Apps, holding one of an app's top-page tabs (Qobuz's New
+     Releases, Bestsellers, My Favorites…; any plugin's) offers Add to Home; the row goes to the top of Home and of Settings
+     → Home Screen under the tab's name, moved and switched as the rest, and switched off it is forgotten until added again.
+     Its albums are a carousel; its title opens them in the album grid, where a long press chooses (Play now, Play next, Add
+     to queue) and the page's ⋯ plays or queues them all — a plugin's albums carry no Tags, Favourites or Merge. Nothing the
+     plugin hands out lasts (tokens 30 minutes), so the plugin keeps the tab's app, name, picture and place and finds it again
+     at every read; a tab of folders (My Favorites) gives its albums folder. Plugin `ApiHomeApps.pm` (home/apps/add, home/app,
+     apps/act-all; Settings.pm homeApps/repairHomeRows = lib/features.js), web `home-apps.js`, Mallard core `HomeApps`,
+     `HomeAppWall.kt`. Tests: homeapps.t (31), lib/plugin-parity-home.test.js, lib/homeapps.test.js, HomeAppsTest; on a real
+     Lyrion with a Qobuz-shaped stand-in, the API and the web page end to end (add, carousel, wall, choose and queue, page ⋯,
+     switched off). *On dev (testing).*
 269. **v1.6.67's release went out with no notes** (found releasing it, 6 Dec). The bump's rename of `## Unreleased` hit the
      CHANGELOG intro's mention of it, not the heading: the v1.6.67 section had no `## v1.6.67` heading (and the intro lost
      its last sentences), so release.yml's awk found nothing and published the stand-in "Mallard v1.6.67." — the text both

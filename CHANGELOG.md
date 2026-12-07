@@ -5,6 +5,37 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.68
+
+Mallard plugin **v1.6.68**
+
+Mallard app **v0.7.7**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **A plugin's page on Home.** Hold one of a plugin's tabs in Apps (Qobuz's New Releases, Bestsellers, My Favorites…) to add it to Home as a carousel, named as the tab. Its title opens the albums in a grid to choose from, play or queue. Move it or switch it off in Settings → Home Screen.
+- **Sort the Library by several things at once.** Artist, then release date, say: hold a row in Sort to start, tap others to add them (Random too), tap one to reverse it, hold it to take it out. A bookmark keeps it.
+
+### What's changed
+
+- Holding an app's tab in Apps opens Add to Home above the row, in the zone picker's look.
+- ListenBrainz Fresh Releases' New Releases row is now called ListenBrainz New Releases, apart from Qobuz's.
+
+### What's fixed
+
+- A second tab of the same app (Qobuz's My Purchases after New Releases) can be added to Home, and Settings → Home Screen's switches move again while a plugin's page is on Home.
+- Settings → Home Screen no longer lists a plugin's rows once the plugin is removed from Lyrion.
+
+## Mallard v0.7.7
+
+- Added - Hold one of a plugin's tabs in Apps to add it to Home as a carousel; its title opens the albums in a grid.
+- Added - Sort the Library by several things at once (hold a row in Sort to start).
+- Changed - Add to Home opens above the row, in the zone picker's look.
+- Fixed - A second tab of the same app can be added to Home, and Settings → Home Screen's switches move while a plugin's page is on Home.
+- Fixed - Settings → Home Screen no longer lists a removed plugin's rows.
+
 ## v1.6.67
 
 Mallard plugin **v1.6.67**

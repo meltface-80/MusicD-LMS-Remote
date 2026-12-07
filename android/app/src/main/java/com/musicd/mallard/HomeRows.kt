@@ -15,6 +15,7 @@ import com.musicd.mallard.client.HomeLayoutSync
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
+import com.musicd.mallard.client.homeApp
 import com.musicd.mallard.client.lbFeed
 import com.musicd.mallard.client.lbForYou
 import com.musicd.mallard.client.listenLaterRow
@@ -27,6 +28,7 @@ import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +78,10 @@ internal object HomeKept {
     /** Its New Releases (this week's, item 39), and that list's token. */
     val lbNew = mutableStateListOf<AppRow>()
     var lbNewPage by mutableStateOf<String?>(null)
+    /** The plugins' pages added to Home (item 270: a long press on a Qobuz tab), as named, and each one's albums and their page's token. */
+    val apps = mutableStateListOf<com.musicd.mallard.client.HomeApp>()
+    val appRows = androidx.compose.runtime.mutableStateMapOf<String, List<AppRow>>()
+    val appPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
     /** Listen Later's lists' pages in Apps ("title\ntoken"), for their rows' titles (bug-list item 43). */
     val laterPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
     /** Each list's saved albums the library hasn't: a tile's stand-in offset → the plugin's page for it ("title\ntoken", the newest answer's). */
@@ -97,7 +103,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); bookmarks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null
+        picks.clear(); bookmarks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null; appRows.clear(); appPages.clear()
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
@@ -141,7 +147,7 @@ internal object HomeKept {
         // Read once the app's changes under way are made (an album just put on Listen later; item 85).
         scope.launch {
             ServerWrites.drained()
-            scope.launch { layout(lib) }
+            val layoutRead = scope.async { layout(lib) }
             scope.launch { refreshAotd(client) }
             if (!ttlFresh) scope.launch {
                 unplayedLoaded = false
@@ -172,6 +178,8 @@ internal object HomeKept {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbFeed("lbnew", NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
                 if (got != null) { same(lbNew, got.rows); lbNewPage = got.page }
             }
+            // Each plugin's page added to Home (item 270), read after the layout names them
+            scope.launch { layoutRead.await(); for (a in apps.toList()) scope.launch { appRow(client, a.id) } }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
@@ -199,6 +207,13 @@ internal object HomeKept {
                 }
             }
         }
+    }
+
+    /** Page [id]'s carousel (item 270): its albums for this room, kept as they were when the plugin can't say. */
+    suspend fun appRow(client: ServerClient, id: String) {
+        val got = withContext(Dispatchers.IO) { runCatching { client.homeApp(id, NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null } ?: return
+        if (appRows[id] != got.rows) appRows[id] = got.rows
+        appPages[id] = got.page
     }
 
     /** Home's Library row alone read again, in the Library's order (item 232: the server's albums moved while Home is on screen). */
@@ -247,6 +262,7 @@ internal object HomeKept {
     /** The layout as the server keeps it ([saved]: Settings → Home Screen's answer too), made whole for this phone. */
     fun setLayout(saved: List<HomeRow>) {
         val next = HomeRowsSettings.complete(saved, ROW_IDS)
+        same(apps, com.musicd.mallard.client.HomeApps.known)
         same(layout, next)
     }
 
