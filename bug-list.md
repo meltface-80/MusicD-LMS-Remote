@@ -1591,7 +1591,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      `can listenbrainzfreshreleases items ?`; can't say → none), the apps leave them out of the list (web home-apps.js's
      titles, Mallard core HomeRowsSettings listed/swapped over HomeRows.absent) and they keep their place and state in the
      layout for the plugin's return; the row is "ListenBrainz New Releases" in the list. homeapps.t (6), HomeAppsTest; on a
-     real Lyrion, the web list with the plugin (both, named apart) and with it removed (neither). *On dev (testing).*
+     real Lyrion, the web list with the plugin (both, named apart) and with it removed (neither). **Fixed** (owner, 6 Dec).
 
 273. **The Library sorted by several keys** (owner, 6 Dec: "A user has asked how they can sortby artist and release date.
      Currently you cannot. So, a long press on a sort by field enters multi select mode … for 2 or more including random.
@@ -1603,7 +1603,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Views.pm `byKeys` (an undated key last whichever way, ties on the title); web `lib-sort.js` (the sheet, out of app.js),
      Mallard core `LibrarySort` + LibraryView, the sheet in LibrarySheets.kt; bookmarks say each key's way. Tests:
      lib/plugin-parity-sort.test.js (both sides, the owner's artist-then-date order), lib/libsort.test.js = LibrarySortTest,
-     bookmarks both apps. *On dev (testing).*
+     bookmarks both apps. **Fixed** (owner, 6 Dec).
 
 272. **Add to Home above the row, in the zone picker's look** (owner, 6 Dec: "I was holding on New Releases and add to home
      showed below, it needs to show above. Change the style of the add to home to the visual style of the zone selector
@@ -1612,7 +1612,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      there is no room above). Mallard `HomeAddPop.kt` (a Popup placed by the row), web `home-apps.js` `__homeAddPop`
      (`#home-add-pop`, zone-views.css's picker rules; apps-browser.js asks `__homeCanAdd`). On a real Lyrion, the web page:
      the popover above the row, 252 wide, the zone picker's ground, edge and corners, and adding through it (also My
-     Purchases beside New Releases, item 271). *On dev (testing).*
+     Purchases beside New Releases, item 271). **Fixed** (owner, 6 Dec).
 
 271. **A second Qobuz tab can't be added; Home Screen's switches don't move** (owner, 6 Dec: "I went to add a second Qobuz tab,
      my purchases. It fails… I then tried to toggle off a couple of carousels but the toggles are unresponsive"). Two plugin
@@ -1622,7 +1622,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      to a save (and to an add) repaired rows that had already been repaired, and the plugin's own "off" (\0) read as true:
      every answer said every row was on, Mallard drew that, and its next save stored it. Settings.pm `_isFalse`/`_isTrue`
      now read \0 and \1. homeapps.t +5 (each seen failing); on a real Lyrion with the stand-in's tabs sharing one picture,
-     three tabs added with their own albums, and a row switched off answered off. *On dev (testing).*
+     three tabs added with their own albums, and a row switched off answered off. **Fixed** (owner, 6 Dec).
 
 270. **A plugin's page on Home as a carousel** (owner, 6 Dec: "when a tap and hold on one of these Qobuz tabs shows an option
      to add to the home screen as a carousel and automatically gets added to the Home Screen settings. This allows it to be
