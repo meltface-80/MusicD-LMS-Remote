@@ -104,6 +104,9 @@ sub signature { 0 + $gen }
 sub _dates { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{dates} eq 'HASH' ? $d->{dates} : {} }
 sub _groups { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{groups} eq 'HASH' ? $d->{groups} : {} }
 sub _qobuz { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{qobuz} eq 'HASH' ? $d->{qobuz} : {} }
+# What stamp() is given: (dates, qobuz, groups) as the store holds them (shared views, never changed: a build holds them
+# across its time slices, Index.pm).
+sub known { (_dates(), _qobuz(), _groups()) }
 
 # The dates and release groups known, stamped: in a build (Index.pm, [inBuild]: its versions grouped after), or as a pass
 # finds them, the library's versions then grouped again where a release group moved (Index.pm regroup).

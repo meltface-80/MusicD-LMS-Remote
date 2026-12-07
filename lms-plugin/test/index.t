@@ -16,7 +16,7 @@ BEGIN {
 	# Lyrion's and the plugin's other modules: stand-ins (the index's own logic is what is tested)
 	$INC{$_} = 1 for qw(Slim/Control/Request.pm Slim/Utils/Timers.pm Plugins/MallardHelper/Perf.pm Plugins/MallardHelper/DiscSets.pm
 		Plugins/MallardHelper/Search.pm Plugins/MallardHelper/Rows.pm Plugins/MallardHelper/Layers.pm Plugins/MallardHelper/Albums.pm
-		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm);
+		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm Plugins/MallardHelper/ReleaseDates.pm);
 }
 package Req { sub getResult { $_[0]{ $_[1] } } }
 package main;
@@ -35,6 +35,13 @@ package main;
 	*Plugins::MallardHelper::DiscSets::discSets = sub { [] };
 	*Plugins::MallardHelper::Search::makeIndex = sub { {} };
 	*Plugins::MallardHelper::Search::loadRecords = sub { my ($ix, $rows) = @_; $ix->{records} = $rows; $ix };
+	*Plugins::MallardHelper::Search::indexRecord = sub { $_[0] };
+	*Plugins::MallardHelper::Search::mapRecords = sub { $_[0] };
+	*Plugins::MallardHelper::Layers::versionKey = sub { undef };
+	*Plugins::MallardHelper::Layers::versionSets = sub { [] };
+	*Plugins::MallardHelper::Layers::setVersions = sub { $_[0] };
+	*Plugins::MallardHelper::ReleaseDates::known = sub { ({}, {}, {}) };
+	*Plugins::MallardHelper::ReleaseDates::stamp = sub {};
 	*Plugins::MallardHelper::Rows::albumRecord = sub { die "a row Lyrion sent badly\n" if $die && $_[0]{title} eq $die; +{ %{ $_[0] } } };
 	*Plugins::MallardHelper::Rows::stampFacts = sub {};
 	*Plugins::MallardHelper::Layers::applyMerges = sub { [ $_[0], [] ] };
@@ -173,6 +180,20 @@ $rev = 11; $I->can('invalidate')->();
 $I->can('ready')->(sub { $seen = shift });
 run();
 ok('…and where it can\'t run at all', $seen && $reads == 3);
+
+# IN TIME SLICES (item 276f): a slow machine (each record 1 ms): the build gives Lyrion's thread back between slices,
+# every ask meanwhile is answered from the index in use, untouched, and the new one is swapped in whole at the end
+{ no warnings 'once'; my $c = 0; $Plugins::MallardHelper::Slices::NOW = sub { $c += 0.0005 } }
+my $old = $I->can('current')->();
+my $oldFirst = $old->{records}[0];
+push @albums, { id => 2503, title => 'SLICED' };
+$rev = 12; $I->can('rebuild')->();
+my ($asked, $slices) = (0, 0);
+my $mid;
+while (my $t = shift @timers) { $slices++; $I->can('ready')->(sub { $asked++ }) if $slices == 3; $mid //= $I->can('current')->() if $I->can('building')->(); eval { $t->() } }
+ok("the build ran in many slices ($slices)", $slices > 10);
+ok('…the index in use stays as it was meanwhile', $mid && $mid == $old && $old->{records}[0] == $oldFirst && @{ $old->{records} } == 2502);
+ok('…and the new one swapped in whole at the end: the asks answered with it', $asked == 1 && titles($I->can('current')->()) =~ /SLICED/ && @{ $I->can('current')->()->{records} } == 2503 && !$I->can('building')->());
 
 print "\n$pass/" . ($pass + $fail) . " index tests passed.\n";
 exit($fail ? 1 : 0);

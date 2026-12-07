@@ -52,6 +52,23 @@ my ($kind, $hex) = Plugins::MallardHelper::Engine::digest("$d/bin");
 my $want = $kind eq 'sha256' ? `sha256sum '$d/bin'` : `sha1sum '$d/bin'`;
 ok("its digest: $kind, as the system's tool says", $want =~ /^\Q$hex\E\s/);
 
+# the check made a time slice at a time (item 276f): a slow machine (each read 10 ms) gives Lyrion's thread back between
+my @timers;
+{ no warnings 'once';
+	*Slim::Utils::Timers::setTimer = sub { push @timers, $_[2] }; *Slim::Utils::Timers::killTimers = sub {};
+	require Plugins::MallardHelper::Slices; my $c = 0; $Plugins::MallardHelper::Slices::NOW = sub { $c += 0.01 };
+}
+my @said;
+open($fh, '>', "$d/big") or die; binmode $fh; print {$fh} join('', map { chr($_ % 241) } 0 .. 3_000_000); close $fh;
+my (undef, $bighex) = Plugins::MallardHelper::Engine::digest("$d/big");
+Plugins::MallardHelper::Engine::_check("$d/big", ($kind eq 'sha256' ? $bighex : 'x'), ($kind eq 'sha1' ? $bighex : 'x'), sub { push @said, shift });
+my $slices = 1; while (my $t = shift @timers) { $slices++; $t->() }
+ok("the engine checked across slices ($slices), and found right", $slices > 1 && "@said" eq '1');
+@said = ();
+Plugins::MallardHelper::Engine::_check("$d/bin", 'f' x 64, 'f' x 40, sub { push @said, shift });
+$_->() while ($_ = shift @timers);
+ok("…and a wrong one found wrong", "@said" eq '0');
+
 { no warnings "once"; $Plugins::MallardHelper::Engine::PIN = "$FindBin::Bin/../MallardHelper/engine.txt"; }
 my $pin = Plugins::MallardHelper::Engine::pinned();
 ok("the plugin's own engine.txt reads, with a file for every platform the workflow builds", $pin && $pin->{build}
