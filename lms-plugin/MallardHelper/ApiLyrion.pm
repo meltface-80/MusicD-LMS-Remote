@@ -9,6 +9,8 @@ package Plugins::MallardHelper::ApiLyrion;
 #   GET  /mallard/api/lms/settings-info     { host, port, scanning, settings_path, skin } — Lyrion's own settings, always through
 #            the Mallard skin (LyrionSkin.pm, item 276: never another skin's, never Material's); skin: { skin, mallard, offered }
 #   POST /mallard/api/lms/skin              { mallard } Mallard as Lyrion's web page, or the skin before it back (the owner's tap)
+#   GET  /mallard/api/lms/prefs?player=  POST { key, player, value }   Lyrion's own common settings in its own words, for
+#            the apps to draw (LyrionPrefs.pm, item 276e)
 #   GET  /mallard/api/lms/pref/<name>       { name, value }; POST { value } only the prefs the apps' Settings offer (index.js)
 #   GET|POST /mallard/api/settings/label-folder-depth   { depth } 0-6, in the store's settings
 #   GET|POST /mallard/api/settings/discogs-token, settings/fanart-key — never set: keys stay out of Lyrion (pluginstore KEEP),
@@ -19,16 +21,17 @@ use utf8;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::LyrionSkin;
+use Plugins::MallardHelper::LyrionPrefs;
 
 my %WRITABLE = map { ($_ => 1) } qw(playtrackalbum playlistmode defeatDestructiveTouchToPlay groupdiscs variousArtistAutoIdentification
 	useBandAsAlbumArtist ignoredarticles browseagelimit itemsPerPage scheduledScan autorescan rescan-scheduled-time);
 
 sub routes {
-	('lms/connection' => \&_connection, 'lms/discover' => \&_discover, 'lms/outages' => \&_outages, 'lms/settings-info' => \&_info,
+	('lms/connection' => \&_connection, 'lms/discover' => \&_discover, 'lms/outages' => \&_outages, 'lms/settings-info' => \&_info, 'lms/prefs' => \&_prefs,
 		'settings/label-folder-depth' => \&_depth, 'settings/discogs-token' => \&_noKey, 'settings/fanart-key' => \&_noKey)
 }
 sub posts {
-	('lms/connection' => \&_setConnection, 'lms/skin' => \&_setSkin, 'settings/label-folder-depth' => \&_setDepth, 'settings/discogs-token' => \&_keyRefused,
+	('lms/connection' => \&_setConnection, 'lms/skin' => \&_setSkin, 'lms/prefs' => \&_setPrefs, 'settings/label-folder-depth' => \&_setDepth, 'settings/discogs-token' => \&_keyRefused,
 		'settings/fanart-key' => \&_keyRefused)
 }
 sub patterns { (['GET', qr{^lms/pref/([^/]+)$}, \&_pref], ['POST', qr{^lms/pref/([^/]+)$}, \&_setPref]) }
@@ -69,6 +72,14 @@ sub _setSkin {
 	my $req = $Plugins::MallardHelper::Api::REQUEST;
 	my ($ok, $v) = Plugins::MallardHelper::LyrionSkin::choose(Plugins::MallardHelper::JS::truthy($q->{mallard}), $req ? ($req->header('X-Mallard-Device') ? 'Mallard' : 'the web page') : undef);
 	$ok ? $done->(200, { ok => \1, skin => $v }) : $done->(409, { error => $v });
+}
+
+# Lyrion's own settings, drawn by the apps (item 276e; LyrionPrefs.pm).
+sub _prefs { my ($q, $done) = @_; $done->(200, Plugins::MallardHelper::LyrionPrefs::answer($q->{player})) }
+sub _setPrefs {
+	my ($q, $done) = @_;
+	my $req = $Plugins::MallardHelper::Api::REQUEST;
+	$done->(Plugins::MallardHelper::LyrionPrefs::change($q, $req ? ($req->header('X-Mallard-Device') ? 'Mallard' : 'the web page') : undef));
 }
 
 sub _pref {

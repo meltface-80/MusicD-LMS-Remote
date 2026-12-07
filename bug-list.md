@@ -1597,7 +1597,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      - [x] d. **Push, not polling**: `/api/events`, a held-open stream fed by Lyrion's own notifications (playlist,
        mixer, pause, players, rescan, library); the apps fetch once per change, ordered by a sequence number, and
        fall back to the slow poll when the stream is down. Both apps.
-     - [ ] e. **Lyrion's settings natively**: the common server and player settings bound to `pref`/`playerpref` in
+     - [x] e. **Lyrion's settings natively**: the common server and player settings bound to `pref`/`playerpref` in
        both apps' Settings; Lyrion's own pages stay for the rest.
      - [ ] f. **Off Lyrion's thread**: the heavy jobs that still run on its one thread move into helper `.pl`
        programs (as `IndexHelper.pl`) or are cut into time slices.
