@@ -2349,8 +2349,8 @@ window.__qualityBadge = function (a) {
   // ----- Zones -----
   async function loadZones() {
     try {
-      const r = await fetch("/api/zones");
-      const j = await r.json();
+      const seq = loadZones.seq = (loadZones.seq || 0) + 1; const r = await fetch("/api/zones");
+      const j = await r.json(); if (seq !== loadZones.seq) return;   // asked again meanwhile (an event, the 30 s look): only the newest draws
       zones = j.zones || [];
       const prev = localStorage.getItem("rra-zone");
       zoneSel.innerHTML = "";
@@ -2369,7 +2369,7 @@ window.__qualityBadge = function (a) {
       selectedZoneId = (prev && zones.some(z => z.zone_id === prev)) ? prev : zones[0].zone_id;
       zoneSel.value = selectedZoneId;
     } catch (e) { /* status banner handles */ }
-  } window.__loadZones = loadZones;   // split-screen.js: a zone chosen in the other half
+  } window.__loadZones = loadZones; window.__loadQueue = (quiet) => document.getElementById("album-modal").classList.contains("tab-queue") && !document.getElementById("album-modal").classList.contains("hidden") ? loadQueue(quiet) : null;   // split-screen.js: a zone chosen in the other half
   // Styled yes/no confirm. Resolves true/false. Falls back to native confirm.
   function confirmDialog(message) {
     return new Promise((resolve) => {
@@ -2820,17 +2820,17 @@ window.__qualityBadge = function (a) {
     }
   }
 
-  async function loadQueue() {
+  async function loadQueue(quiet) {   // quiet: redrawn in place when the answer comes (a change Lyrion told of), no "Loading…"
     if (!currentSourceZoneId) return; const seq = loadQueue.seq = (loadQueue.seq || 0) + 1;   // only the newest load draws (item 236)
     const summary = document.getElementById("queue-summary");
     const list    = document.getElementById("queue-list");
     const empty   = document.getElementById("queue-empty");
-    summary.textContent = "Loading queue…";
-    list.innerHTML = "";
+    if (!quiet) summary.textContent = "Loading queue…";
+    if (!quiet) list.innerHTML = "";
     empty.classList.add("hidden");
     try {
       const r = await fetch(`/api/queue?zone=${encodeURIComponent(currentSourceZoneId)}`);
-      const j = await r.json(); if (seq !== loadQueue.seq) return;   // a newer load began meanwhile: it draws, never both
+      const j = await r.json(); if (seq !== loadQueue.seq) return; if (quiet) list.innerHTML = "";   // a newer load began meanwhile: it draws, never both
       const items = j.items || [];
       if (!items.length) {
         summary.textContent = "";
@@ -5876,7 +5876,7 @@ window.__qualityBadge = function (a) {
       if (!polling || me !== pollGen) return;
       await fetchState();
       if (!polling || me !== pollGen) return;
-      pollTimer = setTimeout(loop, pollDelayMs());
+      pollTimer = window.__live ? window.__live.wait(pollDelayMs(), loop, selectedZoneId) : setTimeout(loop, pollDelayMs());   // woken by a change (live-events.js, item 276d)
     };
     loop();
   }

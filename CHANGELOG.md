@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - New - Mallard is one of Lyrion's own skins, as Material is: Lyrion's Settings → Interface → Web Interface offers "Mallard", and Settings → LMS server → Mallard as Lyrion's web page (both apps) makes Lyrion's own address open Mallard (item 276).
+- New - Both apps hear of a change the moment Lyrion makes it (a track, a pause, the volume, the queue, a player arriving or a scan finishing) through Lyrion's own event channel, instead of asking every few seconds; if the channel is lost they ask as before (item 276).
 - Changed - Lyrion's settings pages always open in Mallard's look, through the Mallard skin; Mallard no longer uses Material's pages in any way (item 276).
 - Fixed - A web page on another site can no longer make Lyrion act through Mallard: a write must come from Mallard's own page or app (item 276).
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.

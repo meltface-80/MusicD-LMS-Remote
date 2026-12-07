@@ -828,6 +828,11 @@ tags, no automatic releases, no cluttered history.
   interpolated client-side). `/api/zone-state` hits LMS live per call, so
   concurrent app+display polls are coalesced server-side (`playerStatusShared`).
   Don't reintroduce fixed fast polls.
+  LYRION'S EVENT CHANNEL (item 276d): GET /api/events (Events.pm; Lyrion's notifications, gathered 0.15 s per player,
+  numbered, a hello first) says WHICH player changed, never the thing: the loops wait through web `live-events.js`
+  `__live.wait(ms, fn, zone)` / Mallard `LiveChannel.await` (core `Live`, one table lib/live-cases.json), woken by their
+  room's change, 30 s while up, 2 s/6 s while down; a change while a loop was out asking is kept PER LOOP. Never send
+  state on it, and never let a screen draw from it.
   A request that changes what plays asks again AT ONCE: `public/play-watch.js` (wraps fetch) and Mallard's core
   `PlaybackChange.kt` (in `ServerClient.post`) hold ONE list of those paths — keep the two in step. Never a per-button poke.
 - A SCREEN COMING BACK IS DRAWN AS IT WAS (owner, bug-list item 56): from what it last showed, at once, and read again
