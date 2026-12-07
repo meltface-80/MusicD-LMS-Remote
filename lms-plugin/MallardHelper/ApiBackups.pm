@@ -2,7 +2,8 @@ package Plugins::MallardHelper::ApiBackups;
 
 # BACKUPS, SERVED BY LYRION (bug-list item 70, Step 5) — the server's lib/backup.js routes over Backup.pm:
 #   GET    /mallard/api/backups                  { backups, schedule, keep }
-#   POST   /mallard/api/backups                  { ok, backup } — one made now
+#   POST   /mallard/api/backups                  { ok, backup } — one made now (by the helper program, off Lyrion's
+#                                                thread: BackupJob.pm; answered when it is written)
 #   POST   /mallard/api/backups/upload           (the backup file's JSON as the body) { ok, backup }
 #   GET    /mallard/api/backups/<id>/download    the file, as an attachment
 #   DELETE /mallard/api/backups/<id>             { ok }
@@ -26,7 +27,7 @@ sub _fail {
 sub _schedule0 { my ($s) = Plugins::MallardHelper::Store::doc('settings'); Plugins::MallardHelper::Backup::scheduleOf(ref $s eq 'HASH' ? $s->{backupSchedule} : undef) }
 
 sub _list { my ($q, $done) = @_; $done->(200, { backups => Plugins::MallardHelper::Backup::list(), schedule => _schedule0(), keep => 0 + Plugins::MallardHelper::Backup::KEEP }) }
-sub _make { my ($q, $done) = @_; my $b = eval { Plugins::MallardHelper::Backup::make('manual') }; $b ? $done->(200, { ok => \1, backup => $b }) : _fail($done, $@) }
+sub _make { my ($q, $done) = @_; Plugins::MallardHelper::Backup::make('manual', sub { my ($b, $e) = @_; $b ? $done->(200, { ok => \1, backup => $b }) : _fail($done, $e) }) }
 sub _upload { my ($q, $done) = @_; my $b = eval { Plugins::MallardHelper::Backup::upload($q) }; $b ? $done->(200, { ok => \1, backup => $b }) : _fail($done, $@) }
 sub _delete { my ($q, $done, $id) = @_; $done->(200, { ok => (Plugins::MallardHelper::Backup::remove($id) ? \1 : \0) }) }
 
@@ -40,9 +41,11 @@ sub _download {
 
 sub _restore {
 	my ($q, $done, $id) = @_;
-	my $n = eval { Plugins::MallardHelper::Backup::restore($id) };
-	return _fail($done, $@) unless defined $n;
-	$done->(200, { ok => \1, written => 0 + $n, restarting => \0 });
+	Plugins::MallardHelper::Backup::restore($id, sub {
+		my ($n, $e) = @_;
+		return _fail($done, $e) unless defined $n;
+		$done->(200, { ok => \1, written => 0 + $n, restarting => \0 });
+	});
 }
 
 sub _schedule {
