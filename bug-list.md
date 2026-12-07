@@ -1583,6 +1583,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+275. **Marking a release Latest leaves the website on the old app version** (owner, 7 Dec, v1.6.68: "make sure the app tag
+     gets sorted"). The Release workflow's Latest run starts pages.yml and mallard.yml (stable) together; the website read
+     `mallard-latest` 10 s in, while the app was still building, and published app v0.7.6 beside plugin v1.6.68. Re-running
+     pages.yml once mallard-v0.7.7 was out put it right. To do: mallard.yml's stable run starts pages.yml after it has
+     published, so the website always follows the app. Also: marking Latest from GitHub's release page starts neither
+     workflow — only Release → Run workflow with "latest" ticked does.
+
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
