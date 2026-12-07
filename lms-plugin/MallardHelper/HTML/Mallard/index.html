@@ -1,0 +1,4 @@
+[%# MALLARD AS LYRION'S WEB PAGE (bug-list item 276; LyrionSkin.pm). Lyrion's home page handler fills this template when
+    Mallard is its skin (or at /Mallard/): it is the app's own page, mallard-app.html (the plugin's web/index.html, one
+    copy), told where its home is — the skin's own root, "/" when Mallard is Lyrion's skin. -%]
+[% page = INSERT 'mallard-app.html'; page.replace('<head>', '<head>' _ "\n" _ '  <meta name="mallard-home" content="' _ webroot _ '">') %]

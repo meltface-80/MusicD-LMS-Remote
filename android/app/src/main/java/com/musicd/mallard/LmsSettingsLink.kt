@@ -40,23 +40,16 @@ import kotlinx.coroutines.withContext
 /*
  * LMS's own settings pages inside Mallard (owner request): Settings → LMS server → Server settings, and a plugin's own
  * settings from Plugins, open in a page of the app's — Back in the brass disc, the page under it — rather than in the
- * phone's browser. The pages come through this server's LMS proxy at its own address (/api/lms/settings-info names the
- * page: Material's when that plugin is installed, else Lyrion's classic), as the web app's Settings frames them; the
- * proxy adds LMS's login and a phone viewport. Links to anywhere else leave for the browser. The web app is unchanged.
+ * phone's browser. The pages are Lyrion's own at its address, drawn through the Mallard skin (/api/lms/settings-info names
+ * the page: /Mallard/settings/…, item 276 — never another skin's, never Material's), as the web app's Settings frames
+ * them. Links to anywhere else leave for the browser.
  */
 
-/**
- * The settings page /api/lms/settings-info names, as a path on this server (Lyrion's classic index if it can't say).
- * Material's own pages (/material/settings/…) are drawn to sit inside Material's app, which hands them the heights they
- * size themselves by (--vh, --all-pad, Material's iframe-dialog.js); opened alone in a WebView their settings came out
- * empty (owner report). So Mallard opens Material's settings the way Material itself does (its settings/index.html):
- * its app, with the server-settings dialog open.
- */
+/** The settings page /api/lms/settings-info names, as a path on this server (the Mallard skin's index if it can't say). */
 internal suspend fun lmsSettingsPath(client: () -> ServerClient?): String {
-    val c = client() ?: return "/settings/index.html"
-    val path = withContext(Dispatchers.IO) { runCatching { c.getJson("/api/lms/settings-info").optString("settings_path") }.getOrNull() }
-        ?.takeIf { it.startsWith("/") } ?: "/settings/index.html"
-    return if (path.startsWith("/material/")) "/material/?action=dlg.open/serversettings" else path
+    val c = client() ?: return "/Mallard/settings/index.html"
+    return withContext(Dispatchers.IO) { runCatching { c.getJson("/api/lms/settings-info").optString("settings_path") }.getOrNull() }
+        ?.takeIf { it.startsWith("/") } ?: "/Mallard/settings/index.html"
 }
 
 /** Away from home the tailnet lets in only the app, never Lyrion's own web pages (its settings included). */
