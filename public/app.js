@@ -6385,9 +6385,7 @@ window.__qualityBadge = function (a) {
       // how the browser can reach LMS, and over HTTPS too.
       lmsSettingsUrl = j.settings_path;
       lmsPane.status.textContent = j.host + ":" + j.port + (j.scanning ? " · scanning…" : " · connected");
-      lmsPane.note.textContent = j.material
-        ? "Material Skin detected — opens Material's styled settings pages."
-        : "Opens Lyrion's classic settings pages. Install the Material Skin plugin on LMS for its styled version.";
+      lmsPane.note.textContent = "Lyrion's own settings pages, in Mallard's look (the Mallard skin).";
       lmsPane.open.disabled = false;
     } catch (e) {
       lmsPane.status.textContent = "Not connected";
@@ -6441,15 +6439,10 @@ window.__qualityBadge = function (a) {
   });
   if (lmsPane.close) lmsPane.close.addEventListener("click", closeLmsFrame);
 
-  // Topbar / side-menu "Browse Qobuz on your server" → open the LMS Material
-  // skin in the same embedded frame. Browsing the catalogue and adding albums
-  // happens through the server's own Qobuz/Tidal plugin (this replaced the
-  // app's former in-app Qobuz tab). Needs the Material Skin plugin on LMS.
+  // Topbar / side-menu "Browse Qobuz on your server": the native Qobuz browser.
   const serverBrowseBtn = document.getElementById("server-browse-toggle");
   if (serverBrowseBtn) {
-    // Native Qobuz browser (walks the LMS Qobuz plugin's menu in the app's own
-    // UI). Replaces the old Material-frame deep-link — Material can't jump to the
-    // Qobuz app anyway (no app deep-link param), so we navigate the menu here.
+    // It walks the LMS Qobuz plugin's menu in the app's own UI.
     serverBrowseBtn.addEventListener("click", () => {
       if (window.__openQobuzBrowse) window.__openQobuzBrowse();
     });

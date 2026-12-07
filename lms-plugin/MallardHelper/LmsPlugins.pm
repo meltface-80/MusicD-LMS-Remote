@@ -12,6 +12,7 @@ use strict;
 use utf8;
 use Time::HiRes ();
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::LyrionSkin;
 
 use constant WAIT_REPOS => 25;      # 9.0/9.1 may never call back on a broken repository
 use constant WAIT_DOWNLOAD => 30;   # Plugins.pm MAX_DOWNLOAD_WAIT
@@ -71,7 +72,7 @@ sub row {
 	my $boxTitle = decode(_html($title));
 	return { name => decode($p->{name}), title => (length $boxTitle ? $boxTitle : defined $tTitle ? $tTitle : length $head ? $head : decode($p->{name})),
 		version => (defined $tVersion ? $tVersion : ''), desc => decode($content), error => (defined $error ? decode($error) : undef), icon => $icon,
-		creator => decode($creator), homepage => (defined $homepage ? decode($homepage) : undef), settings => (defined $settings ? decode($settings) : undef), kind => $kind };
+		creator => decode($creator), homepage => (defined $homepage ? decode($homepage) : undef), settings => (defined $settings ? Plugins::MallardHelper::LyrionSkin::page(decode($settings)) : undef), kind => $kind };
 }
 
 # lib/lmsplugins.js publicList.

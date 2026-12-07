@@ -11,11 +11,15 @@ class LmsEmbedTest {
     }
 
     @Test fun theSameRulesAsTheWebApp() {
-        // the same pages, the same marker, the same viewport, the same two sheets, Material's look its own
-        for (part in listOf(LmsEmbed.PATHS, "musicd-embed-fix", "width=device-width, initial-scale=1", "/lms-embed-fix.css", "/lms-embed.css", """^\/material\//""",
-                LmsEmbed.SHEETS, "mallard-plugin-page", """^\/plugins\//""")) {
+        // the same pages, the same marker, the same viewport, the same two sheets, never another skin's look (item 276)
+        for (part in listOf(LmsEmbed.PATHS, "musicd-embed-fix", "width=device-width, initial-scale=1", "/lms-embed-fix.css", "/lms-embed.css",
+                LmsEmbed.SHEETS, "mallard-plugin-page", """^\/(?:Mallard\/)?plugins\//""")) {
             assertTrue("the web app's file has $part", web.contains(part))
             assertTrue("Mallard's script has $part", LmsEmbed.FIX_JS.contains(part))
+        }
+        for (gone in listOf("material", "Material")) {
+            assertTrue("the web app's file names no $gone path", !Regex("""\\/$gone""").containsMatchIn(web))
+            assertTrue("Mallard's script names no $gone path", !LmsEmbed.FIX_JS.contains(gone))
         }
     }
 

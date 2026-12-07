@@ -20,6 +20,7 @@ use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::LyrionSkin;
 use Plugins::MallardHelper::MppHooks;
 use Plugins::MallardHelper::OnlineRescan;
 
@@ -184,7 +185,7 @@ sub _answer {
 	my $done = shift;
 	return sub {
 		my ($v, $status, $error, $expired, $unavailable) = @_;
-		return $done->(200, $v) if $v;
+		return $done->(200, Plugins::MallardHelper::LyrionSkin::rows($v)) if $v;   # a Lyrion page through the Mallard skin (item 276)
 		$done->($status, $unavailable ? { error => $error, unavailable => \1 } : { error => $error, expired => ($expired ? \1 : \0) });
 	};
 }
