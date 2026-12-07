@@ -70,6 +70,7 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
             SetupNote("Opens Lyrion's own settings pages here in Mallard.", Modifier)
         }
         LyrionSkinBlock(client, info)   // Mallard as Lyrion's web page (item 276)
+        LyrionPrefsBlock(client, info)   // Lyrion's own settings (item 276e)
         SettingsDivider()
         Block {
             SetupRow("Plugins", Modifier, Modifier.clickable { info("Install, update and remove LMS plugins — Qobuz, TIDAL, Spotty, radio apps and more — from your server's own plugin list. LMS applies changes when it restarts, which you can do from here too.") }) {

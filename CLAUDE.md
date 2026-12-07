@@ -653,6 +653,12 @@ tags, no automatic releases, no cluttered history.
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
 
+- **Lyrion's settings natively** (item 276e; plugin `LyrionPrefs.pm`, GET/POST /api/lms/prefs; web `lyrion-prefs.js`, Mallard
+  `SettingsLyrionPrefs.kt` + core `LyrionPrefs`, WORDS held by lib/lyrionprefs.test.js): the plugin's TABLE is the only list —
+  Lyrion's prefs, its string tokens, its ranges as choices, a player's setting only when the player has the ability — and
+  the apps draw whatever it answers, naming no setting. groupdiscs/ignoredarticles make Lyrion WIPE AND RESCAN at once
+  (Slim::Utils::Prefs setChange → wipecache, unless dontTriggerScanOnPrefChange): `after:"wipe"`, written only with
+  `confirm` (409 otherwise), both apps ask first. The sandbox's Lyrion has dontTriggerScanOnPrefChange 1.
 - **Lyrion's settings pages in the apps** (item 93): Lyrion's OWN /slimserver.css, /skin.css and /mobile.css never reach
   them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
   mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty

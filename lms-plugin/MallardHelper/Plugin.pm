@@ -112,7 +112,8 @@ sub initPlugin {
 	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
 	Plugins::MallardHelper::FileTags::init($log);       # tags read from the music files (item 157)
 	Plugins::MallardHelper::ApiApps::init($log);
-	Plugins::MallardHelper::LyrionSkin::init($log);   # Mallard as one of Lyrion's skins (item 276)
+	Plugins::MallardHelper::LyrionSkin::init($log);
+	Plugins::MallardHelper::LyrionPrefs::init($log);   # Lyrion's settings in the apps (item 276e)   # Mallard as one of Lyrion's skins (item 276)
 	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)
 	Plugins::MallardHelper::ApiListenLater::init($log);
 	Plugins::MallardHelper::ArtStore::init($log);
