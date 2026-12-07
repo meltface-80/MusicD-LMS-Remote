@@ -83,6 +83,7 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
 use Plugins::MallardHelper::Store;
+use Plugins::MallardHelper::WriteGuard;
 
 my $log;
 our $REQUEST;   # the request being answered (its headers), while its handler runs
@@ -160,6 +161,13 @@ sub _handle {
 		}
 	}
 	return _send($client, $response, 404, { error => 'No such route' }) unless $fn;
+	my ($fine, $why) = Plugins::MallardHelper::WriteGuard::check($method, sub { scalar $req->header($_[0]) }, eval { Slim::Utils::Prefs::preferences('server')->get('corsAllowedHosts') });
+	unless ($fine) {   # a write another site's page sent (item 276a): Lyrion's CSRF check never sees a raw route
+		my $text = "refused $method /api/$path: $why";
+		$log->warn("mallard api $text") if $log;
+		eval { Plugins::MallardHelper::ApiDiagnostics::line('warn', 'guard', $text) if Plugins::MallardHelper::ApiDiagnostics::on() };
+		return _send($client, $response, 403, { error => 'A write from another site is refused', cross_site => \1 });
+	}
 	my $q = _query($req->uri);
 	if ($req->method eq 'POST') {   # the body, as Express's JSON parser gives it (an empty or broken one: {})
 		my $b = length($req->content // '') ? eval { decode_json($req->content) } : undef;

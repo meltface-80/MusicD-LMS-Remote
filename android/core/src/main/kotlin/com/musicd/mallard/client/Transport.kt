@@ -78,6 +78,8 @@ class HttpTransport(private val baseUrl: String) : Transport {
             readTimeout = timeout
             useCaches = false
             setRequestProperty("Accept", "application/json")
+            // Mallard's own request, never a form from another site (the plugin's WriteGuard.pm, item 276a).
+            setRequestProperty("X-Requested-With", "Mallard")
             // Which phone is asking, so the server can offer its own player as "This phone" at home (ThisPhone).
             ThisPhone.deviceId?.let { setRequestProperty("X-Mallard-Device", it) }
             // Lyrion's sign-in, to Mallard's own address only (Mallard in Lyrion behind Lyrion's password).
