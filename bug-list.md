@@ -1599,9 +1599,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
        fall back to the slow poll when the stream is down. Both apps.
      - [x] e. **Lyrion's settings natively**: the common server and player settings bound to `pref`/`playerpref` in
        both apps' Settings; Lyrion's own pages stay for the rest.
-     - [ ] f. **Off Lyrion's thread**: the heavy jobs that still run on its one thread move into helper `.pl`
-       programs (as `IndexHelper.pl`) or are cut into time slices.
-     - [ ] g. **Full traces in the diagnostic log** for every piece above.
+     - [x] f. **Off Lyrion's thread**: the heavy jobs that still run on its one thread move into helper `.pl`
+       programs (as `IndexHelper.pl`) or are cut into time slices. Done: Index/FileTags/LyrionViews/Engine in slices
+       (`Slices.pm`); backups made and put back by `BackupHelper.pl` (`BackupJob.pm`, one job at a time, in order).
+     - [x] g. **Full traces in the diagnostic log** for every piece above.
      - [ ] h. **Lyrion's official plugin list**: a PR to LMS-Community/lms-plugin-repository — the owner's action.
 
 275. **Marking a release Latest leaves the website on the old app version** (owner, 7 Dec, v1.6.68: "make sure the app tag
