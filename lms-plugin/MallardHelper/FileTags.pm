@@ -25,6 +25,7 @@ package Plugins::MallardHelper::FileTags;
 
 use strict;
 use Plugins::MallardHelper::Nested;
+use Plugins::MallardHelper::Slices;
 use Time::HiRes ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Tags;
@@ -158,6 +159,7 @@ use constant BATCH => 25;          # files read per step
 use constant STEP => 0.05;         # seconds between steps
 use constant AGAIN => 6 * 3600;    # a look every six hours besides each scan's end
 use constant BUSY => 300;          # Lyrion scanning: looked at again this much later
+use constant PAGE => 2000;         # tracks asked of Lyrion's database per step (by id: never the whole table at once)
 
 my ($log, $dir, $cacheDirty, $running, $again, $gen, $cacheSig) = (undef, undef, 0, 0, 0, 0, '');
 my (%cache, %albumTags, %trackTags);
@@ -177,11 +179,30 @@ sub _load {
 	my $j = eval { JSON::XS->new->decode($raw) };
 	if (ref $j eq 'HASH' && ref $j->{files} eq 'HASH') { %cache = %{ $j->{files} }; $cacheSig = $j->{sig} // '' }
 }
-sub _save {
-	my $f = _file() or return;
-	return unless $cacheDirty;
-	if (open(my $fh, '>', "$f.tmp")) { print $fh JSON::XS->new->encode({ sig => $cacheSig, files => \%cache }); close $fh; rename "$f.tmp", $f }
+# What was kept, written beside the old file and put in its place at the end — a time slice at a time (Slices.pm, item
+# 276f: a large library's cache is megabytes of JSON). Steps for Slices::run; none when nothing changed.
+sub _saveSteps {
+	my $f = _file() or return ();
+	return () unless $cacheDirty;
 	$cacheDirty = 0;
+	my $json = JSON::XS->new->allow_nonref;
+	my ($fh, $first, $ok) = (undef, 1, 1);
+	return (
+		Plugins::MallardHelper::Slices::whole(sub {
+			open($fh, '>', "$f.tmp") or do { $ok = 0; $cacheDirty = 1; return };
+			print $fh '{"sig":' . $json->encode($cacheSig) . ',"files":{';
+		}),
+		Plugins::MallardHelper::Slices::lazy(sub { Plugins::MallardHelper::Slices::each($ok ? [ keys %cache ] : [], sub {
+			my $v = $cache{ $_[0] } or return;   # gone meanwhile
+			print $fh ($first ? '' : ',') . $json->encode($_[0]) . ':' . $json->encode($v);
+			$first = 0;
+		}) }),
+		Plugins::MallardHelper::Slices::whole(sub {
+			return unless $ok;
+			print $fh '}}';
+			if (close $fh) { rename "$f.tmp", $f } else { unlink "$f.tmp"; $cacheDirty = 1 }
+		}),
+	);
 }
 
 # The files' rows for [ix], made once per (generation, index).
@@ -213,6 +234,8 @@ sub rowsFor {
 }
 
 # One look over every file of the library: read where its date or size moved, else from what was kept.
+# Lyrion's database is asked a PAGE of tracks at a time (by id), and the end — the files gone dropped, the tags compared,
+# what was kept written — runs in time slices (item 276f): nothing here holds Lyrion's thread for the whole library.
 sub look {
 	return if Plugins::MallardHelper::Nested::later(\&look);
 	Slim::Utils::Timers::killTimers(undef, \&look);
@@ -223,18 +246,24 @@ sub look {
 	}
 	if (eval { Slim::Music::Import->stillScanning }) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + BUSY, \&look); return }
 	my $dbh = eval { Slim::Schema->dbh } or return;
-	my $rows = eval { $dbh->selectall_arrayref("SELECT id, url, album, timestamp, filesize FROM tracks WHERE audio = 1 AND remote = 0 AND url LIKE 'file:%'") } || [];
+	my $where = "audio = 1 AND remote = 0 AND url LIKE 'file:%'";
+	my $files = eval { $dbh->selectrow_array("SELECT COUNT(*) FROM tracks WHERE $where") } || 0;
 	my $fields = fieldsOf(_settings());
 	if (_sig() ne $cacheSig) { %cache = (); $cacheSig = _sig(); $cacheDirty = 1 }   # what was kept was read for other fields
-	my (%a, %t, %seen);
-	my $i = 0;
-	$running = 1; @state{qw(read files)} = (0, 0 + @$rows);
+	my (%a, %t, %seen, @rows);
+	my ($lastId, $more) = (0, 1);
+	$running = 1; @state{qw(read files)} = (0, 0 + $files);
 	my $t0 = Time::HiRes::time();
 	my $step; $step = sub {
 		return if Plugins::MallardHelper::Nested::later($step);
+		if (!@rows && $more) {   # the next page of tracks; a page that can't be read ends the look with what it has
+			my $page = eval { $dbh->selectall_arrayref("SELECT id, url, album, timestamp, filesize FROM tracks WHERE $where AND id > ? ORDER BY id LIMIT " . PAGE, undef, $lastId) };
+			if (!$page) { $log->warn('mallard file tags: Lyrion\'s database could not be read: ' . ($@ || $dbh->errstr || 'unknown')) if $log; $page = []; $more = -1 }
+			else { $more = @$page == PAGE ? 1 : 0; $lastId = $page->[-1][0] if @$page; @rows = @$page }
+		}
 		my ($n, $reads) = (0, 0);
-		while ($i < @$rows && $reads < BATCH && $n < 2000) {
-			my ($id, $url, $album, $ts, $size) = @{ $rows->[$i++] }; $n++;
+		while (@rows && $reads < BATCH && $n < 2000) {
+			my ($id, $url, $album, $ts, $size) = @{ shift @rows }; $n++;
 			$seen{$url} = 1;
 			my $c = $cache{$url};
 			unless ($c && ($c->[0] // '') eq ($ts // '') && ($c->[1] // '') eq ($size // '')) {
@@ -248,16 +277,24 @@ sub look {
 			_add($a{$album} ||= [], $got->{album}) if defined $album && @{ $got->{album} || [] };
 			$t{$id} = { album => $album, tags => [ @{ $got->{track} } ] } if @{ $got->{track} || [] };
 		}
-		if ($i < @$rows) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + STEP, $step); return }
-		for (keys %cache) { next if $seen{$_}; delete $cache{$_}; $cacheDirty = 1 }
-		my $canon = JSON::XS->new->canonical;
-		if ($canon->encode([\%a, \%t]) ne $canon->encode([\%albumTags, \%trackTags])) { %albumTags = %a; %trackTags = %t; $gen++ }
-		_save();
-		$running = 0; $state{at} = time(); undef $step;
-		Plugins::MallardHelper::Perf::job('File tags read', Time::HiRes::time() - $t0, "$state{read} of $state{files} files read");
-		$log->info('mallard file tags: ' . (0 + keys %a) . ' albums, ' . (0 + keys %t) . " tracks, $state{read} files read") if $log;
-		if ($again) { $again = 0; return look() }
-		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + AGAIN, \&look);
+		if (@rows || $more > 0) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + STEP, $step); return }
+		undef $step;
+		my $whole = $more == 0;   # every page read: a file not seen is gone (never after a page that failed)
+		Plugins::MallardHelper::Slices::run('File tags kept', [
+			Plugins::MallardHelper::Slices::each($whole ? [ keys %cache ] : [], sub { return if $seen{ $_[0] }; delete $cache{ $_[0] }; $cacheDirty = 1 }),
+			Plugins::MallardHelper::Slices::whole(sub {
+				return unless $whole;
+				my $canon = JSON::XS->new->canonical;
+				if ($canon->encode([\%a, \%t]) ne $canon->encode([\%albumTags, \%trackTags])) { %albumTags = %a; %trackTags = %t; $gen++ }
+			}),
+			Plugins::MallardHelper::Slices::lazy(sub { Plugins::MallardHelper::Slices::chain(_saveSteps()) }),
+		], sub {
+			$running = 0; $state{at} = time();
+			Plugins::MallardHelper::Perf::job('File tags read', Time::HiRes::time() - $t0, "$state{read} of $state{files} files read");
+			$log->info('mallard file tags: ' . (0 + keys %albumTags) . ' albums, ' . (0 + keys %trackTags) . " tracks, $state{read} files read" . ($whole ? '' : ' (stopped short: the tags kept as they were)')) if $log;
+			if ($again) { $again = 0; return look() }
+			Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + AGAIN, \&look);
+		});
 	};
 	$step->();
 }

@@ -192,6 +192,13 @@ sub makeIndex { { records => [], builtAt => 0, byId => {}, byOffset => {} } }
 sub loadRecords {
 	my ($index, $rows) = @_;
 	$index->{records} = [ map { indexRecord($_) } @$rows ];
+	return mapRecords($index);
+}
+
+# [index]'s maps (byId, byOffset: every part of a merged set too) from its records, and its builtAt. Index.pm makes the
+# records a time slice at a time and then this (item 276f); loadRecords does both.
+sub mapRecords {
+	my $index = shift;
 	$index->{byId} = {}; $index->{byOffset} = {};
 	for my $r (@{ $index->{records} }) {
 		$index->{byId}{"$r->{id}"} = $r;
