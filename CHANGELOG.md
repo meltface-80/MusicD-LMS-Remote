@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A web page on another site can no longer make Lyrion act through Mallard: a write must come from Mallard's own page or app (item 276).
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
 
 ## v1.6.68

@@ -1583,6 +1583,27 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+276. **Mallard as Lyrion's own skin, as Material is** (owner, 7 Dec: "I want Mallard to be exactly what Material is, a
+     dedicated skin with a native approach to LMS core server … no race conditions … use .pl where required"; from the
+     "Lyrion Music Server Architecture and Mallard Integration Guide"). Tested by the owner as ONE finished item. To do:
+     - [x] a. **Cross-site writes refused**: Lyrion skips its CSRF check for raw routes, and `POST /api/…` read any body
+       as JSON — a page on any site could make Lyrion act. Writes only as `application/json` or with
+       `X-Requested-With` (both make a browser ask first).
+     - [ ] b. **No Material anywhere**: Lyrion's settings are always its own pages (`/settings/`), never
+       `/material/settings/…`, in both apps.
+     - [ ] c. **A Lyrion skin**: `HTML/Mallard/` + `MALLARD_SKIN`, so Settings → Interface → Web Interface offers
+       "Mallard" and `http://lyrion:9000/` opens it; Lyrion's other pages fall back to its classic templates; a
+       "Make Mallard Lyrion's web page" switch in both apps; `/mallard/` keeps working.
+     - [ ] d. **Push, not polling**: `/api/events`, a held-open stream fed by Lyrion's own notifications (playlist,
+       mixer, pause, players, rescan, library); the apps fetch once per change, ordered by a sequence number, and
+       fall back to the slow poll when the stream is down. Both apps.
+     - [ ] e. **Lyrion's settings natively**: the common server and player settings bound to `pref`/`playerpref` in
+       both apps' Settings; Lyrion's own pages stay for the rest.
+     - [ ] f. **Off Lyrion's thread**: the heavy jobs that still run on its one thread move into helper `.pl`
+       programs (as `IndexHelper.pl`) or are cut into time slices.
+     - [ ] g. **Full traces in the diagnostic log** for every piece above.
+     - [ ] h. **Lyrion's official plugin list**: a PR to LMS-Community/lms-plugin-repository — the owner's action.
+
 275. **Marking a release Latest leaves the website on the old app version** (owner, 7 Dec, v1.6.68: "make sure the app tag
      gets sorted"). The Release workflow's Latest run starts pages.yml and mallard.yml (stable) together; the website read
      `mallard-latest` 10 s in, while the app was still building, and published app v0.7.6 beside plugin v1.6.68. Re-running
