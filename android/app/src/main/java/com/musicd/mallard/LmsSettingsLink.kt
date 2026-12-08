@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.view.ViewGroup.LayoutParams
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -41,16 +40,23 @@ import kotlinx.coroutines.withContext
 /*
  * LMS's own settings pages inside Mallard (owner request): Settings → LMS server → Server settings, and a plugin's own
  * settings from Plugins, open in a page of the app's — Back in the brass disc, the page under it — rather than in the
- * phone's browser. The pages are Lyrion's own at its address, drawn through the Mallard skin (/api/lms/settings-info names
- * the page: /Mallard/settings/…, item 276 — never another skin's, never Material's), as the web app's Settings frames
- * them. Links to anywhere else leave for the browser.
+ * phone's browser. The pages come through this server's LMS proxy at its own address (/api/lms/settings-info names the
+ * page: Material's when that plugin is installed, else Lyrion's classic), as the web app's Settings frames them; the
+ * proxy adds LMS's login and a phone viewport. Links to anywhere else leave for the browser. The web app is unchanged.
  */
 
-/** The settings page /api/lms/settings-info names, as a path on this server (the Mallard skin's index if it can't say). */
+/**
+ * The settings page /api/lms/settings-info names, as a path on this server (Lyrion's classic index if it can't say).
+ * Material's own pages (/material/settings/…) are drawn to sit inside Material's app, which hands them the heights they
+ * size themselves by (--vh, --all-pad, Material's iframe-dialog.js); opened alone in a WebView their settings came out
+ * empty (owner report). So Mallard opens Material's settings the way Material itself does (its settings/index.html):
+ * its app, with the server-settings dialog open.
+ */
 internal suspend fun lmsSettingsPath(client: () -> ServerClient?): String {
-    val c = client() ?: return "/Mallard/settings/index.html"
-    return withContext(Dispatchers.IO) { runCatching { c.getJson("/api/lms/settings-info").optString("settings_path") }.getOrNull() }
-        ?.takeIf { it.startsWith("/") } ?: "/Mallard/settings/index.html"
+    val c = client() ?: return "/settings/index.html"
+    val path = withContext(Dispatchers.IO) { runCatching { c.getJson("/api/lms/settings-info").optString("settings_path") }.getOrNull() }
+        ?.takeIf { it.startsWith("/") } ?: "/settings/index.html"
+    return if (path.startsWith("/material/")) "/material/?action=dlg.open/serversettings" else path
 }
 
 /** Away from home the tailnet lets in only the app, never Lyrion's own web pages (its settings included). */
@@ -83,11 +89,6 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
         else if (start == null) Text("Asking the server…", Modifier.padding(20.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp)
         else AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { ctx ->
             WebView(ctx).apply {
-                // The page laid out at the viewer's height (item 279). Compose adds a view with WRAP_CONTENT, and a WebView
-                // whose height wraps lays its page out at height 0 (Chromium's AwLayoutSizer: setForceZeroLayoutHeight):
-                // a page that fills its screen — the skin's settings frame, its pages in a flex: 1 frame — came out as its
-                // tabs and Apply with nothing between.
-                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                 setBackgroundColor(Palette.BG_ELEV.toInt())
                 settings.javaScriptEnabled = true          // LMS's pages and Material's are scripts
                 settings.domStorageEnabled = true

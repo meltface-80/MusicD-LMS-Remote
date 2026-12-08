@@ -31,7 +31,6 @@ use JSON::XS::VersionOneAndTwo;
 use Time::HiRes ();
 use Slim::Web::HTTP;
 use Slim::Web::Pages;
-use Plugins::MallardHelper::Events;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::ApiCovers;
@@ -84,7 +83,6 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
 use Plugins::MallardHelper::Store;
-use Plugins::MallardHelper::WriteGuard;
 
 my $log;
 our $REQUEST;   # the request being answered (its headers), while its handler runs
@@ -93,7 +91,7 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 
 sub init {
 	$log = shift;
-	%GET = ('status' => \&_status, 'events' => sub { $_[1]->(200, { __raw => \&Plugins::MallardHelper::Events::stream }) }, Plugins::MallardHelper::ApiTailscale::routes(), 'ping' => sub { $_[1]->(200, { ok => \1 }) }, 'music-mount' => sub { $_[1]->(200, { mounted => \0, path => undef }) }, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
+	%GET = ('status' => \&_status, Plugins::MallardHelper::ApiTailscale::routes(), 'ping' => sub { $_[1]->(200, { ok => \1 }) }, 'music-mount' => sub { $_[1]->(200, { mounted => \0, path => undef }) }, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
 		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiBookmarks::routes(), Plugins::MallardHelper::ApiTags::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiHomeApps::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiStreamingAlbum::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes(), Plugins::MallardHelper::ApiCovers::routes(), Plugins::MallardHelper::ApiLabels::routes(), Plugins::MallardHelper::ApiPitchfork::routes(), Plugins::MallardHelper::ApiSmartPicks::routes(), Plugins::MallardHelper::ApiBackups::routes(), Plugins::MallardHelper::ApiDisplay::routes(), Plugins::MallardHelper::ApiDiagnostics::routes(), Plugins::MallardHelper::ApiLyrion::routes(), Plugins::MallardHelper::SmartDebug::routes(), Plugins::MallardHelper::ApiLmsPlugins::routes(), Plugins::MallardHelper::ApiUpdate::routes(), Plugins::MallardHelper::QobuzDebug::routes(), Plugins::MallardHelper::ApiPhone::routes(), Plugins::MallardHelper::ApiPhoneHand::routes(), Plugins::MallardHelper::ApiImages::routes());
 	%POST = ('play' => \&_play, Plugins::MallardHelper::ApiTailscale::posts(), Plugins::MallardHelper::ApiPhone::posts(), Plugins::MallardHelper::ApiPhoneList::posts(), Plugins::MallardHelper::ApiSignal::posts(), Plugins::MallardHelper::ApiPhoneHand::posts(), 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiServices::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiBookmarks::posts(), Plugins::MallardHelper::ApiTags::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiHomeApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts(), Plugins::MallardHelper::ApiLabels::posts(), Plugins::MallardHelper::ApiSmartPicks::posts(), Plugins::MallardHelper::ApiBackups::posts(), Plugins::MallardHelper::ApiDisplay::posts(), Plugins::MallardHelper::ApiDiagnostics::posts(), Plugins::MallardHelper::ApiLyrion::posts(), Plugins::MallardHelper::ApiLmsPlugins::posts(), Plugins::MallardHelper::ApiUpdate::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
@@ -162,13 +160,6 @@ sub _handle {
 		}
 	}
 	return _send($client, $response, 404, { error => 'No such route' }) unless $fn;
-	my ($fine, $why) = Plugins::MallardHelper::WriteGuard::check($method, sub { scalar $req->header($_[0]) }, eval { Slim::Utils::Prefs::preferences('server')->get('corsAllowedHosts') });
-	unless ($fine) {   # a write another site's page sent (item 276a): Lyrion's CSRF check never sees a raw route
-		my $text = "refused $method /api/$path: $why";
-		$log->warn("mallard api $text") if $log;
-		eval { Plugins::MallardHelper::ApiDiagnostics::line('warn', 'guard', $text) if Plugins::MallardHelper::ApiDiagnostics::on() };
-		return _send($client, $response, 403, { error => 'A write from another site is refused', cross_site => \1 });
-	}
 	my $q = _query($req->uri);
 	if ($req->method eq 'POST') {   # the body, as Express's JSON parser gives it (an empty or broken one: {})
 		my $b = length($req->content // '') ? eval { decode_json($req->content) } : undef;

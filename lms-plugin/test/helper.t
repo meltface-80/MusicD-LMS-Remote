@@ -66,9 +66,7 @@ sub updateFavorite { my ($s, $cb, @what) = @_; push @main::tidalUpdates, "@what"
 package Plugins::TIDAL::API;             sub getImageUrl { my ($c, $a) = @_; $a->{cover} = 'mutated'; "https://resources.tidal.example/$a->{id}.jpg" } sub getFormat { 'flc' }
 package Plugins::Qobuz::API::Common;     sub getUrl { my ($c, $client, $t) = @_; "qobuz://$t->{id}.flac" } sub getImageFromImagesHash { $_[1]->{large} } sub QOBUZ_REFRESH_CACHE { 2 }
 package MockQobuzAPI;
-our ($qSearch, $qAlbum, $qFav, $qBought, @qAsked);
-sub getUserPurchases { my ($s, $cb) = @_; push @qAsked, 'purchases'; $cb->($qBought) }
-sub getTrackInfo { my ($s, $cb, $id) = @_; push @qAsked, "trackinfo $id"; $cb->($id eq '20541734' ? { title => 'Hooked On A Feeling', album => 'Guardians', albumId => '0886444541813' } : { title => $id }) }
+our ($qSearch, $qAlbum, $qFav, @qAsked);
 sub search { my ($s, $cb, $term, $type, $args) = @_; push @qAsked, "search $term $type $args->{limit} " . ($args->{_dontPreCache} ? 'raw' : 'cached'); $cb->($qSearch) }
 sub getAlbum { my ($s, $cb, $id) = @_; $cb->($qAlbum) }
 sub getUserFavoriteStatus { my ($s, $cb, $a) = @_; push @qAsked, "status $a->{item_id} $a->{_cacheAction}"; $cb->({ status => $qFav }) }
@@ -90,7 +88,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.6.69' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.6.68' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -181,24 +179,6 @@ ok('…and the day it first came out (release dates\' second source), not the st
 $MockQobuzAPI::qSearch = undef;
 $r = $ask->('search', service => 'qobuz', term => 'x');
 ok('Qobuz search not answering: an error, no count', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
-# Item 280: an album opened from My Purchases, which a search may not find — the account's own purchases.
-$MockQobuzAPI::qBought = { albums => { items => [{ id => 'g1', title => 'Guardians of the Galaxy: Awesome Mix Vol. 1', artist => { name => 'Blue Swede' }, streamable => 0 }, { title => 'no id' }] }, tracks => { items => [] } };
-$r = $ask->('purchases', service => 'qobuz');
-ok('Qobuz purchases: the bought albums by id, as search answers them (one not streamable too)',
-	$dispatch{'mallard purchases'}[0] == 0 && $r->{results}{count} == 1 && $r->{loops}{albums_loop}[0]{id} eq 'g1' && $r->{loops}{albums_loop}[0]{artist} eq 'Blue Swede' && $MockQobuzAPI::qAsked[-1] eq 'purchases');
-$MockQobuzAPI::qBought = undef;
-$r = $ask->('purchases', service => 'qobuz');
-ok('Qobuz purchases not answering: an error, no count (never "none")', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
-$r = $ask->('purchases', service => 'tidal');
-ok('purchases: Qobuz only', $r->{results}{error} && !defined $r->{results}{count});
-# …and the album a track is on, as Lyrion's Qobuz plugin itself knows it (its getTrackInfo, its own cache first).
-$r = $ask->('track', service => 'qobuz', id => '20541734');
-ok('a Qobuz track\'s album: the plugin\'s own answer, by id', $dispatch{'mallard track'}[0] == 0 && $r->{results}{album_id} eq '0886444541813'
-	&& $r->{results}{album} eq 'Guardians' && $MockQobuzAPI::qAsked[-1] eq 'trackinfo 20541734');
-$r = $ask->('track', service => 'qobuz', id => '99');
-ok('a track the plugin can\'t place: an error, no album', $r->{results}{error} && !defined $r->{results}{album_id} && $r->{done} == 1);
-$r = $ask->('track', service => 'qobuz', id => '1 OR 1');
-ok('a track id is digits only', $r->{results}{error} && !grep { /trackinfo 1 OR/ } @MockQobuzAPI::qAsked);
 
 $enabled{'Plugins::TIDAL::Plugin'} = 1;
 my $tidalRaw = { id => 77, title => 'Tungl', artists => [{ name => 'Eivør', type => 'MAIN' }], releaseDate => '2026-03-01', cover => 'abc', mediaMetadata => { tags => ['LOSSLESS', 'HIRES_LOSSLESS'] } };

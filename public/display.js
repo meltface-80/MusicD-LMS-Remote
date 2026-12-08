@@ -498,8 +498,8 @@
   checkSettings().then(() => { if (enabled) tick(); });
   setInterval(checkSettings, 60000);   // the wall on/off toggle rarely changes (was 30s)
   (function pollLoop() {
-    const delay = (enabled && playing) ? 2000 : 6000, go = async () => { if (enabled) await tick(); pollLoop(); };
-    if (window.__live) window.__live.wait(delay, go, () => zoneId || ""); else setTimeout(go, delay);   // woken by a change (item 276d)
+    const delay = (enabled && playing) ? 2000 : 6000;
+    setTimeout(async () => { if (enabled) await tick(); pollLoop(); }, delay);
   })();
   setInterval(paintProgress, 250);
 })();

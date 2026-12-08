@@ -64,7 +64,6 @@
   <link rel="stylesheet" href="/ui-prefs.css">
   <link rel="stylesheet" href="/cover-mark.css">
   <link rel="stylesheet" href="/split-screen.css">
-  <script src="/write-guard.js"></script>
   <script src="/split-layout.js"></script>
   <script src="/ui-prefs.js"></script>
 </head>
@@ -142,6 +141,9 @@
           </svg>
         </button>
 
+        <!-- Browse the online-library / Qobuz on the SERVER — opens the LMS
+             Material skin in the embedded frame (browsing + adding happens
+             through the server's own plugin). Q logomark (Arcticons, CC BY 4.0). -->
         <button id="live-playlists-toggle" class="icon-btn" aria-label="Dynamic Playlists" title="Dynamic Playlists">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1447,7 +1449,7 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Server settings <button class="settings-info-btn" data-info="The full Lyrion server settings (library, plugins, players, advanced…) opened inside this app, drawn by the Mallard skin in Mallard's look." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Server settings <button class="settings-info-btn" data-info="The full Lyrion server settings (library, plugins, players, advanced…) opened inside this app. Uses Material Skin's styled pages when the Material plugin is installed, or Lyrion's classic settings otherwise." aria-label="Info">ⓘ</button></span>
             <button class="action-btn primary" id="lms-open-settings" type="button" disabled>Open</button>
           </div>
           <div class="settings-sub" id="lms-settings-note" style="padding-top:6px"></div>
@@ -1900,7 +1902,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap">
 
-  <!-- Full-screen LMS server-settings frame: Lyrion's own pages through the Mallard skin (item 276). -->
+  <!-- Full-screen LMS server-settings frame (Material-styled when the
+       Material plugin is installed, classic Lyrion settings otherwise). -->
   <!-- LMS's plugins (lms-plugins.js), opened from Settings → LMS server; after the Settings overlay so it sits above it. -->
   <div id="plugins-overlay" class="settings-overlay hidden" role="dialog" aria-modal="true" aria-label="Plugins">
     <div class="settings-backdrop" data-plugins-close></div>
@@ -1936,7 +1939,6 @@
   <script src="/sharecard-layout.js"></script>
   <script src="/sharecard.js"></script>
   <script src="/play-watch.js"></script>
-  <script src="/live-events.js"></script>
   <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
   <script src="/cover-mark.js"></script>
@@ -1968,11 +1970,8 @@
   <script src="/marks-screen.js"></script>
   <script src="/bookmarks.js"></script>
   <script src="/diag-log.js"></script>
-  <script src="/live-app.js"></script>
   <script src="/lms-plugins.js"></script>
   <script src="/lms-embed-fix.js"></script>
-  <script src="/lyrion-skin.js"></script>
-  <script src="/lyrion-prefs.js"></script>
   <script src="/home-head.js"></script>
   <script src="/listen-later.js"></script>
   <script src="/album-page.js"></script>

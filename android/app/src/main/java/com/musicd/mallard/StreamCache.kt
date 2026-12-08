@@ -10,9 +10,7 @@ import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.SimpleCache
-import com.musicd.mallard.client.PhoneSeen
 import java.io.File
-import java.security.MessageDigest
 import java.util.TreeSet
 
 /**
@@ -50,45 +48,6 @@ object StreamCache {
         val len = ContentMetadata.getContentLength(sc.getContentMetadata(key))
         len > 0 && sc.isCached(key, 0, len)
     }.getOrDefault(false)
-
-    private val copies = object : LinkedHashMap<String, PhoneSeen.Copy>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PhoneSeen.Copy>?) = size > 32
-    }
-
-    /**
-     * The copy under [key] once it is wholly here (item 278): its length and SHA-256/SHA-1, read from the cache's own files,
-     * for the plugin to compare with the file it sent; null while only part of it is here (or no cache is open). Off the
-     * main thread: a hi-res track is hundreds of MB.
-     */
-    fun copyOf(key: String): PhoneSeen.Copy? = runCatching { read(key) }.getOrNull()
-
-    private fun read(key: String): PhoneSeen.Copy? {
-        val sc = cache ?: return null
-        val len = ContentMetadata.getContentLength(sc.getContentMetadata(key))
-        if (len <= 0 || !sc.isCached(key, 0, len)) return null
-        synchronized(copies) { copies[key] }?.takeIf { it.bytes == len }?.let { return it }
-        val s256 = MessageDigest.getInstance("SHA-256")
-        val s1 = MessageDigest.getInstance("SHA-1")
-        val buf = ByteArray(1 shl 16)
-        var at = 0L
-        for (span in sc.getCachedSpans(key)) {   // in order of position
-            val f = span.file ?: return null
-            if (span.position != at) return null
-            f.inputStream().use { ins ->
-                var left = span.length
-                while (left > 0) {
-                    val n = ins.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-                    if (n < 0) return null
-                    s256.update(buf, 0, n); s1.update(buf, 0, n); left -= n
-                }
-            }
-            at += span.length
-        }
-        if (at != len) return null
-        return PhoneSeen.Copy(len, hex(s256.digest()), hex(s1.digest())).also { synchronized(copies) { copies[key] = it } }
-    }
-
-    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
     /** The track under [key] let go: a copy that wouldn't play is never played again from here (fetched afresh). */
     fun remove(c: Context, key: String) { runCatching { get(c).removeResource(key) }.onFailure { Log.w(TAG, "couldn't let $key go", it) } }

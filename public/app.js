@@ -2349,8 +2349,8 @@ window.__qualityBadge = function (a) {
   // ----- Zones -----
   async function loadZones() {
     try {
-      const seq = loadZones.seq = (loadZones.seq || 0) + 1; const r = await fetch("/api/zones");
-      const j = await r.json(); if (seq !== loadZones.seq) return;   // asked again meanwhile (an event, the 30 s look): only the newest draws
+      const r = await fetch("/api/zones");
+      const j = await r.json();
       zones = j.zones || [];
       const prev = localStorage.getItem("rra-zone");
       zoneSel.innerHTML = "";
@@ -2369,7 +2369,7 @@ window.__qualityBadge = function (a) {
       selectedZoneId = (prev && zones.some(z => z.zone_id === prev)) ? prev : zones[0].zone_id;
       zoneSel.value = selectedZoneId;
     } catch (e) { /* status banner handles */ }
-  } window.__loadZones = loadZones; window.__loadQueue = (quiet) => document.getElementById("album-modal").classList.contains("tab-queue") && !document.getElementById("album-modal").classList.contains("hidden") ? loadQueue(quiet) : null;   // split-screen.js: a zone chosen in the other half
+  } window.__loadZones = loadZones;   // split-screen.js: a zone chosen in the other half
   // Styled yes/no confirm. Resolves true/false. Falls back to native confirm.
   function confirmDialog(message) {
     return new Promise((resolve) => {
@@ -2820,17 +2820,17 @@ window.__qualityBadge = function (a) {
     }
   }
 
-  async function loadQueue(quiet) {   // quiet: redrawn in place when the answer comes (a change Lyrion told of), no "Loading…"
+  async function loadQueue() {
     if (!currentSourceZoneId) return; const seq = loadQueue.seq = (loadQueue.seq || 0) + 1;   // only the newest load draws (item 236)
     const summary = document.getElementById("queue-summary");
     const list    = document.getElementById("queue-list");
     const empty   = document.getElementById("queue-empty");
-    if (!quiet) summary.textContent = "Loading queue…";
-    if (!quiet) list.innerHTML = "";
+    summary.textContent = "Loading queue…";
+    list.innerHTML = "";
     empty.classList.add("hidden");
     try {
       const r = await fetch(`/api/queue?zone=${encodeURIComponent(currentSourceZoneId)}`);
-      const j = await r.json(); if (seq !== loadQueue.seq) return; if (quiet) list.innerHTML = "";   // a newer load began meanwhile: it draws, never both
+      const j = await r.json(); if (seq !== loadQueue.seq) return;   // a newer load began meanwhile: it draws, never both
       const items = j.items || [];
       if (!items.length) {
         summary.textContent = "";
@@ -5876,7 +5876,7 @@ window.__qualityBadge = function (a) {
       if (!polling || me !== pollGen) return;
       await fetchState();
       if (!polling || me !== pollGen) return;
-      pollTimer = window.__live ? window.__live.wait(pollDelayMs(), loop, selectedZoneId) : setTimeout(loop, pollDelayMs());   // woken by a change (live-events.js, item 276d)
+      pollTimer = setTimeout(loop, pollDelayMs());
     };
     loop();
   }
@@ -6385,7 +6385,9 @@ window.__qualityBadge = function (a) {
       // how the browser can reach LMS, and over HTTPS too.
       lmsSettingsUrl = j.settings_path;
       lmsPane.status.textContent = j.host + ":" + j.port + (j.scanning ? " · scanning…" : " · connected");
-      lmsPane.note.textContent = "Lyrion's own settings pages, in Mallard's look (the Mallard skin).";
+      lmsPane.note.textContent = j.material
+        ? "Material Skin detected — opens Material's styled settings pages."
+        : "Opens Lyrion's classic settings pages. Install the Material Skin plugin on LMS for its styled version.";
       lmsPane.open.disabled = false;
     } catch (e) {
       lmsPane.status.textContent = "Not connected";
@@ -6439,10 +6441,15 @@ window.__qualityBadge = function (a) {
   });
   if (lmsPane.close) lmsPane.close.addEventListener("click", closeLmsFrame);
 
-  // Topbar / side-menu "Browse Qobuz on your server": the native Qobuz browser.
+  // Topbar / side-menu "Browse Qobuz on your server" → open the LMS Material
+  // skin in the same embedded frame. Browsing the catalogue and adding albums
+  // happens through the server's own Qobuz/Tidal plugin (this replaced the
+  // app's former in-app Qobuz tab). Needs the Material Skin plugin on LMS.
   const serverBrowseBtn = document.getElementById("server-browse-toggle");
   if (serverBrowseBtn) {
-    // It walks the LMS Qobuz plugin's menu in the app's own UI.
+    // Native Qobuz browser (walks the LMS Qobuz plugin's menu in the app's own
+    // UI). Replaces the old Material-frame deep-link — Material can't jump to the
+    // Qobuz app anyway (no app deep-link param), so we navigate the menu here.
     serverBrowseBtn.addEventListener("click", () => {
       if (window.__openQobuzBrowse) window.__openQobuzBrowse();
     });

@@ -63,8 +63,7 @@ sub pinned {
 
 sub _arch {
 	my $d = eval { Slim::Utils::OSDetect::details() } || {};
-	# the machine from POSIX::uname (never a forked `uname`: a fork of Lyrion's whole process, on its one thread)
-	my $m = $^O eq 'MSWin32' ? '' : (eval { require POSIX; (POSIX::uname())[4] } || '');
+	my $m = $^O eq 'MSWin32' ? '' : (eval { my $u = `uname -m 2>/dev/null`; chomp $u; $u } || '');
 	return archFor($d->{binArch}, $^O, $m);
 }
 
@@ -81,39 +80,6 @@ sub digest {
 }
 
 sub _matches { my ($file, $want256, $want1) = @_; my ($k, $h) = digest($file); defined $h && $h eq ($k eq 'sha256' ? $want256 : $want1) }
-
-# digest a time slice at a time (Slices.pm, item 276f: the engine is tens of MB, hashed at every start; a phone's track, item
-# 278, can be hundreds): [cb]->(kind, hex), or () when [file] can't be read.
-use constant CHUNK => 262144;
-sub digestSliced {
-	my ($file, $cb) = @_;
-	require Time::HiRes; require Plugins::MallardHelper::Slices;   # Lyrion's side only (plain Perl reads the pure half)
-	my $fh;
-	open($fh, '<', $file) or return $cb->();
-	binmode $fh;
-	my ($kind, $d) = eval { require Digest::SHA; ('sha256', Digest::SHA->new(256)) };
-	($kind, $d) = ('sha1', do { require Digest::SHA1; Digest::SHA1->new }) unless $d;
-	Plugins::MallardHelper::Slices::run('Digest of ' . (split m{[/\\]}, $file)[-1], [ sub {
-		my $deadline = shift;
-		while (1) {
-			my $n = read($fh, my $buf, CHUNK);
-			die "$file couldn't be read: $!\n" unless defined $n;
-			return 0 unless $n;
-			$d->add($buf);
-			return 1 if Plugins::MallardHelper::Slices::now() >= $deadline;
-		}
-	} ], sub {
-		my ($ok) = @_;
-		close $fh;
-		$ok ? $cb->($kind, $d->hexdigest) : $cb->();
-	});
-}
-
-# _matches a time slice at a time: [cb]->(1|0).
-sub _check {
-	my ($file, $want256, $want1, $cb) = @_;
-	digestSliced($file, sub { my ($kind, $hex) = @_; $cb->(defined $hex && $hex eq ($kind eq 'sha256' ? $want256 : $want1) ? 1 : 0) });
-}
 
 # [gz] unpacked to [out] (gzip by hand over Compress::Raw::Zlib, as Lyrion's own: never IO::Uncompress). 1 or 0.
 sub gunzip {
@@ -148,16 +114,10 @@ sub ensure {
 	my $f = $pin->{files}{$arch} or return $cb->(undef, "this build has no engine for $arch");
 	my $dir = _dir() . '/bin';
 	my $bin = "$dir/musicdnet-$pin->{build}-$arch" . ($f->{exe} ? '.exe' : '');
+	return $cb->($bin) if -f $bin && _matches($bin, $f->{bin256}, $f->{bin1});
 	push @waiting, $cb;
-	return if @waiting > 1;   # one look and one download, however often asked
+	return if @waiting > 1;   # one download, however often asked
 	my $done = sub { my @r = @_; my @w = @waiting; @waiting = (); $_->(@r) for @w };
-	return _check($bin, $f->{bin256}, $f->{bin1}, sub { $_[0] ? $done->($bin) : _fetch($pin, $arch, $f, $dir, $bin, $done) }) if -f $bin;
-	_fetch($pin, $arch, $f, $dir, $bin, $done);
-}
-
-# The engine downloaded to [bin], checked, unpacked and checked again: [done]->(bin) or ->(undef, why).
-sub _fetch {
-	my ($pin, $arch, $f, $dir, $bin, $done) = @_;
 	File::Path::mkpath($dir) unless -d $dir;
 	my $gz = "$bin.gz.part";
 	unlink $gz;
@@ -176,19 +136,15 @@ sub _fetch {
 			my $code = eval { $http->response->code } || 0;
 			return $done->(undef, "couldn't download the engine: HTTP $code") unless $code == 200;
 			return $done->(undef, "the engine download came back the wrong size") unless -s $gz && -s $gz == $f->{size};
-			_check($gz, $f->{gz256}, $f->{gz1}, sub {
-				return $done->(undef, "the engine download didn't match the plugin's checksum") unless $_[0];
-				my $tmp = "$bin.part";
-				return $done->(undef, "the engine download couldn't be unpacked") unless gunzip($gz, $tmp);
-				unlink $gz;
-				_check($tmp, $f->{bin256}, $f->{bin1}, sub {
-					return $done->(undef, "the unpacked engine didn't match the plugin's checksum") unless $_[0];
-					chmod 0755, $tmp;
-					rename($tmp, $bin) or return $done->(undef, "couldn't keep the engine: $!");
-					$log->info("Tailscale engine $pin->{build} for $arch ready") if $log;
-					$done->($bin);
-				});
-			});
+			return $done->(undef, "the engine download didn't match the plugin's checksum") unless _matches($gz, $f->{gz256}, $f->{gz1});
+			my $tmp = "$bin.part";
+			return $done->(undef, "the engine download couldn't be unpacked") unless gunzip($gz, $tmp);
+			unlink $gz;
+			return $done->(undef, "the unpacked engine didn't match the plugin's checksum") unless _matches($tmp, $f->{bin256}, $f->{bin1});
+			chmod 0755, $tmp;
+			rename($tmp, $bin) or return $done->(undef, "couldn't keep the engine: $!");
+			$log->info("Tailscale engine $pin->{build} for $arch ready") if $log;
+			$done->($bin);
 		},
 		onError => sub { unlink $gz; $done->(undef, "couldn't download the engine: " . ($_[1] // 'no answer')) } });
 }

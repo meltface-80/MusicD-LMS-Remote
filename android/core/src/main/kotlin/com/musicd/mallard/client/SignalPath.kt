@@ -39,38 +39,15 @@ data class Signal(val lines: List<String>, val steps: List<SignalStep>) {
  * "" for none, item 184), so the path says how THIS copy was made. Sent to the plugin, which says whether it is what was made.
  */
 data class PhoneSeen(val decoder: String?, val pcm: String?, val rate: Int?, val channels: Int?, val headerGainDb: Double?,
-                     val gainDb: Double?, val usb: Boolean, val outRate: Int?, val outBits: Int?, val made: String? = null,
-                     val whole: Copy? = null, val clipped: Long? = null, val gainBy: String? = null, val gainBackDb: Double? = null) {
-    /**
-     * The phone's copy of the file it plays, once it holds it whole (item 278): its length and digests, which the plugin
-     * compares with its own file — the tick is the phone's copy being the plugin's, byte for byte.
-     */
-    data class Copy(val bytes: Long, val sha256: String, val sha1: String)
-
+                     val gainDb: Double?, val usb: Boolean, val outRate: Int?, val outBits: Int?, val made: String? = null) {
     fun json(): JSONObject = JSONObject().apply {
         decoder?.let { put("decoder", it) }; pcm?.let { put("pcm", it) }; rate?.let { put("rate", it) }; channels?.let { put("ch", it) }
         headerGainDb?.let { put("header_gain_db", it) }; gainDb?.let { put("gain_db", it) }
         put("out", if (usb) "usb" else "android"); outRate?.let { put("out_rate", it) }; outBits?.let { put("out_bits", it) }
         made?.let { put("made", it) }
-        whole?.let { put("bytes", it.bytes); put("sha256", it.sha256); put("sha1", it.sha1) }
-        clipped?.let { put("clipped", it) }; gainBy?.let { put("gain_by", it) }; gainBackDb?.let { put("gain_back_db", it) }
     }
 
     companion object {
-        /**
-         * The header gain of an Opus stream in dB, from its OWN OpusHead (the format's first initialisation data; item 278:
-         * never a value kept from whichever decoder was made last): the output gain at bytes 16–17, signed Q7.8, little-endian.
-         * Null for anything that isn't an OpusHead.
-         */
-        fun headerGainDb(head: ByteArray?): Double? {
-            if (head == null || head.size < 19 || String(head, 0, 8, Charsets.US_ASCII) != "OpusHead") return null
-            val q78 = ((head[16].toInt() and 0xff) or (head[17].toInt() shl 8)).toShort()
-            return q78 / 256.0
-        }
-
-        /** Whether [decoder] is Mallard's own libopus, which hands the header gain on to be given back (OpusGain). */
-        fun ownOpus(decoder: String?): Boolean = decoder != null && decoder.startsWith("libopus")
-
         /** A decoder's PCM as the plugin names it: "float", or its bits. */
         fun pcmOf(floatOut: Boolean, bits: Int?): String? = if (floatOut) "float" else bits?.takeIf { it > 0 }?.toString()
 

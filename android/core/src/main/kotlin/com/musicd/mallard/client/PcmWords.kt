@@ -21,21 +21,11 @@ object PcmWords {
     fun of24(raw: Int): Int = raw shl 8
     fun of8(unsigned: Int): Int = ((unsigned and 0xff) - 128) shl 24
 
-    private val over = java.util.concurrent.atomic.AtomicLong()
-
-    /**
-     * The samples [of] has held at full scale since the app started: a value over 1.0 or under −1, a hard clip (a gain up:
-     * ReplayGain over 0 dB). Counted, for the signal path to say (item 278, Mandarin's item 585); any thread.
-     */
-    val clipped: Long get() = over.get()
-
-    /** A value in [-1, 1) as a word: × 2³¹, to the nearest, held to the word's range (1.0 and over: the largest, counted). */
+    /** A value in [-1, 1) as a word: × 2³¹, to the nearest, held to the word's range (1.0 and over: the largest). */
     fun of(v: Double): Int {
         if (v.isNaN()) return 0
         val x = Math.round(v * FULL)
-        if (x > Int.MAX_VALUE) { if (x > FULL.toLong()) over.incrementAndGet(); return Int.MAX_VALUE }
-        if (x < Int.MIN_VALUE) { over.incrementAndGet(); return Int.MIN_VALUE }
-        return x.toInt()
+        return if (x > Int.MAX_VALUE) Int.MAX_VALUE else if (x < Int.MIN_VALUE) Int.MIN_VALUE else x.toInt()
     }
 
     /** A word as a value in [-1, 1). */

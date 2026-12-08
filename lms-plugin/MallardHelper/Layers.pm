@@ -172,64 +172,47 @@ sub _better {   # how good a copy is, best first
 }
 
 # Group [index]'s records (versionOf on the copies, versionCount on the main) and set index.shown; [chosen] is the
-# store's { mains: { groupKey => copyKey } }. The same work is done in pieces by Index.pm, a time slice at a time (item
-# 276f): versionKey per record, versionSets per key, setVersions once — what this does whole.
+# store's { mains: { groupKey => copyKey } }.
 sub applyVersions {
 	my ($index, $chosen) = @_;
-	my (%byKey, @keys);
-	for my $r (@{ $index->{records} }) { my $k = versionKey($r); next unless defined $k; push @keys, $k unless $byKey{$k}; push @{ $byKey{$k} }, $r }
-	return setVersions($index, [ map { @{ versionSets($byKey{$_}, $_, $chosen) } } @keys ]);
-}
-
-# The key [r] groups by, or undef when it groups with none (no artist, or no title left).
-sub versionKey {
-	my $r = shift;
-	return undef if _artistOf($r) !~ /\S/;
-	my $k = groupKey($r);
-	return length((split /\|/, $k, 2)[1] // '') ? $k : undef;
-}
-
-# The sets of copies among [list] (the records of one key [k]): [[main, every copy…]], each of two or more. Changes nothing.
-sub versionSets {
-	my ($list, $k, $chosen) = @_;
 	$chosen = ($chosen && $chosen->{mains}) || {};
-	return [] if @$list < 2;
-	my @parent = (0 .. $#$list);
-	my $find; $find = sub { my $i = shift; while ($parent[$i] != $i) { $i = $parent[$i] = $parent[$parent[$i]] } $i };
-	my @plain = grep { !_edition($list->[$_]) || _compilation($list->[$_]) } 0 .. $#$list;
-	my @eds   = grep {  _edition($list->[$_]) && !_compilation($list->[$_]) } 0 .. $#$list;
-	for my $i (0 .. $#$list) { for my $j ($i + 1 .. $#$list) { my $g = _group($list->[$i]); $parent[$find->($i)] = $find->($j) if length $g && $g eq _group($list->[$j]) } }   # one release group
-	for my $i (@plain) { for my $j (@plain) { $parent[$find->($i)] = $find->($j) if $i < $j && _joins($list->[$i], $list->[$j]) } }
-	my %albums = map { $find->($_) => 1 } @plain;
-	my $clash = sub {   # whether [i] and the album [to] is in name different release groups
-		my ($i, $to) = @_;
-		my $g = _group($list->[$i]);
-		return 0 unless length $g;
-		for my $j (0 .. $#$list) { my $h = _group($list->[$j]); return 1 if $find->($j) == $find->($to) && length $h && $h ne $g }
-		return 0;
-	};
-	if (keys(%albums) <= 1) { for my $i (@eds) { my $to = @plain ? $plain[0] : $eds[0]; $parent[$find->($i)] = $find->($to) unless $clash->($i, $to) } }
-	my (%sets, @setOrder, @out);
-	for my $i (0 .. $#$list) { my $s = $find->($i); push @setOrder, $s unless $sets{$s}; push @{ $sets{$s} }, $list->[$i] }
-	undef $find;
-	for my $s (@setOrder) {
-		my $set = $sets{$s};
-		next if @$set < 2;
-		my ($main) = grep { ($chosen->{$k} // '') eq copyKey($_) } @$set;
-		($main) = sort { _better($a, $b) } @$set unless $main;
-		push @out, [ $main, @$set ];
+	my (%byKey, @keys);
+	for my $r (@{ $index->{records} }) {
+		delete $r->{versionOf}; delete $r->{versionCount};
+		next if _artistOf($r) !~ /\S/;
+		my $k = groupKey($r);
+		next unless length((split /\|/, $k, 2)[1] // '');
+		push @keys, $k unless $byKey{$k};
+		push @{ $byKey{$k} }, $r;
 	}
-	return \@out;
-}
-
-# [index]'s records marked from [sets] (versionSets' answers), every other mark cleared, and index.shown: all at once.
-sub setVersions {
-	my ($index, $sets) = @_;
-	for my $r (@{ $index->{records} }) { delete $r->{versionOf}; delete $r->{versionCount} }
-	for my $set (@$sets) {
-		my ($main, @all) = @$set;
-		for my $r (@all) { $r->{versionOf} = $main->{offset} unless refaddr($r) == refaddr($main) }
-		$main->{versionCount} = 0 + @all;
+	for my $k (@keys) {
+		my $list = $byKey{$k};
+		next if @$list < 2;
+		my @parent = (0 .. $#$list);
+		my $find; $find = sub { my $i = shift; while ($parent[$i] != $i) { $i = $parent[$i] = $parent[$parent[$i]] } $i };
+		my @plain = grep { !_edition($list->[$_]) || _compilation($list->[$_]) } 0 .. $#$list;
+		my @eds   = grep {  _edition($list->[$_]) && !_compilation($list->[$_]) } 0 .. $#$list;
+		for my $i (0 .. $#$list) { for my $j ($i + 1 .. $#$list) { my $g = _group($list->[$i]); $parent[$find->($i)] = $find->($j) if length $g && $g eq _group($list->[$j]) } }   # one release group
+		for my $i (@plain) { for my $j (@plain) { $parent[$find->($i)] = $find->($j) if $i < $j && _joins($list->[$i], $list->[$j]) } }
+		my %albums = map { $find->($_) => 1 } @plain;
+		my $clash = sub {   # whether [i] and the album [to] is in name different release groups
+			my ($i, $to) = @_;
+			my $g = _group($list->[$i]);
+			return 0 unless length $g;
+			for my $j (0 .. $#$list) { my $h = _group($list->[$j]); return 1 if $find->($j) == $find->($to) && length $h && $h ne $g }
+			return 0;
+		};
+		if (keys(%albums) <= 1) { for my $i (@eds) { my $to = @plain ? $plain[0] : $eds[0]; $parent[$find->($i)] = $find->($to) unless $clash->($i, $to) } }
+		my (%sets, @setOrder);
+		for my $i (0 .. $#$list) { my $s = $find->($i); push @setOrder, $s unless $sets{$s}; push @{ $sets{$s} }, $list->[$i] }
+		for my $s (@setOrder) {
+			my $set = $sets{$s};
+			next if @$set < 2;
+			my ($main) = grep { ($chosen->{$k} // '') eq copyKey($_) } @$set;
+			($main) = sort { _better($a, $b) } @$set unless $main;
+			for my $r (@$set) { $r->{versionOf} = $main->{offset} unless refaddr($r) == refaddr($main) }
+			$main->{versionCount} = 0 + @$set;
+		}
 	}
 	$index->{shown} = [ grep { !defined $_->{versionOf} } @{ $index->{records} } ];
 	return $index;

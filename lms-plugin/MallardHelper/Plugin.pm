@@ -59,7 +59,7 @@ use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.69';
+use constant VERSION => '1.6.68';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -97,7 +97,6 @@ sub initPlugin {
 	Plugins::MallardHelper::ApiDiagnostics::init();
 	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
-	Plugins::MallardHelper::Events::init($log);   # what changed, as it changes (item 276d)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
 	Plugins::MallardHelper::ResumeInPlace::init($log);   # a paused phone goes on where it stopped (item 259)
 	Plugins::MallardHelper::VolumeCap::init($log);   # each player's maximum volume, held inside Lyrion (item 267)
@@ -112,8 +111,6 @@ sub initPlugin {
 	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
 	Plugins::MallardHelper::FileTags::init($log);       # tags read from the music files (item 157)
 	Plugins::MallardHelper::ApiApps::init($log);
-	Plugins::MallardHelper::LyrionSkin::init($log);
-	Plugins::MallardHelper::LyrionPrefs::init($log);   # Lyrion's settings in the apps (item 276e)   # Mallard as one of Lyrion's skins (item 276)
 	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)
 	Plugins::MallardHelper::ApiListenLater::init($log);
 	Plugins::MallardHelper::ArtStore::init($log);

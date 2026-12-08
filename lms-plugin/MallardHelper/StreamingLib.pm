@@ -35,18 +35,7 @@ sub identify {
 	my $url = _s($q->{url});
 	return { service => 'tidal', id => $1, title => $title, artist => $artist } if $url =~ m{^tidal://album:([A-Za-z0-9_-]+)}i;
 	return { service => 'qobuz', token => Plugins::MallardHelper::JS::str($q->{token}), title => $title, artist => $artist } if _t($q->{token});
-	if ($url =~ m{^qobuz://}i || (defined $q->{service} && !ref $q->{service} && $q->{service} eq 'qobuz')) {
-		# its row's own token (item 280): the album's tracks, each qobuz://<track id>, name it as Lyrion knows it
-		my $go = _s($q->{go});
-		return length $title && (length $artist || length $go) ? { service => 'qobuz', title => $title, artist => $artist, (length $go ? (go => $go) : ()) } : undef;
-	}
-	return undef;
-}
-
-# The first track [rows] (an album's page, as the engine reads it) carry, as Lyrion's Qobuz plugin addresses it
-# (qobuz://<id>.<ext>): its id, or undef. lib/streaminglib.js qobuzTrackOf.
-sub qobuzTrackOf {
-	for my $r (@{ ref $_[0] eq 'ARRAY' ? $_[0] : [] }) { return "$1" if ref $r eq 'HASH' && _s($r->{url}) =~ m{^qobuz://([0-9]+)\.}i }
+	return length $title && length $artist ? { service => 'qobuz', title => $title, artist => $artist } : undef if $url =~ m{^qobuz://}i || (defined $q->{service} && !ref $q->{service} && $q->{service} eq 'qobuz');
 	return undef;
 }
 
@@ -99,19 +88,6 @@ sub qobuzIdOf {
 	$narrow->(sub { _s($_[0]{year}) eq $who->{year} }) if length $who->{year};
 	$narrow->(sub { ((Plugins::MallardHelper::JS::num($_[0]{hires}) // 0) == 1 ? 1 : 0) == $t->{hires} });
 	return @found ? _s($found[0]{id}) : undef;
-}
-# The album among the account's own Qobuz PURCHASES [albums] a row names (item 280; lib/streaminglib.js purchaseIdOf): as
-# qobuzIdOf, else the ONE bought album of that title whoever it credits; undef when two bought albums share it.
-sub purchaseIdOf {
-	my ($albums, $title, $artist) = @_;
-	my $id = qobuzIdOf($albums, $title, $artist);
-	return $id if defined $id;
-	my $want = _norm(cleanTitle($title)->{title});
-	return undef unless length $want;
-	my %ids = map { (_s($_->{id}) => 1) } grep { ref $_ eq 'HASH' && defined $_->{id} && _s($_->{id}) ne ''
-		&& (_norm($_->{title}) eq $want || _norm(_s($_->{title}) . ' ' . _s($_->{version})) eq $want) } @{ ref $albums eq 'ARRAY' ? $albums : [] };
-	my @ids = keys %ids;
-	return @ids == 1 ? $ids[0] : undef;
 }
 sub qobuzTerm { my ($title, $artist) = @_; Plugins::MallardHelper::JS::trim((_artistsOf($artist)->{names}[0] // '') . ' ' . cleanTitle($title)->{title}) }
 
