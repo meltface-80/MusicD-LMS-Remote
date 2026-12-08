@@ -66,7 +66,8 @@ sub updateFavorite { my ($s, $cb, @what) = @_; push @main::tidalUpdates, "@what"
 package Plugins::TIDAL::API;             sub getImageUrl { my ($c, $a) = @_; $a->{cover} = 'mutated'; "https://resources.tidal.example/$a->{id}.jpg" } sub getFormat { 'flc' }
 package Plugins::Qobuz::API::Common;     sub getUrl { my ($c, $client, $t) = @_; "qobuz://$t->{id}.flac" } sub getImageFromImagesHash { $_[1]->{large} } sub QOBUZ_REFRESH_CACHE { 2 }
 package MockQobuzAPI;
-our ($qSearch, $qAlbum, $qFav, @qAsked);
+our ($qSearch, $qAlbum, $qFav, $qBought, @qAsked);
+sub getUserPurchases { my ($s, $cb) = @_; push @qAsked, 'purchases'; $cb->($qBought) }
 sub search { my ($s, $cb, $term, $type, $args) = @_; push @qAsked, "search $term $type $args->{limit} " . ($args->{_dontPreCache} ? 'raw' : 'cached'); $cb->($qSearch) }
 sub getAlbum { my ($s, $cb, $id) = @_; $cb->($qAlbum) }
 sub getUserFavoriteStatus { my ($s, $cb, $a) = @_; push @qAsked, "status $a->{item_id} $a->{_cacheAction}"; $cb->({ status => $qFav }) }
@@ -179,6 +180,16 @@ ok('…and the day it first came out (release dates\' second source), not the st
 $MockQobuzAPI::qSearch = undef;
 $r = $ask->('search', service => 'qobuz', term => 'x');
 ok('Qobuz search not answering: an error, no count', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
+# Item 280: an album opened from My Purchases, which a search may not find — the account's own purchases.
+$MockQobuzAPI::qBought = { albums => { items => [{ id => 'g1', title => 'Guardians of the Galaxy: Awesome Mix Vol. 1', artist => { name => 'Blue Swede' }, streamable => 0 }, { title => 'no id' }] }, tracks => { items => [] } };
+$r = $ask->('purchases', service => 'qobuz');
+ok('Qobuz purchases: the bought albums by id, as search answers them (one not streamable too)',
+	$dispatch{'mallard purchases'}[0] == 0 && $r->{results}{count} == 1 && $r->{loops}{albums_loop}[0]{id} eq 'g1' && $r->{loops}{albums_loop}[0]{artist} eq 'Blue Swede' && $MockQobuzAPI::qAsked[-1] eq 'purchases');
+$MockQobuzAPI::qBought = undef;
+$r = $ask->('purchases', service => 'qobuz');
+ok('Qobuz purchases not answering: an error, no count (never "none")', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
+$r = $ask->('purchases', service => 'tidal');
+ok('purchases: Qobuz only', $r->{results}{error} && !defined $r->{results}{count});
 
 $enabled{'Plugins::TIDAL::Plugin'} = 1;
 my $tidalRaw = { id => 77, title => 'Tungl', artists => [{ name => 'Eivør', type => 'MAIN' }], releaseDate => '2026-03-01', cover => 'abc', mediaMetadata => { tags => ['LOSSLESS', 'HIRES_LOSSLESS'] } };

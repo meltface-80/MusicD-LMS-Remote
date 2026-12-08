@@ -89,6 +89,19 @@ sub qobuzIdOf {
 	$narrow->(sub { ((Plugins::MallardHelper::JS::num($_[0]{hires}) // 0) == 1 ? 1 : 0) == $t->{hires} });
 	return @found ? _s($found[0]{id}) : undef;
 }
+# The album among the account's own Qobuz PURCHASES [albums] a row names (item 280; lib/streaminglib.js purchaseIdOf): as
+# qobuzIdOf, else the ONE bought album of that title whoever it credits; undef when two bought albums share it.
+sub purchaseIdOf {
+	my ($albums, $title, $artist) = @_;
+	my $id = qobuzIdOf($albums, $title, $artist);
+	return $id if defined $id;
+	my $want = _norm(cleanTitle($title)->{title});
+	return undef unless length $want;
+	my %ids = map { (_s($_->{id}) => 1) } grep { ref $_ eq 'HASH' && defined $_->{id} && _s($_->{id}) ne ''
+		&& (_norm($_->{title}) eq $want || _norm(_s($_->{title}) . ' ' . _s($_->{version})) eq $want) } @{ ref $albums eq 'ARRAY' ? $albums : [] };
+	my @ids = keys %ids;
+	return @ids == 1 ? $ids[0] : undef;
+}
 sub qobuzTerm { my ($title, $artist) = @_; Plugins::MallardHelper::JS::trim((_artistsOf($artist)->{names}[0] // '') . ' ' . cleanTitle($title)->{title}) }
 
 1;
