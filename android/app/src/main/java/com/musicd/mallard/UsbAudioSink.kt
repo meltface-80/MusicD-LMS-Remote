@@ -7,6 +7,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import com.musicd.mallard.client.OpusGain
 import com.musicd.mallard.client.PcmWords
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -42,6 +43,14 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
     private var words = false                // PCM carried as 32-bit words (WordsSink), not as float
     private var settle: ByteBuffer? = null   // the silence still to go ahead of the music, at a change of rate
     private var afterSilence = 0L            // the frames the DAC has taken once that silence is played
+    // The Opus header's gain of what reaches the DAC (item 278, Mandarin's item 585): never in the samples, where it would
+    // clip; the DAC's own volume gives it back (UsbDriver.owe) once the frames ahead of the track are played, or a DAC with
+    // none, the software volume as far as ×1.
+    private var owed = 0.0
+    private var dacOwed = 0.0
+    private var dacAt = -1L
+
+    init { SignalCheck.usbSink = this }
 
     private fun wantUsb(f: Format): Boolean =
         Store.usbDirect(context) && UsbDac.device() != null && f.sampleMimeType == MimeTypes.AUDIO_RAW &&
@@ -60,10 +69,15 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             // Going on at the rate playing: its stream kept, as Android's own sink keeps its track.
             words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             drained = false
+            // The DAC's volume takes the new track's gain as its first frame is heard: what is in the ring before it first.
+            owed = OpusGain.db(inputFormat.initializationData.firstOrNull())
+            dacOwed = owed; dacAt = UsbDriver.played() + UsbDriver.pending()
             SignalCheck.out(true, rate, UsbDriver.current?.bits)
             return
         }
         val change = usb
+        owed = if (wantUsb(inputFormat)) OpusGain.db(inputFormat.initializationData.firstOrNull()) else 0.0
+        UsbDriver.owedDb = owed; dacAt = -1   // set before the open, which sets the DAC's volume ahead of the first note
         if (wantUsb(inputFormat) && UsbDriver.open(context, inputFormat.sampleRate)) {
             usb = true; words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             rate = inputFormat.sampleRate; channels = inputFormat.channelCount
@@ -99,6 +113,7 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         if (!usb) return inner.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
         if (UsbDriver.dead() || !UsbDriver.active) throw AudioSink.WriteException(-1, Format.Builder().setSampleRate(rate).build(), true)
+        due()
         settle?.let { sil ->
             val n = UsbDriver.write(sil, sil.position(), sil.remaining())
             if (n < 0) throw AudioSink.WriteException(n, Format.Builder().setSampleRate(rate).build(), true)
@@ -123,13 +138,33 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
         if (out.capacity() < need) out = ByteBuffer.allocateDirect(need).order(ByteOrder.LITTLE_ENDIAN)
         out.clear()
         val src = buffer.duplicate().order(if (words) ByteOrder.LITTLE_ENDIAN else ByteOrder.nativeOrder())
-        // 1 (a DAC with its own volume control, or fixed volume) leaves the samples untouched.
-        val gain = UsbDriver.softwareGain().toDouble()
+        // 1 (a DAC with its own volume control, or fixed volume) leaves the samples untouched; a software volume takes the
+        // Opus header's gain on, as far as ×1.
+        val slider = UsbDriver.softwareGain().toDouble()
+        val gain = if (owed != 0.0 && UsbDriver.softwareVolume) OpusGain.software(slider, owed) else slider
         for (i in 0 until samples) {
             val w = if (words) PcmWords.scaled(src.getInt(), gain) else PcmWords.of(src.getFloat().toDouble() * gain)
             PcmWords.put(out, w, subslot)
         }
         out.flip()
+    }
+
+    /** The DAC's own volume given the Opus gain of the track reaching it, once the frames ahead of it are played. */
+    private fun due() {
+        if (dacAt >= 0 && UsbDriver.played() >= dacAt) { dacAt = -1; if (UsbDriver.owedDb != dacOwed) UsbDriver.owe(dacOwed) }
+    }
+
+    /**
+     * Where the Opus header's gain of the track playing went, and how much of it (item 278), for the signal path:
+     * [OpusGain.DAC], [OpusGain.SOFTWARE] or [OpusGain.NONE] (fixed volume); null when not playing to the DAC.
+     */
+    fun gainBack(): Pair<String, Double>? {
+        if (!usb) return null
+        return when {
+            UsbDriver.hasVolume && !UsbDriver.fixed() -> OpusGain.DAC to UsbDriver.givenDb
+            UsbDriver.softwareVolume -> UsbDriver.softwareGain().toDouble().let { g -> OpusGain.SOFTWARE to OpusGain.given(g, OpusGain.software(g, owed)) }
+            else -> OpusGain.NONE to 0.0
+        }
     }
 
     private fun stopUsb() { UsbDriver.flush(); startSet = false; drained = false; outFor = null; settle = null; afterSilence = 0 }

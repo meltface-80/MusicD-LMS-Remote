@@ -225,6 +225,12 @@ tags, no automatic releases, no cluttered history.
   `mallard.yml`) because Android's decoder gives 16-bit; the renderers prefer
   extensions. Keep the proguard keeps (`SimpleDecoderOutputBuffer` is called
   back by name from native code). The server encodes from `-sample_fmt flt`.
+  THE HEADER GAIN IS NEVER APPLIED IN THE DECODER (item 278, Mandarin's 585): `opusInit` gets 0, `OpusDecoder.head` rides on
+  the output format's initializationData, and the sink gives it back where it can't clip — WordsSink in float, unclamped, to
+  Android's track; UsbAudioSink by the DAC's volume (`UsbDriver.owe`, core `OpusGain`) or the software volume. No value
+  "of the last decoder" anywhere: SignalCheck keeps decoder and input PER MEDIA PERIOD. THE SIGNAL PATH'S TICK (SignalPath.pm)
+  is the phone's copy BEING the plugin's file (mark, the file's own bitrate, length and digest — StreamCache.copyOf, ApiSignal
+  facts, hashed in Slices); nothing is taken on the phone's word.
 - **Music on device** (owner, item 47; Mandarin's): `LocalMusic` reads ONE folder chosen with the document picker (its
   persisted read grant; no storage permission), keeps local-music.json + local-art/, keys albums with core
   `PhoneAlbumKeys`; core `PhoneMusic` makes its tiles (offsets -1, -2… — `HomeKept.phoneKey` turns a tile back into its

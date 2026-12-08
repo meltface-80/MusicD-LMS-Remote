@@ -1583,6 +1583,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+278. **The signal path's tick: three flaws** (owner, 8 Dec, "Mallard: three signal-path flaws"). (1) The plugin ticked the
+     phone's step on the rate and the header gain alone — the gain even taken from the phone when the plugin had no file —
+     never the decoder, the file's own bitrate, the copy's mark or its bytes. Now the tick is the phone's copy being the
+     plugin's file: what was made read from the plugin's own file (its ENCODER_OPTIONS bitrate too), a header gain only
+     from Mallard's libopus, the mark equal, and the copy's length and SHA-256/SHA-1 equal to the file's (the phone sends
+     them once its copy is whole, asking again until then; the plugin hashes in time slices). What differs is "Not what
+     was sent"; what can't be told yet is "Not confirmed yet", pending. (2) The header gain the phone reported was a
+     static "last decoder made" value (gapless: the next track's): the decoder and input are kept per media period and the
+     gain read from the playing item's own OpusHead. (3) The header's +3 dB (and a ReplayGain boost) was clipped at full
+     scale — on the USB path, and on Android's too (every sample went through a 32-bit word): Mandarin's item 585 — our
+     libopus decodes at 0 and hands the OpusHead on; Android's path gives it back in float, unclamped; a DAC by its own
+     volume (as far as its top), or the software volume (as far as ×1), fixed volume not at all (said); samples still
+     held at full scale are counted and said (lossy, no tick). — *On dev (testing).*
 277. **Lyrion's settings pages: blank in Mallard, unusable in the web app** (owner, 7 Dec: "Mallard app failed to open
      Lyrion settings"; "Mallard webpage does open Lyrion settings but is badly formatted and unresponsive"). Since item
      276 every Lyrion page the apps open goes through the Mallard skin, and Default's settings index is a desktop frame
