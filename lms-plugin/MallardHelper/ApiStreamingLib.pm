@@ -9,6 +9,7 @@ package Plugins::MallardHelper::ApiStreamingLib;
 # read-back lags). The album the page names: StreamingLib.pm (the pure half, held to the server's by the parity test).
 
 use strict;
+use Plugins::MallardHelper::ApiApps;
 use Plugins::MallardHelper::ApiQobuz;
 use Plugins::MallardHelper::Discography;
 use Plugins::MallardHelper::Ask;
@@ -117,24 +118,40 @@ sub change {
 	});
 }
 
-# A Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), else among the account's
-# purchases (item 280), kept half an hour, put in
-# [a]{id}; then [then]. A row with a token keeps the token's way unless [any] (the album page's facts, item 137).
+# A Qobuz row has no id. Found AS LYRION KNOWS IT first (item 280): a row's own token [a]{go} read through the engine,
+# its first track's qobuz://<id>, and Lyrion's Qobuz plugin's own answer for that track's album (`mallard track`); else by
+# this plugin's own Qobuz search on its names (ById.pm; item 102), else among the account's purchases. Kept half an hour,
+# put in [a]{id}; then [then]. A row with a Qobuz token keeps the token's way unless [any] (the album page's facts, item 137).
 sub findId {
 	my ($a, $client, $then, $any) = @_;
-	return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && ($any || !defined $a->{token}) && length $a->{title} && length $a->{artist};
+	return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && ($any || !defined $a->{token}) && length $a->{title}
+		&& (length $a->{artist} || defined $a->{go});
 	my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
 	my $kept = $ids{$k};
 	if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
 	my $found = sub { my $id = shift; if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } } $then->() };
-	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
-		my $r = shift;
-		my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
-		return $found->($id) if defined $id;
-		# Not found by the search: the account's own purchases (item 280: an album opened from My Purchases).
-		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'purchases', 'service:qobuz'], sub {
-			my $p = shift;
-			$found->($p && defined $p->{count} ? Plugins::MallardHelper::StreamingLib::purchaseIdOf($p->{albums_loop} || [], $a->{title}, $a->{artist}) : undef);
+	my $byNames = sub {
+		return $found->(undef) unless length $a->{artist};
+		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
+			my $r = shift;
+			my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
+			return $found->($id) if defined $id;
+			# Not found by the search: the account's own purchases (item 280: an album opened from My Purchases).
+			Plugins::MallardHelper::Ask::ask($client, ['mallard', 'purchases', 'service:qobuz'], sub {
+				my $p = shift;
+				$found->($p && defined $p->{count} ? Plugins::MallardHelper::StreamingLib::purchaseIdOf($p->{albums_loop} || [], $a->{title}, $a->{artist}) : undef);
+			});
+		});
+	};
+	return $byNames->() unless defined $a->{go};
+	Plugins::MallardHelper::ApiApps::browse($a->{go}, $client->id, 0, 100, sub {
+		my $menu = shift;
+		my $track = ref $menu eq 'HASH' ? Plugins::MallardHelper::StreamingLib::qobuzTrackOf($menu->{rows}) : undef;
+		return $byNames->() unless defined $track;
+		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'track', 'service:qobuz', "id:$track"], sub {
+			my $r = shift;
+			my $id = $r && !defined $r->{error} ? Plugins::MallardHelper::JS::str($r->{album_id} // '') : '';
+			length $id ? $found->($id) : $byNames->();
 		});
 	});
 }

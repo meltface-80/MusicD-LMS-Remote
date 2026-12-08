@@ -1583,6 +1583,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+281. **A Qobuz album named as Lyrion knows it** (owner, 8 Dec, after item 280: "How does Lyrion identify it? If Lyrion
+     does, get Mallard to tap into that way"). Lyrion's Qobuz plugin keeps each album row's id inside the row (its
+     passthrough, which no command gives out) and plays each track as qobuz://<track id>.<ext>, knowing every track's album
+     (its trackInfo cache, else Qobuz's track/get: API getTrackInfo). Mallard now taps that: an album page opened from a
+     plugin row sends the row's own token (`go`, web app-album-rules.js / streaming-lib.js, core ServiceLibraryRef.app);
+     the server or the plugin reads the row through the engine, takes its first track's qobuz://<id> (`qobuzTrackOf`, a
+     parity pair) and asks Lyrion's Qobuz plugin which album it is (`mallard track service:qobuz id:<n>`, ById.pm) — that
+     album id is then used for the state and the ＋, with no name matching. Only when Lyrion can't say does it fall back
+     to the search and the purchases (item 280). lms-plugin/test/streaminglibid.t, helper.t, lib/streaminglib.test.js.
+     — *On dev (testing).*
+
 280. **A Qobuz purchase: "not in your library", and ＋ "Qobuz didn't find that album"** (owner, 8 Dec: "Qobuz purchases
      album from Qobuz app > My Purchases shows as not in my Qobuz library, but is and says cannot be found"). Qobuz's rows
      carry no album id, so the album page's ⊕ finds the album by Mallard's own Qobuz search (item 102) on its title and

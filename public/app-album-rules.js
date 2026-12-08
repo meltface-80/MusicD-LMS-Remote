@@ -148,7 +148,9 @@
     const artist = String(r.subtitle || "").split(" · ")[0].trim();
     const streaming = r.service === "qobuz" || r.service === "tidal" || /^(tidal|wimp|qobuz):\/\//i.test(String(r.url || ""));
     if (!r.album_page || !streaming) return null;
-    return r.url ? { url: String(r.url), title: String(r.title || ""), artist } : { service: String(r.service), title: String(r.title || ""), artist };
+    if (r.url) return { url: String(r.url), title: String(r.title || ""), artist };
+    // Qobuz's rows have no url: its own token too, by which the plugin asks Lyrion which album its tracks are on (item 280)
+    return { service: String(r.service), title: String(r.title || ""), artist, ...(r.go ? { go: String(r.go) } : {}) };
   }
 
   const rules = { trackLine, lengths, seconds, numbers, trackFlags, split, works, refOf, clock };

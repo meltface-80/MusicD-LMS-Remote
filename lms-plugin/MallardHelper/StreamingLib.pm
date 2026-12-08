@@ -35,7 +35,18 @@ sub identify {
 	my $url = _s($q->{url});
 	return { service => 'tidal', id => $1, title => $title, artist => $artist } if $url =~ m{^tidal://album:([A-Za-z0-9_-]+)}i;
 	return { service => 'qobuz', token => Plugins::MallardHelper::JS::str($q->{token}), title => $title, artist => $artist } if _t($q->{token});
-	return length $title && length $artist ? { service => 'qobuz', title => $title, artist => $artist } : undef if $url =~ m{^qobuz://}i || (defined $q->{service} && !ref $q->{service} && $q->{service} eq 'qobuz');
+	if ($url =~ m{^qobuz://}i || (defined $q->{service} && !ref $q->{service} && $q->{service} eq 'qobuz')) {
+		# its row's own token (item 280): the album's tracks, each qobuz://<track id>, name it as Lyrion knows it
+		my $go = _s($q->{go});
+		return length $title && (length $artist || length $go) ? { service => 'qobuz', title => $title, artist => $artist, (length $go ? (go => $go) : ()) } : undef;
+	}
+	return undef;
+}
+
+# The first track [rows] (an album's page, as the engine reads it) carry, as Lyrion's Qobuz plugin addresses it
+# (qobuz://<id>.<ext>): its id, or undef. lib/streaminglib.js qobuzTrackOf.
+sub qobuzTrackOf {
+	for my $r (@{ ref $_[0] eq 'ARRAY' ? $_[0] : [] }) { return "$1" if ref $r eq 'HASH' && _s($r->{url}) =~ m{^qobuz://([0-9]+)\.}i }
 	return undef;
 }
 

@@ -11,6 +11,9 @@ package Plugins::MallardHelper::ById;
 #   mallard purchases service:qobuz
 #       -> count, albums_loop as search's: the albums the account BOUGHT (item 280: My Purchases' rows carry no id, and
 #          a search may not find one — a soundtrack credited to its performers)
+#   mallard track service:qobuz id:<track id>
+#       -> album_id, album — the album a track is ON, as Lyrion's Qobuz plugin itself knows it (getTrackInfo: its own
+#          trackInfo_<id> cache first; item 280: how Lyrion knows a My Purchases row's album, whose row carries no id)
 #   mallard album service: id:
 #       -> id, title, version, artist, year, image, url, released, genre, bits, rate, hires, lossless, duration (item 137),
 #          count, tracks_loop [{ id, title, duration, tracknum, disc, url, work }] (work: Qobuz's, item 145)
@@ -41,6 +44,7 @@ sub init {
 	#                                                          needsClient isQuery hasTags function
 	Slim::Control::Request::addDispatch(['mallard', 'search'],  [0, 1, 1, \&_search]);
 	Slim::Control::Request::addDispatch(['mallard', 'purchases'], [0, 1, 1, \&_purchases]);
+	Slim::Control::Request::addDispatch(['mallard', 'track'],   [0, 1, 1, \&_track]);
 	Slim::Control::Request::addDispatch(['mallard', 'album'],   [0, 1, 1, \&_album]);
 	Slim::Control::Request::addDispatch(['mallard', 'library'], [0, 1, 1, \&_library]);
 	Slim::Control::Request::addDispatch(['mallard', 'cover'],   [0, 1, 1, \&_cover]);
@@ -144,6 +148,27 @@ sub searchAlbums {
 		1;
 	};
 	if (!$ok && $@) { $log->warn("search: $@") if $log; $done->(undef, "$service failed") }
+}
+
+# ---- a track's album ----------------------------------------------------------------------------------------------------
+sub _track {
+	my $request = shift;
+	my $done = _once($request);
+	my $id = $request->getParam('id') // '';
+	return $done->(undef, 'only Qobuz') unless ($request->getParam('service') || '') eq 'qobuz';
+	return $done->(undef, 'no track id') unless $id =~ /^[0-9]+\z/;
+	my ($api, $why) = _api('qobuz', $request->client);
+	return $done->(undef, $why) unless $api;
+	return $done->(undef, 'Qobuz has no track info') unless $api->can('getTrackInfo');
+	my $ok = eval {
+		$api->getTrackInfo(sub {
+			my $m = shift;
+			return $done->(undef, 'Qobuz did not say') unless ref $m eq 'HASH' && defined $m->{albumId} && "$m->{albumId}" ne '';
+			$done->(sub { $_[0]->addResult('album_id', "$m->{albumId}"); $_[0]->addResult('album', $m->{album} // '') });
+		}, $id);
+		1;
+	};
+	if (!$ok && $@) { $log->warn("track: $@") if $log; $done->(undef, 'Qobuz failed') }
 }
 
 # ---- purchases ---------------------------------------------------------------------------------------------------------

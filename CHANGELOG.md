@@ -18,6 +18,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - The Opus header's +3 dB no longer clips: Mallard gives it back after decoding, in float on the phone's speaker and headphones, by the DAC's own volume (or the software volume) on a USB DAC, so the peaks the headroom protected stay whole; any sample that is still held at full scale is counted and shown in the signal path (item 278).
 - Fixed - Lyrion's settings in the Mallard app show their pages again (they were blank under the tabs), every Lyrion settings page scrolls in both apps (a long one, Qobuz's, could not be moved), Qobuz's sign-in has the password box under the username instead of squeezed beside it, and the player's tab is called Player rather than a second "Basic Settings" (item 279).
 - Fixed - An album opened from Qobuz's My Purchases is found again: the ＋ adds it to your Qobuz library instead of saying "Qobuz didn't find that album", and whether it is already there is Qobuz's own answer (item 280).
+- Changed - A Qobuz album opened from any of the Qobuz plugin's pages is known by the album Lyrion's Qobuz plugin itself says its tracks belong to, not by its title and artist, so ＋ and whether it is in your Qobuz library are right even for an album whose name matches another (item 281).
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
 
 ## v1.6.68
