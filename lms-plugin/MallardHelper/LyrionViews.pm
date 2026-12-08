@@ -23,7 +23,6 @@ use Digest::MD5 ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Nested;
-use Plugins::MallardHelper::Slices;
 
 use constant LOOK => 60;           # seconds between looks at whether the tags, bookmarks or library moved
 use constant BUSY => 300;          # Lyrion scanning: looked at again this much later
@@ -83,16 +82,12 @@ sub plan {
 		my $ids = _ids($index, $mains{$f} || []);
 		push @out, { id => safeId('mallard-tag:' . $f), name => 'Tag: ' . $spelled{$f}, ids => $ids } if @$ids;
 	}
-	for my $b (@{ $bookmarks || [] }) { my $e = bookmarkView($index, $b, $viewOf); push @out, $e if $e }
+	for my $b (@{ $bookmarks || [] }) {
+		next unless ref $b eq 'HASH' && defined $b->{id} && defined $b->{name} && focused($b->{view});
+		my $ids = _ids($index, $viewOf->($b->{view}) || []);
+		push @out, { id => safeId('mallard-bookmark:' . $b->{id}), name => 'Bookmark: ' . $b->{name}, ids => $ids } if @$ids;
+	}
 	return \@out;
-}
-
-# One bookmark's view (plan's), or undef when it has none (no Focus, or no album).
-sub bookmarkView {
-	my ($index, $b, $viewOf) = @_;
-	return undef unless ref $b eq 'HASH' && defined $b->{id} && defined $b->{name} && focused($b->{view});
-	my $ids = _ids($index, $viewOf->($b->{view}) || []);
-	return @$ids ? { id => safeId('mallard-bookmark:' . $b->{id}), name => 'Bookmark: ' . $b->{name}, ids => $ids } : undef;
 }
 
 # A view's id as Lyrion can take it: Lyrion keys a view by md5_hex(id), which DIES on a character past 255 (a Cyrillic
@@ -113,18 +108,13 @@ sub changes {
 	my ($plan, $mine, $held, $tracksOf) = @_;
 	my %want = map { ($_->{id} => 1) } @$plan;
 	my @out = map { [ unregister => $_ ] } sort grep { !$want{$_} } keys %{ $mine || {} };
-	push @out, changeFor($_, $mine, $held, $tracksOf) for @$plan;
+	for my $e (@$plan) {
+		my ($rows, $ids, $m) = (digest($e->{ids}, $tracksOf), join(',', @{ $e->{ids} }), $mine->{ $e->{id} });
+		if (!$m) { my $h = $held->{ $e->{id} } // ''; push @out, [ register => $e, $rows, ($h ne '' && $h ne $rows) ? 1 : 0 ] }
+		elsif ($m->{rows} ne $rows || $m->{ids} ne $ids) { push @out, [ change => $e, $rows, 1 ] }
+		elsif ($m->{name} ne $e->{name}) { push @out, [ change => $e, $rows, 0 ] }
+	}
 	return \@out;
-}
-
-# changes' action for one planned view [e], or nothing when Lyrion's view already matches.
-sub changeFor {
-	my ($e, $mine, $held, $tracksOf) = @_;
-	my ($rows, $ids, $m) = (digest($e->{ids}, $tracksOf), join(',', @{ $e->{ids} }), $mine->{ $e->{id} });
-	if (!$m) { my $h = $held->{ $e->{id} } // ''; return [ register => $e, $rows, ($h ne '' && $h ne $rows) ? 1 : 0 ] }
-	return [ change => $e, $rows, 1 ] if $m->{rows} ne $rows || $m->{ids} ne $ids;
-	return [ change => $e, $rows, 0 ] if $m->{name} ne $e->{name};
-	return ();
 }
 
 # What Lyrion runs to fill a view (its '%s' is the view's own id): every track of those albums.
@@ -144,24 +134,31 @@ sub _VL { 'Slim::Music::VirtualLibraries' }
 sub realId { substr(Digest::MD5::md5_hex(shift), 0, 8) }   # Lyrion's own short id for a view (VirtualLibraries)
 sub _dbh { eval { Slim::Schema->dbh } }
 
-# Into {album id => [track ids]}: Lyrion's tracks as they are now for one part (500 at most) of the album ids (numbers).
-sub _tracksInto {
-	my ($out, $part) = @_;
-	my $dbh = _dbh() or return;
-	my $rows = eval { $dbh->selectall_arrayref('SELECT album, id FROM tracks WHERE album IN (' . join(',', @$part) . ')') } || [];
-	push @{ $out->{ $_->[0] } }, 0 + $_->[1] for @$rows;
+# { album id => [track ids] } as Lyrion's tracks are now, for [ids] (numbers).
+sub _tracksOf {
+	my $ids = shift;
+	my (%out, %seen);
+	my $dbh = _dbh() or return \%out;
+	my @all = grep { /^\d+$/ && !$seen{$_}++ } @$ids;
+	while (my @part = splice(@all, 0, 500)) {
+		my $rows = eval { $dbh->selectall_arrayref('SELECT album, id FROM tracks WHERE album IN (' . join(',', @part) . ')') } || [];
+		push @{ $out{ $_->[0] } }, 0 + $_->[1] for @$rows;
+	}
+	return \%out;
 }
-# Into {id => digest}: the rows Lyrion's table holds for each of one part (500 at most) of the view ids ('' none).
-sub _heldInto {
-	my ($out, $ids) = @_;
+# { id => digest } of the rows Lyrion's table holds for each of [ids] ('' none).
+sub _held {
+	my $ids = shift;
 	my %by = map { (realId($_) => $_) } @$ids;
-	my $dbh = _dbh() or return;
-	my %t;
-	my @part = keys %by;
-	my $rows = eval { $dbh->selectall_arrayref('SELECT library, track FROM library_track WHERE library IN ('
-		. join(',', ('?') x @part) . ')', undef, @part) } || [];
-	push @{ $t{ $_->[0] } }, 0 + $_->[1] for @$rows;
-	$out->{ $by{$_} } = digestOf($t{$_}) for keys %by;
+	my $dbh = _dbh() or return {};
+	my (%t, @r);
+	@r = keys %by;
+	while (my @part = splice(@r, 0, 500)) {
+		my $rows = eval { $dbh->selectall_arrayref('SELECT library, track FROM library_track WHERE library IN ('
+			. join(',', ('?') x @part) . ')', undef, @part) } || [];
+		push @{ $t{ $_->[0] } }, 0 + $_->[1] for @$rows;
+	}
+	return { map { ($by{$_} => digestOf($t{$_})) } keys %by };
 }
 # A view of ours Lyrion was given before a restart and isn't wanted now: its rows, as Lyrion's unregister and rebuild make them.
 sub _drop {
@@ -205,45 +202,23 @@ sub _viewOf {
 }
 
 # What Lyrion's views should be, and the work to get there, queued: done a few views a step (_step). 1 when looked at.
-# THE LOOK ITSELF IN TIME SLICES (Slices.pm, item 276f): the views planned (a library view per bookmark), Lyrion's tracks
-# for each and the digests are a large library's seconds; between slices Lyrion runs. Planned from the index and the
-# documents as they were when it began (an index swapped in meanwhile is the next look's); while it runs nothing else
-# changes Lyrion's views ($working). A look that fails is looked at again at the next minute.
 sub sync {
 	my $ix = shift || Plugins::MallardHelper::Index::current() or return 0;
 	return 0 if $working;
-	($working, $began) = (1, Time::HiRes::time());
 	my ($tagDoc) = Plugins::MallardHelper::ApiTags::view();
 	my ($bmDoc) = Plugins::MallardHelper::Store::view('bookmarks');
 	my $n = 0;
-	my $bms = Plugins::MallardHelper::Bookmarks::rowsOf($bmDoc, sub { 'new' . ++$n }, int(time() * 1000));
-	my $viewOf = _viewOf($ix);
-	my (@plan, %tracksOf, %held, @idParts, @heldParts, %want, @out);
-	my $S = 'Plugins::MallardHelper::Slices';
-	$S->can('run')->('Library views looked at', [
-		$S->can('whole')->(sub { @plan = @{ plan($ix, $tagDoc->{albums}, [], $viewOf) } }),
-		$S->can('each')->(ref $bms eq 'ARRAY' ? $bms : [], sub { my $e = bookmarkView($ix, $_[0], $viewOf); push @plan, $e if $e }),
-		$S->can('whole')->(sub {
-			my %seen;
-			my @all = grep { /^\d+$/ && !$seen{$_}++ } map { @{ $_->{ids} } } @plan;
-			push @idParts, [ splice(@all, 0, 500) ] while @all;
-			my @fresh = map { $_->{id} } grep { !$mine{ $_->{id} } } @plan;
-			push @heldParts, [ splice(@fresh, 0, 500) ] while @fresh;
-			%want = map { ($_->{id} => 1) } @plan;
-			push @out, map { [ drop => $_ ] } sort grep { !$want{$_} && !$mine{$_} } keys %kept;   # left from before a restart
-			push @out, map { [ unregister => $_ ] } sort grep { !$want{$_} } keys %mine;
-		}),
-		$S->can('each')->(\@idParts, sub { _tracksInto(\%tracksOf, $_[0]) }),
-		$S->can('each')->(\@heldParts, sub { _heldInto(\%held, $_[0]) }),
-		$S->can('each')->(\@plan, sub { push @out, changeFor($_[0], \%mine, \%held, \%tracksOf) }),
-	], sub {
-		my ($ok, $err) = @_;
-		unless ($ok) { $working = 0; $lastKey = ''; $log->warn("mallard library views: the look failed: $err") if $log; return }
-		@jobs = @out;
-		return $working = 0 unless @jobs;
-		%stats = (views => 0 + @plan, made => 0, changed => 0, built => 0, gone => 0);
-		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, \&_step);
-	});
+	my $plan = plan($ix, $tagDoc->{albums},
+		Plugins::MallardHelper::Bookmarks::rowsOf($bmDoc, sub { 'new' . ++$n }, int(time() * 1000)), _viewOf($ix));
+	my $tracksOf = _tracksOf([ map { @{ $_->{ids} } } @$plan ]);
+	my @fresh = map { $_->{id} } grep { !$mine{ $_->{id} } } @$plan;
+	my %want = map { ($_->{id} => 1) } @$plan;
+	@jobs = map { [ drop => $_ ] } sort grep { !$want{$_} && !$mine{$_} } keys %kept;   # left from before a restart
+	push @jobs, @{ changes($plan, \%mine, @fresh ? _held(\@fresh) : {}, $tracksOf) };
+	return 1 unless @jobs;
+	%stats = (views => 0 + @$plan, made => 0, changed => 0, built => 0, gone => 0);
+	($working, $began) = (1, Time::HiRes::time());
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, \&_step);
 	return 1;
 }
 

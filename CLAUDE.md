@@ -50,9 +50,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.8-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.7-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.69tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.68tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -225,12 +225,6 @@ tags, no automatic releases, no cluttered history.
   `mallard.yml`) because Android's decoder gives 16-bit; the renderers prefer
   extensions. Keep the proguard keeps (`SimpleDecoderOutputBuffer` is called
   back by name from native code). The server encodes from `-sample_fmt flt`.
-  THE HEADER GAIN IS NEVER APPLIED IN THE DECODER (item 278, Mandarin's 585): `opusInit` gets 0, `OpusDecoder.head` rides on
-  the output format's initializationData, and the sink gives it back where it can't clip — WordsSink in float, unclamped, to
-  Android's track; UsbAudioSink by the DAC's volume (`UsbDriver.owe`, core `OpusGain`) or the software volume. No value
-  "of the last decoder" anywhere: SignalCheck keeps decoder and input PER MEDIA PERIOD. THE SIGNAL PATH'S TICK (SignalPath.pm)
-  is the phone's copy BEING the plugin's file (mark, the file's own bitrate, length and digest — StreamCache.copyOf, ApiSignal
-  facts, hashed in Slices); nothing is taken on the phone's word.
 - **Music on device** (owner, item 47; Mandarin's): `LocalMusic` reads ONE folder chosen with the document picker (its
   persisted read grant; no storage permission), keeps local-music.json + local-art/, keys albums with core
   `PhoneAlbumKeys`; core `PhoneMusic` makes its tiles (offsets -1, -2… — `HomeKept.phoneKey` turns a tile back into its
@@ -443,10 +437,7 @@ tags, no automatic releases, no cluttered history.
   TIDAL `getToken` FIRST, `search`, `album`+`albumTracks`, `getFavorites`, `updateFavorite`, whose read-back can lag:
   `confirmed:0`). Play builds the track list itself and touches NOTHING when it can't (core's explode clears the queue
   first). Server: `lmshelper.shared()` `byId/search/library/play`, null = not here (the menus); used by streaminglib and
-  Smart Picks' play/add. `mallard purchases` (item 280): the Qobuz account's bought albums, where a row the search
-  can't place is looked for (`purchaseIdOf`, a parity pair). `mallard track service:qobuz id:<n>` (item 281): the album
-  Lyrion's Qobuz plugin says a track is on (getTrackInfo) — an album page from a plugin row sends its token (`go`), its first
-  qobuz://<id> (`qobuzTrackOf`, a parity pair) names the album; names only when Lyrion can't say.
+  Smart Picks' play/add.
   1.3.0 THE LIBRARY FROM LYRION'S DATABASE (`Library.pm`, item 70, Step 1 of "Mallard without Docker"): `mallard albums
   <start> <count>` — LMS's OWN `albums` rows (run through its own query) each with `facts` (earliest track added, the
   first track's format and genre as genrename picks it, plays), at most 1000 a call (one thread); `facts` 0 when the
@@ -486,8 +477,6 @@ tags, no automatic releases, no cluttered history.
   request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
   no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
-  LONG WORK IN TIME SLICES (item 276f, `Slices.pm`): a job over the library (Index _finish/regroup, FileTags' end and save, LyrionViews sync, Engine's sha256 check) is `Slices::run(name, [steps], done)` — each/whole/chain/lazy steps, 30 ms a slice, the next in its own timer behind Nested::later, logged to the "perf" tag; a step compares `Slices::now()` with its deadline (tests stand a clock in through `$Slices::NOW`). A run owns what it touches until done: build BESIDE and swap, never change the live copy part-way.
-  BACKUPS OFF THE THREAD (276f): Backup.pm make/restore are ASYNC (done callback) through `BackupJob.pm` — ONE helper job at a time, FIFO, each job's files prepared when its turn comes — running `BackupHelper.pl` with $^X (Proc::Background); a restore is checked before anything is written; the store's documents are read and put on Lyrion's side (they live in its process). done(undef) = can't run here → the old in-thread path (`MALLARD_BACKUP_INTHREAD=1` forces it). backupjob.t.
   LYRION IS ONE THREAD: nothing a screen asks may redo whole-library work per request. Read a document for reading with
   Store::view (shared, never changed; doc() to change and put); a lookup over the records goes through Search::tableOf
   (once per index); a kept answer is keyed on what it is made of (the index, a document's revision, GEN counters).
@@ -664,26 +653,11 @@ tags, no automatic releases, no cluttered history.
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
 
-- **Lyrion's settings natively** (item 276e; plugin `LyrionPrefs.pm`, GET/POST /api/lms/prefs; web `lyrion-prefs.js`, Mallard
-  `SettingsLyrionPrefs.kt` + core `LyrionPrefs`, WORDS held by lib/lyrionprefs.test.js): the plugin's TABLE is the only list —
-  Lyrion's prefs, its string tokens, its ranges as choices, a player's setting only when the player has the ability — and
-  the apps draw whatever it answers, naming no setting. groupdiscs/ignoredarticles make Lyrion WIPE AND RESCAN at once
-  (Slim::Utils::Prefs setChange → wipecache, unless dontTriggerScanOnPrefChange): `after:"wipe"`, written only with
-  `confirm` (409 otherwise), both apps ask first. The sandbox's Lyrion has dontTriggerScanOnPrefChange 1.
 - **Lyrion's settings pages in the apps** (item 93): Lyrion's OWN /slimserver.css, /skin.css and /mobile.css never reach
   them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
   mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
   (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
   `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
-  THE SETTINGS FRAME IS THE SKIN'S OWN (item 277): Default's settings/index.html is ExtJS laid out from the window's size at
-  load (empty in Mallard's viewer, its bar over the page in the web's frame), so `HTML/Mallard/settings/index.html` draws
-  Lyrion's tabs, the page frame (name "settings") and Apply with no ExtJS, answering what Lyrion's pages ask of a parent
-  (`Settings.activate`/`_confirmPageChange`, `SqueezeJS.setCookie`); its `settings/footer.html` gives a page opened alone
-  (a plugin's settings) an Apply. Its tests: lib/lyrionskin.test.js. Opening Lyrion's Manage Plugins in the sandbox
-  removes a hand-linked plugin missing from `plugin.extensions:plugin` (list it there first).
-  MALLARD'S VIEWER IS MATCH_PARENT (item 279): a WebView whose layout params wrap (Compose's default) lays its page out at
-  height 0 — the frame came out blank. Default's settings header writes `html { overflow: hidden }`: lms-embed-fix.css
-  lifts overflow-y too, or no page scrolls. Headless Chromium sees neither of the first; only a device does.
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
@@ -854,11 +828,6 @@ tags, no automatic releases, no cluttered history.
   interpolated client-side). `/api/zone-state` hits LMS live per call, so
   concurrent app+display polls are coalesced server-side (`playerStatusShared`).
   Don't reintroduce fixed fast polls.
-  LYRION'S EVENT CHANNEL (item 276d): GET /api/events (Events.pm; Lyrion's notifications, gathered 0.15 s per player,
-  numbered, a hello first) says WHICH player changed, never the thing: the loops wait through web `live-events.js`
-  `__live.wait(ms, fn, zone)` / Mallard `LiveChannel.await` (core `Live`, one table lib/live-cases.json), woken by their
-  room's change, 30 s while up, 2 s/6 s while down; a change while a loop was out asking is kept PER LOOP. Never send
-  state on it, and never let a screen draw from it.
   A request that changes what plays asks again AT ONCE: `public/play-watch.js` (wraps fetch) and Mallard's core
   `PlaybackChange.kt` (in `ServerClient.post`) hold ONE list of those paths — keep the two in step. Never a per-button poke.
 - A SCREEN COMING BACK IS DRAWN AS IT WAS (owner, bug-list item 56): from what it last showed, at once, and read again

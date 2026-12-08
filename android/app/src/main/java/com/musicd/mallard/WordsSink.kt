@@ -6,7 +6,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
-import com.musicd.mallard.client.OpusGain
 import com.musicd.mallard.client.PcmWords
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -21,11 +20,6 @@ import java.nio.ByteOrder
  *
  * LMS's ReplayGain for the track (TrackGain) is applied here, as Mandarin's DspSink applies it: on the sample's word, in
  * double. At 1 (no gain) nothing is touched, so a USB DAC still gets each sample bit for bit.
- *
- * AN OPUS FILE'S HEADER GAIN (item 278, Mandarin's item 585): Mallard's libopus decodes without it and hands its OpusHead on
- * with the output format. To Android's track it is given back here, in double with the ReplayGain, and the float goes on
- * UNCLAMPED (a peak over full scale is carried to Android's mixer, never held at it); to a DAC (words) it is never put in the
- * samples, where it would clip: UsbAudioSink gives it back by the volume (OpusGain).
  */
 @UnstableApi
 class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
@@ -35,14 +29,12 @@ class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
     private var pending: ByteBuffer? = null
     private var pendingFor: ByteBuffer? = null
     private var out: ByteBuffer = ByteBuffer.allocateDirect(0)
-    private var header = 1.0   // the Opus header's gain, given back here on Android's path (1 to a DAC, or for no Opus)
 
     private fun linearPcm(f: Format) = f.sampleMimeType == MimeTypes.AUDIO_RAW && f.pcmEncoding in PCM
     private fun asFloat(f: Format) = f.buildUpon().setPcmEncoding(C.ENCODING_PCM_FLOAT).build()
     private fun asWords(f: Format) = f.buildUpon().setPcmEncoding(C.ENCODING_PCM_32BIT).build()
     private fun takesWords(f: Format) = (inner as? UsbAudioSink)?.takesWords(f) == true
-    // To the DAC the OpusHead goes on, for the USB sink to give its gain back; to Android's track nothing of it.
-    private fun carrier(f: Format) = if (takesWords(f)) asWords(f) else asFloat(f).buildUpon().setInitializationData(null).build()
+    private fun carrier(f: Format) = if (takesWords(f)) asWords(f) else asFloat(f)
 
     override fun supportsFormat(format: Format) = getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
     override fun getFormatSupport(format: Format): Int =
@@ -55,7 +47,6 @@ class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
         encoding = inputFormat.pcmEncoding
         SignalCheck.decoded(inputFormat)
         words = takesWords(inputFormat)
-        header = if (words) 1.0 else OpusGain.scale(OpusGain.db(inputFormat.initializationData.firstOrNull()))
         inner.configure(carrier(inputFormat), specifiedBufferSize, outputChannels)
     }
 
@@ -83,10 +74,7 @@ class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
         val big = encoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN || encoding == C.ENCODING_PCM_24BIT_BIG_ENDIAN || encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN
         val src = buffer.duplicate().order(if (big) ByteOrder.BIG_ENDIAN else if (encoding == C.ENCODING_PCM_FLOAT) ByteOrder.nativeOrder() else ByteOrder.LITTLE_ENDIAN)
         val gain = TrackGain.gain
-        val toAndroid = gain * header
         for (i in 0 until samples) {
-            // Float to Android's track: in double, never through a word (which would hold it at full scale).
-            if (!words && encoding == C.ENCODING_PCM_FLOAT) { out.putFloat((src.getFloat().toDouble() * toAndroid).toFloat()); continue }
             val w = when (encoding) {
                 C.ENCODING_PCM_FLOAT -> PcmWords.of(src.getFloat().toDouble())
                 C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> PcmWords.of16(src.getShort().toInt())
@@ -97,7 +85,8 @@ class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
                 C.ENCODING_PCM_8BIT -> PcmWords.of8(src.get().toInt())
                 else -> src.getInt()
             }
-            if (words) out.putInt(PcmWords.scaled(w, gain)) else out.putFloat((PcmWords.value(w) * toAndroid).toFloat())
+            val g = PcmWords.scaled(w, gain)
+            if (words) out.putInt(g) else out.putFloat(PcmWords.value(g).toFloat())
         }
         out.flip()
         return out

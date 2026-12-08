@@ -27,7 +27,5 @@ class ServiceLibraryTest {
         assertNull(ServiceLibraryRef.app(row.copy(url = null)))
         // Qobuz's rows through Apps have no url: the server names their service (lib/appalbums.js withService)
         assertEquals("service=qobuz&title=Kid+A&artist=Radiohead", ServiceLibraryRef.query(ServiceLibraryRef.app(row.copy(url = null, service = "qobuz"))!!))
-        // …with the row's own token, by which the plugin asks Lyrion which album its tracks are on (item 280: a My Purchases row)
-        assertEquals("service=qobuz&title=Kid+A&artist=Radiohead&go=tok-1", ServiceLibraryRef.query(ServiceLibraryRef.app(row.copy(url = null, service = "qobuz", go = "tok-1"))!!))
     }
 }

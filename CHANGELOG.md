@@ -5,22 +5,6 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
-
-- New - Mallard is one of Lyrion's own skins, as Material is: Lyrion's Settings → Interface → Web Interface offers "Mallard", and Settings → LMS server → Mallard as Lyrion's web page (both apps) makes Lyrion's own address open Mallard (item 276).
-- New - Both apps hear of a change the moment Lyrion makes it (a track, a pause, the volume, the queue, a player arriving or a scan finishing) through Lyrion's own event channel, instead of asking every few seconds; if the channel is lost they ask as before (item 276).
-- New - Settings → LMS server → Lyrion's settings (both apps): Lyrion's own common settings for the chosen room (crossfade, ReplayGain, what a tap on a track plays…) and for its library (multi-disc sets, compilations, articles, watching for changes, New Music's length), in Lyrion's words, changed in place. A change that makes Lyrion clear and rescan its whole library asks first (item 276).
-- Changed - Lyrion stays responsive while Mallard works: building Mallard's library, reading tags from your files, keeping Lyrion's library views for tags and bookmarks and checking a downloaded Tailscale engine are now done in short slices, so players, screens and Lyrion's own pages are never held up for more than a moment. Making a backup and putting one back (every saved cover) is done by a separate helper program, one at a time in the order asked; where it can't run, as before. Each job's slices and time are written to the diagnostic log (item 276).
-- Changed - Lyrion's settings pages always open in Mallard's look, through the Mallard skin; Mallard no longer uses Material's pages in any way (item 276).
-- Fixed - A web page on another site can no longer make Lyrion act through Mallard: a write must come from Mallard's own page or app (item 276).
-- Fixed - Lyrion's settings open again in the Mallard app, and in the web app they fit the phone and answer: its tabs are a row you swipe, Apply sits at the foot, page choosers, menus and dialogs are in Mallard's look, and a plugin's own settings page has an Apply button to save it (item 277).
-- Fixed - The signal path's ✓ means what it says: it shows only when the phone's copy is the very file the plugin made (its bitrate, the way it was made and every byte checked), from a decoder that gives the Opus header's gain back; anything else says "Not what was sent" or "Not confirmed yet". The header gain is the playing track's own, not the last one decoded (item 278).
-- Fixed - The Opus header's +3 dB no longer clips: Mallard gives it back after decoding, in float on the phone's speaker and headphones, by the DAC's own volume (or the software volume) on a USB DAC, so the peaks the headroom protected stay whole; any sample that is still held at full scale is counted and shown in the signal path (item 278).
-- Fixed - Lyrion's settings in the Mallard app show their pages again (they were blank under the tabs), every Lyrion settings page scrolls in both apps (a long one, Qobuz's, could not be moved), Qobuz's sign-in has the password box under the username instead of squeezed beside it, and the player's tab is called Player rather than a second "Basic Settings" (item 279).
-- Fixed - An album opened from Qobuz's My Purchases is found again: the ＋ adds it to your Qobuz library instead of saying "Qobuz didn't find that album", and whether it is already there is Qobuz's own answer (item 280).
-- Changed - A Qobuz album opened from any of the Qobuz plugin's pages is known by the album Lyrion's Qobuz plugin itself says its tracks belong to, not by its title and artist, so ＋ and whether it is in your Qobuz library are right even for an album whose name matches another (item 281).
-- Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
-
 ## v1.6.68
 
 Mallard plugin **v1.6.68**

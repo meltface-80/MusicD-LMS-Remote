@@ -20,7 +20,6 @@ use MIME::Base64 ();
 use POSIX ();
 use Time::HiRes ();
 use Plugins::MallardHelper::JS;
-use Plugins::MallardHelper::BackupJob;
 
 use constant KEEP => 10;
 use constant KEEP_BEFORE => 3;
@@ -118,34 +117,25 @@ sub fileOf { my $id = shift; return undef unless defined $id && !ref $id && $id 
 
 sub _readJson { my $p = shift; open(my $fh, '<:raw', $p) or return undef; local $/; my $raw = <$fh>; close $fh; my $v = eval { JSON::XS->new->utf8->decode($raw) }; $v }
 
-# A backup's head and the store's documents (the covers are laid in by snapshot, or by the helper program).
-sub head {
+# The state as one backup object.
+sub snapshot {
 	my $kind = shift;
-	my %files;
+	my (%files, %art);
 	for my $rel (@STATE) {
 		if ($DOC{$rel}) { my ($v, $rev) = Plugins::MallardHelper::Store::doc($DOC{$rel}); $files{$rel} = $v if $rev }
 	}
-	my @t = gmtime; my $ms = int((Time::HiRes::time() - int(Time::HiRes::time())) * 1000);
-	return { app => APP, format => 1, version => Plugins::MallardHelper::Plugin::VERSION(), kind => $kind,
-		made => sprintf('%04d-%02d-%02dT%02d:%02d:%02d.%03dZ', $t[5] + 1900, $t[4] + 1, @t[3, 2, 1, 0], $ms), files => \%files };
-}
-
-# The state as one backup object, made on Lyrion's thread (where the helper program can't run).
-sub snapshot {
-	my $kind = shift;
-	my $body = head($kind);
-	my %art;
 	my $a = _art();
 	my $index = -f catfile($a, 'index.json') ? _readJson(catfile($a, 'index.json')) : undef;
-	$body->{files}{'cache/albumart.json'} = $index if $index;
+	$files{'cache/albumart.json'} = $index if $index;
 	if (opendir(my $dh, $a)) {
 		for my $n (grep { $_ ne 'index.json' && !/^\./ && -f catfile($a, $_) } readdir $dh) {
 			if (open(my $fh, '<:raw', catfile($a, $n))) { local $/; $art{$n} = MIME::Base64::encode_base64(<$fh>, ''); close $fh }
 		}
 		closedir $dh;
 	}
-	$body->{folders} = { artwork => \%art };
-	return $body;
+	my @t = gmtime; my $ms = int((Time::HiRes::time() - int(Time::HiRes::time())) * 1000);
+	return { app => APP, format => 1, version => Plugins::MallardHelper::Plugin::VERSION(), kind => $kind,
+		made => sprintf('%04d-%02d-%02dT%02d:%02d:%02d.%03dZ', $t[5] + 1900, $t[4] + 1, @t[3, 2, 1, 0], $ms), files => \%files, folders => { artwork => \%art } };
 }
 
 sub _newId {
@@ -172,36 +162,7 @@ sub keep {
 	return $b;
 }
 
-# A new [kind] backup: [done]->(its list entry), or [done]->(undef, error). MADE OFF LYRION'S THREAD by the helper program
-# (BackupJob.pm, BackupHelper.pl: the covers read, turned to text and written there), one job at a time; where the program
-# can't run, here as before. The documents are read from the store when its turn comes.
-sub make {
-	my ($kind, $done) = @_;
-	my $id;
-	Plugins::MallardHelper::BackupJob::run(sub {
-		my $d = _dirs();
-		$id = _newId($kind);
-		my $docs = catfile($d, ".mallard-job-$id.docs");
-		_writeJson($docs, head($kind));
-		return { out => catfile($d, "$id.json"), inputs => [$docs], lines => { mode => 'make', docs => $docs, art => _art() } };
-	}, sub {
-		my ($ok, $why) = @_;
-		unless (defined $ok) { my $b = eval { keep($kind, snapshot($kind)) }; return $b ? $done->($b) : $done->(undef, $@ || "can't write a backup") }
-		return $done->(undef, "can't write a backup: $why") unless $ok;
-		prune();
-		my ($b) = grep { $_->{id} eq $id } @{ list() };
-		$b ? $done->($b) : $done->(undef, "can't write a backup: it was let go at once");
-	});
-}
-
-sub _dirs { mkdir catdir(Slim::Utils::Prefs::dir(), 'plugin'); my $d = dir(); mkdir $d; return $d }
-sub _writeJson {
-	my ($file, $v) = @_;
-	open(my $fh, '>:raw', "$file.tmp") or die "can't write a backup: $!\n";
-	print $fh JSON::XS->new->utf8->encode($v);
-	close $fh or die "can't write a backup: $!\n";
-	rename "$file.tmp", $file or die "can't write a backup: $!\n";
-}
+sub make { my $kind = shift; keep($kind, snapshot($kind)) }
 
 # A backup file brought back: one of ours, kept as "uploaded". Dies { status, message } when it isn't.
 sub upload {
@@ -211,68 +172,20 @@ sub upload {
 	return keep('uploaded', $body);
 }
 
-# Backup [id] put back: a "before" backup, then its covers and documents. [done]->(what was written), or
-# [done]->(undef, { status, message }). The covers' work (the backup read and checked, the "before" backup, the covers
-# written) is the helper program's, off Lyrion's thread, in its turn after any backup asked before; the documents are put
-# into the store here. Where the program can't run, all of it here as before (_restoreHere).
+# Backup [id] put back: a "before" backup, then its documents and covers. Dies { status, message }. Returns what was written.
 sub restore {
-	my ($id, $done) = @_;
-	my $p = fileOf($id) or return $done->(undef, { status => 404, message => "That backup isn't kept any more" });
-	return $done->(undef, _mirroredErr()) if Plugins::MallardHelper::Store::mirrored();
-	my $result;
-	Plugins::MallardHelper::BackupJob::run(sub {
-		die "409 The Mallard server keeps your data while it runs: restore there\n" if Plugins::MallardHelper::Store::mirrored();
-		my $d = _dirs();
-		my $before = _newId('before');
-		my $docs = catfile($d, ".mallard-job-$before.docs");
-		_writeJson($docs, head('before'));
-		$result = catfile($d, ".mallard-job-$id.result.json");
-		unlink $result;
-		return { out => $result, inputs => [$docs], lines => { mode => 'restore', from => fileOf($id) || $p, app => APP, art => _art(),
-			before_docs => $docs, before_out => catfile($d, "$before.json") } };
-	}, sub {
-		my ($ok, $why) = @_;
-		unless (defined $ok) { my $n = eval { _restoreHere($id) }; return defined $n ? $done->($n) : $done->(undef, $@) }
-		prune();
-		unless ($ok) {
-			return $done->(undef, { status => 0 + $1, message => $2, ($1 == 409 ? (server => 1) : ()) }) if ($why // '') =~ /^([0-9]{3}) (.*)$/s;
-			return $done->(undef, { status => 500, message => "Couldn't put that backup back: $why" });
-		}
-		my $r = _readJson($result);
-		unlink $result;
-		return $done->(undef, { status => 500, message => "Couldn't put that backup back: no answer" }) unless ref $r eq 'HASH';
-		Plugins::MallardHelper::ArtStore::forget();   # the covers are back
-		# a server that began mirroring while the covers were written keeps the documents itself: none put here
-		return $done->(undef, _mirroredErr()) if Plugins::MallardHelper::Store::mirrored();
-		my $written = (0 + ($r->{written} || 0)) + _putDocs($r);
-		$log->info("mallard backup: restored $id ($written files)") if $log;
-		$done->($written);
-	});
-}
-
-sub _mirroredErr { { status => 409, message => 'The Mallard server keeps your data while it runs: restore there', server => 1 } }
-
-# The documents of a backup [body] put into the store: how many.
-sub _putDocs {
-	my ($docs) = plan(shift);
+	my $id = shift;
+	my $p = fileOf($id) or die { status => 404, message => "That backup isn't kept any more" };
+	my $body = _readJson($p);
+	die { status => 400, message => "That isn't a backup of this server" } unless ref $body eq 'HASH' && ($body->{app} // '') eq APP && ref $body->{files} eq 'HASH';
+	die { status => 409, message => 'The Mallard server keeps your data while it runs: restore there', server => 1 } if Plugins::MallardHelper::Store::mirrored();
+	make('before');
+	my ($docs, $index, $files) = plan($body);
 	my $written = 0;
 	for my $name (sort keys %$docs) {
 		my (undef, $rev) = Plugins::MallardHelper::Store::doc($name);
 		$written++ if defined Plugins::MallardHelper::Store::put($name, $docs->{$name}, $rev);
 	}
-	return $written;
-}
-
-# The restore on Lyrion's thread (where the helper program can't run). Dies { status, message }. What was written.
-sub _restoreHere {
-	my $id = shift;
-	my $p = fileOf($id) or die { status => 404, message => "That backup isn't kept any more" };
-	my $body = _readJson($p);
-	die { status => 400, message => "That isn't a backup of this server" } unless ref $body eq 'HASH' && ($body->{app} // '') eq APP && ref $body->{files} eq 'HASH';
-	die _mirroredErr() if Plugins::MallardHelper::Store::mirrored();
-	keep('before', snapshot('before'));
-	my (undef, $index, $files) = plan($body);
-	my $written = _putDocs($body);
 	my $a = _art();
 	mkdir catdir(Slim::Utils::Prefs::dir(), 'plugin'); mkdir $a;
 	for my $n (sort keys %$files) {
@@ -291,7 +204,7 @@ sub _restoreHere {
 sub remove { my $p = fileOf(shift) or return 0; unlink($p) ? 1 : 0 }
 
 # --- the schedule: every ten minutes, while no server mirrors the store ---
-sub init { $log = shift; Plugins::MallardHelper::BackupJob::init($log); Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick) }
+sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick) }
 sub _tick {
 	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick);
@@ -301,7 +214,8 @@ sub _tick {
 	my $now = time();
 	return unless due(ref $settings eq 'HASH' ? $settings->{backupSchedule} : undef, $now, ref $st eq 'HASH' ? $st->{last} : undef);
 	Plugins::MallardHelper::Store::put('backup-state', { last => dayOf($now) }, $rev);
-	make('scheduled', sub { my ($b, $e) = @_; $log->info('mallard backup: ' . ($b ? "scheduled $b->{id}" : "the scheduled one failed: $e")) if $log });
+	my $b = eval { make('scheduled') };
+	$log->info('mallard backup: ' . ($b ? "scheduled $b->{id}" : "the scheduled one failed: $@")) if $log;
 }
 
 # For the parity test.

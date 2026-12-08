@@ -4,9 +4,6 @@ PLUGIN_MALLARDHELPER
 PLUGIN_MALLARDHELPER_DESC
 	EN	A modern UI experience
 
-MALLARD_SKIN
-	EN	Mallard
-
 PLUGIN_LL
 	EN	Listen Later
 

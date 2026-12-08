@@ -2,7 +2,6 @@ package com.musicd.mallard
 
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -91,14 +90,8 @@ internal fun followRoom(zoneId: String, client: () -> ServerClient?): RoomState 
             room.muted = st.zone?.outputs?.any { it.muted } ?: false
             room.polled = NowPlayingView.of(st, System.currentTimeMillis())
             room.answered = true
-            // Lyrion's event channel (item 276d): woken at once by a change to this room, else the safety net; down, 2 s / 6 s
-            LiveChannel.await(id, "screen:$id", if (st.zone?.isPlaying == true) 2_000 else 6_000)
+            delay(if (st.zone?.isPlaying == true) 2_000 else 6_000)
         }
-    }
-    val context = LocalContext.current
-    DisposableEffect(onScreen) {   // the channel open while a room is followed on screen
-        if (onScreen) LiveChannel.hold(context, "screen")
-        onDispose { if (onScreen) LiveChannel.release("screen") }
     }
     LaunchedEffect(room.view) {
         room.now = System.currentTimeMillis()

@@ -138,7 +138,7 @@ class NowPlayingService : Service() {
         idleSince = SystemClock.elapsedRealtime()
         if (!running) {
             running = true
-            worker = Thread({ loop() }, "now-playing").apply { isDaemon = true; start() }; LiveChannel.hold(this, "service")   // Lyrion's events wake it (item 276d)
+            worker = Thread({ loop() }, "now-playing").apply { isDaemon = true; start() }
         } else {
             wake = true
         }
@@ -146,7 +146,7 @@ class NowPlayingService : Service() {
     }
 
     override fun onDestroy() {
-        if (running) LiveChannel.release("service"); running = false
+        running = false
         worker?.interrupt()
         commands.shutdownNow()
         uiHandler.removeCallbacksAndMessages(null)
@@ -208,7 +208,7 @@ class NowPlayingService : Service() {
                 }
                 // The server answers at once (no long-poll): asked again in 2 s while it plays, 6 s while it doesn't, as
                 // its own page asks. A tap on the notification wakes this early.
-                sleep(LiveChannel.live.delay(if (st.zone?.isPlaying == true) 2_000L else 6_000L))   // up: until an event for it (item 276d)
+                sleep(if (st.zone?.isPlaying == true) 2_000L else 6_000L)
             } catch (e: InterruptedException) {
                 return
             } catch (e: Exception) {
@@ -224,7 +224,7 @@ class NowPlayingService : Service() {
 
     private fun sleep(ms: Long) {
         val until = SystemClock.elapsedRealtime() + ms
-        while (running && !wake && !LiveChannel.due(zoneId, "service") && SystemClock.elapsedRealtime() < until) {
+        while (running && !wake && SystemClock.elapsedRealtime() < until) {
             try { Thread.sleep(250) } catch (e: InterruptedException) { return }
         }
     }

@@ -58,7 +58,6 @@
     if (queue.length < 20) queue.push({ level, text: String(text).slice(0, 2000) });
     if (!timer) timer = setTimeout(send, 3000);
   }
-  window.__diagReport = report;   // other parts' traces (live-events.js: the event channel dropped, refused, back)
   window.addEventListener("error", (e) => report("error", (e.message || "error") + (e.filename ? " at " + e.filename.replace(location.origin, "") + ":" + e.lineno : "")));
   window.addEventListener("unhandledrejection", (e) => report("error", "Unhandled: " + (e.reason && (e.reason.stack || e.reason.message) || String(e.reason))));
 })();

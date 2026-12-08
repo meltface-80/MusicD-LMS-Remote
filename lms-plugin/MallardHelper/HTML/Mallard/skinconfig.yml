@@ -1,8 +1,0 @@
----
-# Mallard as one of Lyrion's skins (bug-list item 276; LyrionSkin.pm). Every page this skin doesn't hold — Lyrion's
-# settings, a plugin's settings — is drawn from Lyrion's Default skin, in Mallard's look (this folder's skin.css). A child
-# of Default takes its command wrappers too, as Lyrion's own Logic skin does, or Default's scripts break.
-preprocess:
- - cmdwrappers_Default
-skinparents:
- - Default

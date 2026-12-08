@@ -117,8 +117,8 @@ my $dir = File::Temp::tempdir(CLEANUP => 1);
 	*Plugins::MallardHelper::ApiTags::revision = sub { $docs{tags}[1] . '.' . ($files ? 0 + (map { @{ $_->{tags} } } @$files) : 0) };
 	*Plugins::MallardHelper::ApiLabels::labelName = sub { $_[0] };
 	*Plugins::MallardHelper::Views::libraryView = sub { $viewOf->($_[1]) };
-	*Plugins::MallardHelper::LyrionViews::_tracksInto = sub { my ($o, $p) = @_; exists $tracksOf->{$_} and $o->{$_} = $tracksOf->{$_} for @$p };
-	*Plugins::MallardHelper::LyrionViews::_heldInto = sub { my ($o, $p) = @_; $o->{$_} = $rows{$_} // '' for @$p };
+	*Plugins::MallardHelper::LyrionViews::_tracksOf = sub { $tracksOf };
+	*Plugins::MallardHelper::LyrionViews::_held = sub { +{ map { ($_ => $rows{$_} // '') } @{ $_[0] } } };
 	*Plugins::MallardHelper::LyrionViews::_drop = sub { push @did, "drop $_[0]" };
 }
 # Lyrion's loop run once from inside its own work (a NAMED sub, as Lyrion's: Nested looks for it by name)
@@ -182,19 +182,6 @@ while (my @t = grep { $_->{code} == $step } @timers) {
 	@timers = grep { $_->{code} != $step } @timers; my $n = @did; $_->{code}->() for @t; push @per, @did - $n;
 }
 ok('200 views made over ' . (0 + @per) . ' steps, ' . join('/', @per) . ' a step', (@per >= 4 && !(grep { $_ > 20 } @per) && (grep { /^register mallard-tag:fake/ } @did) == 200));
-
-# the LOOK itself in time slices (item 276f): planning 200 views and comparing each with Lyrion's is a large library's
-# seconds, so it gives Lyrion's thread back between slices (a clock that says each slice's time is up at once)
-{
-	my $t = 0; local $Plugins::MallardHelper::Slices::NOW = sub { $t += 1 };
-	$docs{bookmarks} = [ $docs{bookmarks}[0], $docs{bookmarks}[1] + 1 ];   # a new revision, the same bookmarks
-	@did = (); fire();
-	my $slices = 1;
-	while (my @t = grep { $_->{code} != $look && $_->{code} != $step } @timers) {
-		my %f = map { ($_ => 1) } @t; @timers = grep { !$f{$_} } @timers; $_->{code}->() for @t; $slices++;
-	}
-	ok("a look over 200 views runs in $slices slices, and finds nothing to do", $slices > 10 && !@did && !(grep { $_->{code} == $step } @timers));
-}
 
 # inside Lyrion's own work (a fill's progress handler runs its loop): our timers that fall due there wait for it
 $docs{tags} = [{ albums => [ @$tags[0, 1], { key => $key->('Kid A', 'Radiohead'), tags => ['Rock'] } ] }, 7];
