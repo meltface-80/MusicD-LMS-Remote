@@ -68,6 +68,7 @@ package Plugins::Qobuz::API::Common;     sub getUrl { my ($c, $client, $t) = @_;
 package MockQobuzAPI;
 our ($qSearch, $qAlbum, $qFav, $qBought, @qAsked);
 sub getUserPurchases { my ($s, $cb) = @_; push @qAsked, 'purchases'; $cb->($qBought) }
+sub getTrackInfo { my ($s, $cb, $id) = @_; push @qAsked, "trackinfo $id"; $cb->($id eq '20541734' ? { title => 'Hooked On A Feeling', album => 'Guardians', albumId => '0886444541813' } : { title => $id }) }
 sub search { my ($s, $cb, $term, $type, $args) = @_; push @qAsked, "search $term $type $args->{limit} " . ($args->{_dontPreCache} ? 'raw' : 'cached'); $cb->($qSearch) }
 sub getAlbum { my ($s, $cb, $id) = @_; $cb->($qAlbum) }
 sub getUserFavoriteStatus { my ($s, $cb, $a) = @_; push @qAsked, "status $a->{item_id} $a->{_cacheAction}"; $cb->({ status => $qFav }) }
@@ -190,6 +191,14 @@ $r = $ask->('purchases', service => 'qobuz');
 ok('Qobuz purchases not answering: an error, no count (never "none")', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
 $r = $ask->('purchases', service => 'tidal');
 ok('purchases: Qobuz only', $r->{results}{error} && !defined $r->{results}{count});
+# …and the album a track is on, as Lyrion's Qobuz plugin itself knows it (its getTrackInfo, its own cache first).
+$r = $ask->('track', service => 'qobuz', id => '20541734');
+ok('a Qobuz track\'s album: the plugin\'s own answer, by id', $dispatch{'mallard track'}[0] == 0 && $r->{results}{album_id} eq '0886444541813'
+	&& $r->{results}{album} eq 'Guardians' && $MockQobuzAPI::qAsked[-1] eq 'trackinfo 20541734');
+$r = $ask->('track', service => 'qobuz', id => '99');
+ok('a track the plugin can\'t place: an error, no album', $r->{results}{error} && !defined $r->{results}{album_id} && $r->{done} == 1);
+$r = $ask->('track', service => 'qobuz', id => '1 OR 1');
+ok('a track id is digits only', $r->{results}{error} && !grep { /trackinfo 1 OR/ } @MockQobuzAPI::qAsked);
 
 $enabled{'Plugins::TIDAL::Plugin'} = 1;
 my $tidalRaw = { id => 77, title => 'Tungl', artists => [{ name => 'Eivør', type => 'MAIN' }], releaseDate => '2026-03-01', cover => 'abc', mediaMetadata => { tags => ['LOSSLESS', 'HIRES_LOSSLESS'] } };

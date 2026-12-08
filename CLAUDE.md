@@ -444,7 +444,9 @@ tags, no automatic releases, no cluttered history.
   `confirmed:0`). Play builds the track list itself and touches NOTHING when it can't (core's explode clears the queue
   first). Server: `lmshelper.shared()` `byId/search/library/play`, null = not here (the menus); used by streaminglib and
   Smart Picks' play/add. `mallard purchases` (item 280): the Qobuz account's bought albums, where a row the search
-  can't place is looked for (`purchaseIdOf`, a parity pair).
+  can't place is looked for (`purchaseIdOf`, a parity pair). `mallard track service:qobuz id:<n>` (item 281): the album
+  Lyrion's Qobuz plugin says a track is on (getTrackInfo) — an album page from a plugin row sends its token (`go`), its first
+  qobuz://<id> (`qobuzTrackOf`, a parity pair) names the album; names only when Lyrion can't say.
   1.3.0 THE LIBRARY FROM LYRION'S DATABASE (`Library.pm`, item 70, Step 1 of "Mallard without Docker"): `mallard albums
   <start> <count>` — LMS's OWN `albums` rows (run through its own query) each with `facts` (earliest track added, the
   first track's format and genre as genrename picks it, plays), at most 1000 a call (one thread); `facts` 0 when the
