@@ -678,6 +678,9 @@ tags, no automatic releases, no cluttered history.
   (`Settings.activate`/`_confirmPageChange`, `SqueezeJS.setCookie`); its `settings/footer.html` gives a page opened alone
   (a plugin's settings) an Apply. Its tests: lib/lyrionskin.test.js. Opening Lyrion's Manage Plugins in the sandbox
   removes a hand-linked plugin missing from `plugin.extensions:plugin` (list it there first).
+  MALLARD'S VIEWER IS MATCH_PARENT (item 279): a WebView whose layout params wrap (Compose's default) lays its page out at
+  height 0 — the frame came out blank. Default's settings header writes `html { overflow: hidden }`: lms-embed-fix.css
+  lifts overflow-y too, or no page scrolls. Headless Chromium sees neither of the first; only a device does.
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against

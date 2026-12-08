@@ -8,17 +8,18 @@
     the skin's skin.css), and Apply, which saves the page in the frame as Default's does (its Settings.Page.submit). No
     ExtJS here. The page carries #musicd-embed-fix, so neither app adds its phone sheet to it (lms-embed-fix.js, LmsEmbed).
     Its pages call parent.Settings (activate, _confirmPageChange) and parent.SqueezeJS.setCookie: both are answered here.
-    lib/lyrionskin.test.js holds it. -%]
+    The player's tab is named Lyrion's word "Player": its own, BASIC_PLAYER_SETTINGS, reads "Basic Settings" as the
+    server's first tab does (item 279: two tabs of one name). lib/lyrionskin.test.js holds it. -%]
 [%- activeTab = 0; tabs = [];
     FOREACH tab = topLevelItems;
-      id = tab.0; url = tab.1;
-      IF id == 'BASIC_PLAYER_SETTINGS'; id = 'PLAYER'; url = playersetup.BASIC_PLAYER_SETTINGS || 'settings/player/basic.html?';
+      id = tab.0; url = tab.1; tabLabel = tab.0;
+      IF id == 'BASIC_PLAYER_SETTINGS'; id = 'PLAYER'; tabLabel = 'PLAYER'; url = playersetup.BASIC_PLAYER_SETTINGS || 'settings/player/basic.html?';
       ELSIF id == 'ADVANCED_SETTINGS'; url = additionalLinks.setup.FORMATTING_SETTINGS;
       END;
       IF id == activePage; activeTab = loop.index;
       ELSIF activePage && id == 'PLAYER' && playersetup.${activePage}; activeTab = loop.index; url = playersetup.${activePage};
       END;
-      tabs.push({ id => id, url => url, title => tab.0 });
+      tabs.push({ id => id, url => url, title => tabLabel });
     END -%]
 <!DOCTYPE html>
 <html lang="en">
