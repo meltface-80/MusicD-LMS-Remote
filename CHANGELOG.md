@@ -13,6 +13,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Lyrion stays responsive while Mallard works: building Mallard's library, reading tags from your files, keeping Lyrion's library views for tags and bookmarks and checking a downloaded Tailscale engine are now done in short slices, so players, screens and Lyrion's own pages are never held up for more than a moment. Making a backup and putting one back (every saved cover) is done by a separate helper program, one at a time in the order asked; where it can't run, as before. Each job's slices and time are written to the diagnostic log (item 276).
 - Changed - Lyrion's settings pages always open in Mallard's look, through the Mallard skin; Mallard no longer uses Material's pages in any way (item 276).
 - Fixed - A web page on another site can no longer make Lyrion act through Mallard: a write must come from Mallard's own page or app (item 276).
+- Fixed - Lyrion's settings open again in the Mallard app, and in the web app they fit the phone and answer: its tabs are a row you swipe, Apply sits at the foot, page choosers, menus and dialogs are in Mallard's look, and a plugin's own settings page has an Apply button to save it (item 277).
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
 
 ## v1.6.68

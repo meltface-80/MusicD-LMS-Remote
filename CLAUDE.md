@@ -666,6 +666,12 @@ tags, no automatic releases, no cluttered history.
   mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
   (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
   `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
+  THE SETTINGS FRAME IS THE SKIN'S OWN (item 277): Default's settings/index.html is ExtJS laid out from the window's size at
+  load (empty in Mallard's viewer, its bar over the page in the web's frame), so `HTML/Mallard/settings/index.html` draws
+  Lyrion's tabs, the page frame (name "settings") and Apply with no ExtJS, answering what Lyrion's pages ask of a parent
+  (`Settings.activate`/`_confirmPageChange`, `SqueezeJS.setCookie`); its `settings/footer.html` gives a page opened alone
+  (a plugin's settings) an Apply. Its tests: lib/lyrionskin.test.js. Opening Lyrion's Manage Plugins in the sandbox
+  removes a hand-linked plugin missing from `plugin.extensions:plugin` (list it there first).
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
