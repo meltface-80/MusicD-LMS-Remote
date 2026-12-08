@@ -8,6 +8,9 @@ use utf8;
 use FindBin;
 binmode STDOUT, ":utf8";
 use File::Temp qw(tempdir);
+my $SHA = eval { require Digest::SHA; 1 };
+sub sha1hex { $SHA ? Digest::SHA::sha1_hex(shift) : do { require Digest::SHA1; Digest::SHA1::sha1_hex(shift) } }
+sub sha256hex { $SHA ? Digest::SHA::sha256_hex(shift) : undef }
 
 my ($pass, $fail) = (0, 0);
 sub ok { my ($label, $cond) = @_; if ($cond) { $pass++; print "  [PASS] $label\n" } else { $fail++; print "  [FAIL] $label\n" } }
@@ -42,8 +45,13 @@ ok('not an Ogg Opus: nothing said', !defined $S->can('opusMade')->(put('d.ogg', 
 ok('…nor a file cut short in its comments', $S->can('opusMade')->(put('f.ogg', substr(opushead(768, 'MALLARD=f64'), 0, 90)))->{mark} eq '');
 
 my $src = { type => 'flc', rate => 44100, bits => 16, ch => 2, service => 'Qobuz', read => 'file' };
-my $phone = { decoder => 'libopuslibopus 1.5.2', pcm => 'float', rate => 48000, ch => 2, headerGainDb => 3, gainDb => -3.2, out => 'android', outRate => 48000 };
-my $r = $S->can('build')->({ form => 'opus96', source => $src, made => { gainDb => 3 }, phone => $phone });
+# The plugin's file and the phone's copy of it (item 278): the same length and digest.
+my $H = 'ab' x 20;
+my $file = { bytes => 4000, kind => 'sha1', hash => $H };
+my $phone = { decoder => 'libopuslibopus 1.5.2', pcm => 'float', rate => 48000, ch => 2, headerGainDb => 3, gainDb => -3.2, out => 'android', outRate => 48000,
+	made => '', bytes => 4000, sha1 => $H, gainBy => 'float', gainBackDb => 3 };
+my $made3 = { gainDb => 3, mark => '', kbps => 96 };
+my $r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => $phone });
 my @k = map { $_->{kind} } @{ $r->{signal}{steps} };
 ok('Opus 96 confirmed: the tick, and the source it is made from', $r->{signal}{lines}[0] eq "Opus 96 kbps \x{b7} 24/48 \x{b7} from FLAC 16/44.1 \x{2713}" && $r->{confirmed});
 ok('…every step in order', join(',', @k) eq 'source,decode,headroom,resample,encode,gain,phone,replaygain,output');
@@ -58,31 +66,31 @@ ok("…the phone confirms what was sent, its decoder named once, its report said
 ok("…Android's mixer never called untouched", (grep { $_->{kind} eq 'output' && $_->{quality} eq 'pending' } @{ $r->{signal}{steps} }) == 1);
 ok('…the format line as before', $r->{format}{text} eq "Opus 96 kbps \x{b7} 24/48 \x{b7} from FLAC 16/44.1" && $r->{format}{kind} eq 'opus');
 
-$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3 }, phone => undef });
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3, mark => '' }, file => $file, phone => undef });
 ok('not yet confirmed: no tick, the phone step pending', $r->{signal}{lines}[0] !~ /\x{2713}/ && !$r->{confirmed}
 	&& (grep { $_->{kind} eq 'phone' && $_->{quality} eq 'pending' && $_->{detail} eq 'Not confirmed by the phone yet' } @{ $r->{signal}{steps} }) == 1);
-$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3 }, phone => { %$phone, headerGainDb => 0 } });
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3, mark => '' }, file => $file, phone => { %$phone, headerGainDb => 0 } });
 ok('the phone applied no header gain: no tick, and said', !$r->{confirmed} && (grep { $_->{kind} eq 'mismatch' } @{ $r->{signal}{steps} }) == 1);
-$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3 }, phone => { %$phone, pcm => '16' } });
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 3, mark => '' }, file => $file, phone => { %$phone, pcm => '16' } });
 ok("Android's 16-bit decoder: said as 16/48", $r->{signal}{lines}[0] =~ m{^Opus 256 kbps \x{b7} 16/48 });
-$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 0 }, phone => { %$phone, headerGainDb => 0 } });
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 0, mark => '' }, file => $file, phone => { %$phone, headerGainDb => 0 } });
 ok('made without headroom (Windows): no headroom step, still confirmed', $r->{confirmed} && !(grep { $_->{kind} =~ /^(?:headroom|gain)$/ } @{ $r->{signal}{steps} }));
-$r = $S->can('build')->({ form => 'opus', source => { %$src, rate => 48000 }, made => { gainDb => 3 }, phone => $phone });
+$r = $S->can('build')->({ form => 'opus', source => { %$src, rate => 48000 }, made => { gainDb => 3, mark => '' }, file => $file, phone => $phone });
 ok('48 kHz already: not resampled', (grep { $_->{kind} eq 'resample' && $_->{detail} =~ /not resampled/ } @{ $r->{signal}{steps} }) == 1);
 
-my $usb = { decoder => 'libflac', pcm => '24', rate => 96000, ch => 2, gainDb => 0, out => 'usb', outRate => 96000, outBits => 24 };
-$r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 96000, bits => 24, ch => 2, read => 'file' }, phone => $usb });
+my $usb = { decoder => 'libflac', pcm => '24', rate => 96000, ch => 2, gainDb => 0, out => 'usb', outRate => 96000, outBits => 24, bytes => 4000, sha1 => $H };
+$r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 96000, bits => 24, ch => 2, read => 'file' }, file => $file, phone => $usb });
 ok('the file as it is, to a USB DAC: confirmed', $r->{signal}{lines}[0] eq "FLAC 24/96 \x{b7} as it is \x{2713}" && $r->{signal}{lines}[1] eq 'USB DAC 24/96');
 ok('…sent untouched, decoded, the DAC fed, no levelling step at 0 dB', join(',', map { $_->{kind} } @{ $r->{signal}{steps} }) eq 'source,sent,phone,output'
 	&& $r->{signal}{steps}[3]{quality} eq 'lossless');
-$r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 96000, bits => 24, read => 'file' }, phone => { %$usb, rate => 48000 } });
+$r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 96000, bits => 24, read => 'file' }, file => $file, phone => { %$usb, rate => 48000 } });
 ok('the phone decoded another rate: no tick', !$r->{confirmed} && $r->{signal}{lines}[0] !~ /\x{2713}/);
 $r = $S->can('build')->({ form => 'orig', source => { type => 'mp3', bitrate => 320000, read => 'lyrion' }, phone => { %$usb, pcm => '16', rate => 44100 } });
 ok("an MP3: lossy at the source, from Lyrion's library", $r->{signal}{steps}[0]{quality} eq 'lossy' && $r->{signal}{steps}[0]{detail} =~ /as Lyrion's library has it$/);
 # 64-BIT FLOAT FOR EVERYTHING (owner, 4 Dec, item 184): the float and headroom steps say what they are and nothing under
 # them; resampling, the codec, the +3 dB and the phone's two as before; which way it was made is the file's own word.
 my $f64 = { gainDb => 3, mark => 'f64' };
-$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => { %$phone, made => 'f64' } });
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, file => $file, phone => { %$phone, made => 'f64' } });
 my %st = map { $_->{kind} => $_ } @{ $r->{signal}{steps} };
 ok('64-bit float: the same steps in the same order', join(',', map { $_->{kind} } @{ $r->{signal}{steps} }) eq 'source,decode,headroom,resample,encode,gain,phone,replaygain,output' && $r->{confirmed});
 ok('…"64-bit float", no note', $st{decode}{title} eq '64-bit float' && $st{decode}{detail} eq '' && $st{decode}{quality} eq 'lossless');
@@ -92,9 +100,52 @@ ok('…the plugin hands opusenc 32-bit float', $st{encode}{detail} eq 'The plugi
 ok('…the +3 dB and the summary as before', $st{gain}{title} eq '+3 dB' && $r->{signal}{lines}[1] eq "Headroom \x{2212}3 dB \x{b7} +3 dB in the header \x{b7} ReplayGain \x{2212}3.2 dB");
 $r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => { %$phone, made => '' } });
 ok("the phone played a copy made SoX's way: SoX's way said, whatever the plugin's own copy is", $r->{signal}{steps}[1]{title} eq 'To 32-bit, 64-bit float maths');
-$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => $phone });
+my %older = %$phone; delete @older{qw(made bytes sha1 gainBy gainBackDb)};
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, file => $file, phone => \%older });
 ok('an older Mallard says nothing of it: the plugin\'s own copy decides', $r->{signal}{steps}[1]{title} eq '64-bit float');
-$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 0, mark => 'f64' }, phone => { %$phone, headerGainDb => 0, made => 'f64' } });
+ok('…but it says too little to be confirmed: pending, never a tick', !$r->{confirmed} && $r->{signal}{lines}[0] !~ /\x{2713}/
+	&& (grep { $_->{kind} eq 'unverified' && $_->{quality} eq 'pending' } @{ $r->{signal}{steps} }) == 1 && !(grep { $_->{kind} eq 'mismatch' } @{ $r->{signal}{steps} }));
+
+# THE TICK IS THE PHONE'S COPY BEING THE PLUGIN'S FILE (item 278): nothing taken on the phone's word.
+sub kinds { join ',', map { $_->{kind} } @{ $_[0]{signal}{steps} } }
+sub stepOf { my ($r, $k) = @_; (grep { $_->{kind} eq $k } @{ $r->{signal}{steps} })[0] }
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => undef, file => undef, phone => $phone });
+ok('the plugin has no file: the phone\'s +3 dB never confirms itself', !$r->{confirmed} && $r->{signal}{lines}[0] !~ /\x{2713}/
+	&& stepOf($r, 'unverified') && stepOf($r, 'unverified')->{detail} =~ /no longer has the file/ && stepOf($r, 'phone')->{quality} eq 'pending');
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, decoder => 'c2.android.opus.decoder' } });
+ok("Android's own Opus decoder with a file carrying +3 dB: not confirmed, and why", !$r->{confirmed}
+	&& stepOf($r, 'unverified')->{detail} eq "Decoded by c2.android.opus.decoder, which isn\x{2019}t known to apply the header gain");
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, headerGainDb => undef } });
+ok('…our libopus, saying no header gain: not confirmed', !$r->{confirmed} && stepOf($r, 'unverified'));
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => { gainDb => 0, mark => '', kbps => 96 }, file => $file, phone => { %$phone, decoder => 'c2.android.opus.decoder', headerGainDb => undef } });
+ok('…a file with no header gain: any decoder will do', $r->{confirmed});
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, made => 'f64' } });
+ok("the phone's copy made another way than the plugin's: not what was sent", !$r->{confirmed} && stepOf($r, 'mismatch')
+	&& stepOf($r, 'mismatch')->{detail} eq "The phone played a copy made in 64-bit float, the plugin\x{2019}s is made SoX\x{2019}s way");
+$r = $S->can('build')->({ form => 'opus', source => $src, made => $made3, file => $file, phone => $phone });
+ok('the bitrate is the file\'s own: Opus 96 said, and the 256 asked for not met', $r->{signal}{lines}[0] =~ /^Opus 96 kbps/ && !$r->{confirmed}
+	&& stepOf($r, 'mismatch')->{detail} =~ /Opus 96 kbps, not the 256 kbps asked for/);
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, bytes => 3999 } });
+ok('another length: not what was sent', !$r->{confirmed} && stepOf($r, 'mismatch')->{detail} =~ /3999 bytes, the plugin\x{2019}s 4000/);
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, sha1 => 'cd' x 20 } });
+ok('the same length, another digest: not what was sent', !$r->{confirmed} && stepOf($r, 'mismatch')->{detail} =~ /byte for byte/);
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => { bytes => 4000, kind => 'sha256', hash => 'ef' x 32 }, phone => $phone });
+ok('…a digest the phone didn\'t send: not confirmed', !$r->{confirmed} && stepOf($r, 'unverified'));
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, bytes => undef, sha1 => undef } });
+ok('the phone holds only part of it yet: pending', !$r->{confirmed} && stepOf($r, 'unverified')->{detail} =~ /whole file yet/);
+$r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 96000, bits => 24, read => 'file' }, file => undef, phone => $usb });
+ok('the file itself, the plugin unable to read it: not confirmed', !$r->{confirmed} && stepOf($r, 'unverified'));
+# WHERE THE HEADER GAIN WENT (item 278, Mandarin's item 585) and what was clipped.
+ok('the gain given back in float, said', stepOf($S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => $phone }), 'gain')->{detail}
+	eq "Written in the Opus file\x{2019}s header, giving the level back; the phone gives it back in float after decoding, where nothing is clipped");
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, out => 'usb', gainBy => 'dac', gainBackDb => 1.5 } });
+ok('…by the DAC\'s own volume, as far as its top', stepOf($r, 'gain')->{detail} =~ /given back by the DAC\x{2019}s own volume, \+1\.5 dB of it \(the DAC\x{2019}s top\)$/ && $r->{confirmed});
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, out => 'usb', gainBy => 'none', gainBackDb => 0 } });
+ok('…not at all with fixed volume: quieter, said', stepOf($r, 'gain')->{detail} =~ /not given back: the volume is fixed, so the track plays 3 dB quieter$/);
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $made3, file => $file, phone => { %$phone, clipped => 12 } });
+ok('samples clipped on the phone: said, lossy, and no tick on the first line', !$r->{confirmed} && $r->{signal}{lines}[0] !~ /\x{2713}/
+	&& stepOf($r, 'clipped')->{quality} eq 'lossy' && stepOf($r, 'clipped')->{detail} =~ /^12 samples held at full scale/ && $r->{signal}{lines}[1] =~ /12 clipped$/);
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 0, mark => 'f64' }, file => $file, phone => { %$phone, headerGainDb => 0, made => 'f64' } });
 ok('64-bit float without headroom (Windows): no headroom step', join(',', map { $_->{kind} } @{ $r->{signal}{steps} }) =~ /^source,decode,resample,encode,phone/);
 ok('"bit-perfect" is never said', !grep { /bit-perfect/i } map { ($_->{title}, $_->{detail}) } map { @{ $S->can('build')->({ form => $_, source => $src, phone => $phone })->{signal}{steps} } } qw(orig opus));
 
@@ -109,7 +160,9 @@ my %post = Plugins::MallardHelper::ApiSignal::posts();
 sub path { my $q = shift; my @a; $post{'phone/path'}->($q, sub { @a = @_ }); @a }
 $Plugins::MallardHelper::PhoneFiles::F{'s:qobuz-5:flc'} = put('q5.flc', streaminfo(44100, 2, 16));
 $Plugins::MallardHelper::PhoneFiles::F{'o:qobuz-5:96'} = put('q5.ogg', opushead(768, 'MALLARD=f64'));
-my $said = { decoder => 'libopus', pcm => 'float', rate => 48000, ch => 2, header_gain_db => 3, out => 'android', out_rate => 48000 };
+my $q5 = do { open(my $fh, '<', $Plugins::MallardHelper::PhoneFiles::F{'o:qobuz-5:96'}) or die; binmode $fh; local $/; <$fh> };
+my $said = { decoder => 'libopus', pcm => 'float', rate => 48000, ch => 2, header_gain_db => 3, out => 'android', out_rate => 48000, made => 'f64',
+	bytes => length $q5, sha1 => sha1hex($q5), sha256 => sha256hex($q5) };
 my ($code, $a) = path({ player_id => '02:6d:00:00:00:01', id => 'qobuz-5', form => 'opus96', phone => $said });
 ok('a Qobuz track as Opus 96, the phone agreeing: ticked, its source read from the fetched file', $code == 200 && ${ $a->{confirmed} }
 	&& $a->{signal}{lines}[0] eq "Opus 96 kbps \x{b7} 24/48 \x{b7} from FLAC 16/44.1 \x{2713}"
@@ -121,8 +174,15 @@ ok('the phone\'s decoder without the header gain the file carries: no tick', $co
 	&& (grep { $_->{kind} eq 'mismatch' } @{ $a->{signal}{steps} }) == 1);
 ($code) = path({ id => '../etc', form => 'opus96' });
 ok('an id that names no track: refused', $code == 400);
-($code, $a) = path({ player_id => 'p2', id => 'qobuz-5', form => 'opus96', phone => $said });
+my %olderSaid = %$said; delete @olderSaid{qw(made bytes sha1 sha256)};
+($code, $a) = path({ player_id => 'p2', id => 'qobuz-5', form => 'opus96', phone => \%olderSaid });
 ok('the plugin\'s file made in 64-bit float, an older Mallard: "64-bit float"', $code == 200 && $a->{signal}{steps}[1]{title} eq '64-bit float');
+($code, $a) = path({ player_id => 'p3', id => 'qobuz-5', form => 'opus96', phone => { %$said, sha1 => 'cd' x 20, sha256 => 'ef' x 32 } });
+ok('the phone\'s copy, as long as the plugin\'s file but not it: no tick', $code == 200 && !${ $a->{confirmed} }
+	&& (grep { $_->{kind} eq 'mismatch' && $_->{detail} =~ /byte for byte/ } @{ $a->{signal}{steps} }) == 1);
+delete $Plugins::MallardHelper::PhoneFiles::F{'o:qobuz-5:96'};
+($code, $a) = path({ player_id => 'p3', id => 'qobuz-5', form => 'opus96', phone => $said });
+ok('the plugin\'s file gone: the phone\'s word confirms nothing', $code == 200 && !${ $a->{confirmed} } && (grep { $_->{kind} eq 'unverified' } @{ $a->{signal}{steps} }) == 1);
 ($code, $a) = path({ player_id => 'p2', id => 'qobuz-5', form => 'opus96', phone => { %$said, made => '' } });
 ok('…the phone playing an older copy, unmarked: SoX\'s way', $code == 200 && $a->{signal}{steps}[1]{title} eq 'To 32-bit, 64-bit float maths');
 

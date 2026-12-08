@@ -58,8 +58,12 @@ public final class OpusDecoder
   private final int seekPreRollSamples;
   private final long nativeDecoderContext;
 
-  /** MALLARD (item 180): the OpusHead output gain (Q7.8 dB) the last decoder made was given, for the signal path. */
-  public static volatile int lastHeaderGain;
+  /**
+   * MALLARD (item 278, Mandarin's item 585): the stream's OpusHead, its output gain NOT applied here — handed on with the
+   * output format (LibopusAudioRenderer), for the sink to give it back where it can't clip (OpusGain), and for the signal
+   * path to read this stream's own gain (never a value kept from whichever decoder was made last).
+   */
+  public final byte[] head;
   private boolean experimentalDiscardPaddingEnabled;
 
   private int skipSamples;
@@ -111,7 +115,7 @@ public final class OpusDecoder
       throw new OpusDecoderException("Invalid header length");
     }
     channelCount = getChannelCount(headerBytes);
-    int gain = readSignedLittleEndian16(headerBytes, 16);
+    head = headerBytes.clone();
 
     byte[] streamMap = new byte[max(channelCount, 8)];
     int numStreams;
@@ -134,12 +138,13 @@ public final class OpusDecoder
       numCoupled = headerBytes[20] & 0xFF;
       System.arraycopy(headerBytes, 21, streamMap, 0, channelCount);
     }
+    // MALLARD (item 278): the header's gain isn't applied here, where a sample it put over full scale would be held at it
+    // on the USB path (a hard clip): decoded at 0, the sink gives it back (OpusGain).
     nativeDecoderContext =
-        opusInit(SAMPLE_RATE, channelCount, numStreams, numCoupled, gain, streamMap);
+        opusInit(SAMPLE_RATE, channelCount, numStreams, numCoupled, /* gain= */ 0, streamMap);
     if (nativeDecoderContext == 0) {
       throw new OpusDecoderException("Failed to initialize decoder");
     }
-    lastHeaderGain = gain; // MALLARD: only once the decoder took it
     setInitialInputBufferSize(initialInputBufferSize);
 
     this.outputFloat = outputFloat;
@@ -325,12 +330,6 @@ public final class OpusDecoder
   private static int samplesToBytes(int samples, int channelCount, boolean outputFloat) {
     int bytesPerChannel = outputFloat ? 4 : 2;
     return samples * channelCount * bytesPerChannel;
-  }
-
-  private static int readSignedLittleEndian16(byte[] input, int offset) {
-    int value = input[offset] & 0xFF;
-    value |= (input[offset + 1] & 0xFF) << 8;
-    return (short) value;
   }
 
   private native long opusInit(

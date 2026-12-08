@@ -89,6 +89,17 @@ object UsbDriver {
         val o = current ?: return 1f
         return com.musicd.mallard.client.UsbGain.software(o.info.volumeControl, fixed(), muted, level())
     }
+    /** A DAC with no volume control of its own, the slider its software gain ([softwareGain]); not with fixed volume. */
+    val softwareVolume: Boolean get() = current?.let { !it.info.volumeControl && !fixed() } == true
+    /**
+     * An Opus header's gain the DAC's own volume gives back (item 278, Mandarin's item 585: OpusGain.dac), from the next
+     * [applyVolume]; and what it gave, in dB: the DAC's top, or fixed volume, can leave some or all of it not given.
+     */
+    @Volatile var owedDb = 0.0
+    @Volatile var givenDb = 0.0
+        private set
+    /** [db] owed from now (the sink, as the track it belongs to reaches the DAC): the DAC's volume set again. */
+    fun owe(db: Double) { owedDb = db; onStream(Unit) { applyVolume(it.conn, it.info) } }
     /** A settings change (fixed, limit): the DAC's level follows at once. */
     fun settingsChanged() {
         volumePct = volumePct.coerceAtMost(limit())
@@ -235,6 +246,11 @@ object UsbDriver {
         var v = if (pct <= 0) range[0] else range[1] + Math.round(256.0 * 60.0 * Math.log10(pct / 100.0)).toInt()
         if (v < range[0]) v = range[0]
         if (range[2] > 0 && v > range[0]) v = range[0] + ((v - range[0]) / range[2]) * range[2]
+        // An Opus header's gain on it (item 278), as far as the DAC's top or 0 dB, on its steps; none at 0% or fixed.
+        val slider = v
+        if (pct > 0 && !fixed()) v = com.musicd.mallard.client.OpusGain.dac(v, range[0], range[1], owedDb)
+        if (range[2] > 0 && v > range[0] && v != slider) v = range[0] + ((v - range[0]) / range[2]) * range[2]
+        givenDb = (v - slider) / 256.0
         val b = byteArrayOf((v and 0xff).toByte(), ((v shr 8) and 0xff).toByte())
         try {
             val n = conn.controlTransfer(0x21, 0x01, 0x0200, idx, b, 2, 500)
@@ -264,6 +280,7 @@ object UsbDriver {
             try {
                 val open = current ?: return
                 current = null
+                givenDb = 0.0
                 // Under the lock: no write can be inside the stream while it is freed.
                 runCatching { nativeClose(open.handle) }
                 open

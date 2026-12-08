@@ -14,6 +14,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Lyrion's settings pages always open in Mallard's look, through the Mallard skin; Mallard no longer uses Material's pages in any way (item 276).
 - Fixed - A web page on another site can no longer make Lyrion act through Mallard: a write must come from Mallard's own page or app (item 276).
 - Fixed - Lyrion's settings open again in the Mallard app, and in the web app they fit the phone and answer: its tabs are a row you swipe, Apply sits at the foot, page choosers, menus and dialogs are in Mallard's look, and a plugin's own settings page has an Apply button to save it (item 277).
+- Fixed - The signal path's ✓ means what it says: it shows only when the phone's copy is the very file the plugin made (its bitrate, the way it was made and every byte checked), from a decoder that gives the Opus header's gain back; anything else says "Not what was sent" or "Not confirmed yet". The header gain is the playing track's own, not the last one decoded (item 278).
+- Fixed - The Opus header's +3 dB no longer clips: Mallard gives it back after decoding, in float on the phone's speaker and headphones, by the DAC's own volume (or the software volume) on a USB DAC, so the peaks the headroom protected stay whole; any sample that is still held at full scale is counted and shown in the signal path (item 278).
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
 
 ## v1.6.68

@@ -82,21 +82,22 @@ sub digest {
 
 sub _matches { my ($file, $want256, $want1) = @_; my ($k, $h) = digest($file); defined $h && $h eq ($k eq 'sha256' ? $want256 : $want1) }
 
-# _matches a time slice at a time (Slices.pm, item 276f: the engine is tens of MB, hashed at every start): [cb]->(1|0).
+# digest a time slice at a time (Slices.pm, item 276f: the engine is tens of MB, hashed at every start; a phone's track, item
+# 278, can be hundreds): [cb]->(kind, hex), or () when [file] can't be read.
 use constant CHUNK => 262144;
-sub _check {
-	my ($file, $want256, $want1, $cb) = @_;
+sub digestSliced {
+	my ($file, $cb) = @_;
 	require Time::HiRes; require Plugins::MallardHelper::Slices;   # Lyrion's side only (plain Perl reads the pure half)
 	my $fh;
-	open($fh, '<', $file) or return $cb->(0);
+	open($fh, '<', $file) or return $cb->();
 	binmode $fh;
 	my ($kind, $d) = eval { require Digest::SHA; ('sha256', Digest::SHA->new(256)) };
 	($kind, $d) = ('sha1', do { require Digest::SHA1; Digest::SHA1->new }) unless $d;
-	Plugins::MallardHelper::Slices::run('Tailscale engine checked', [ sub {
+	Plugins::MallardHelper::Slices::run('Digest of ' . (split m{[/\\]}, $file)[-1], [ sub {
 		my $deadline = shift;
 		while (1) {
 			my $n = read($fh, my $buf, CHUNK);
-			die "the engine couldn't be read: $!\n" unless defined $n;
+			die "$file couldn't be read: $!\n" unless defined $n;
 			return 0 unless $n;
 			$d->add($buf);
 			return 1 if Plugins::MallardHelper::Slices::now() >= $deadline;
@@ -104,8 +105,14 @@ sub _check {
 	} ], sub {
 		my ($ok) = @_;
 		close $fh;
-		$cb->($ok && $d->hexdigest eq ($kind eq 'sha256' ? $want256 : $want1) ? 1 : 0);
+		$ok ? $cb->($kind, $d->hexdigest) : $cb->();
 	});
+}
+
+# _matches a time slice at a time: [cb]->(1|0).
+sub _check {
+	my ($file, $want256, $want1, $cb) = @_;
+	digestSliced($file, sub { my ($kind, $hex) = @_; $cb->(defined $hex && $hex eq ($kind eq 'sha256' ? $want256 : $want1) ? 1 : 0) });
 }
 
 # [gz] unpacked to [out] (gzip by hand over Compress::Raw::Zlib, as Lyrion's own: never IO::Uncompress). 1 or 0.

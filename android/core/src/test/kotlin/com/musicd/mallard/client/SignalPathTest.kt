@@ -37,6 +37,33 @@ class SignalPathTest {
         assertEquals("", PhoneSeen("libopus 1.5.2", "float", 48000, 2, 3.0, null, false, 48000, null, made = "").json().getString("made"))
     }
 
+    @Test fun `the header gain is the item's own OpusHead's, and only Mallard's libopus says it (item 278)`() {
+        fun head(q78: Int) = "OpusHead".toByteArray() + byteArrayOf(1, 2, 0x38, 0x01, 0x80.toByte(), 0xbb.toByte(), 0, 0,
+            (q78 and 0xff).toByte(), ((q78 shr 8) and 0xff).toByte(), 0)
+        assertEquals(3.0, PhoneSeen.headerGainDb(head(768))!!, 0.0)
+        assertEquals(-1.5, PhoneSeen.headerGainDb(head(-384))!!, 0.0)
+        assertEquals(0.0, PhoneSeen.headerGainDb(head(0))!!, 0.0)
+        assertNull("not an OpusHead", PhoneSeen.headerGainDb("fLaC".toByteArray() + ByteArray(30)))
+        assertNull("cut short", PhoneSeen.headerGainDb(head(768).copyOf(17)))
+        assertNull(PhoneSeen.headerGainDb(null))
+        assertEquals(true, PhoneSeen.ownOpus("libopus 1.5.2"))
+        assertEquals("Android's own Opus decoder doesn't give the gain back", false, PhoneSeen.ownOpus("c2.android.opus.decoder"))
+        assertEquals(false, PhoneSeen.ownOpus(null))
+    }
+
+    @Test fun `the phone's copy, where the gain went and what was clipped, as the plugin is told them (item 278)`() {
+        val j = PhoneSeen("libopus 1.5.2", "float", 48000, 2, 3.0, null, true, 48000, 24, made = "f64",
+            whole = PhoneSeen.Copy(4000, "ef".repeat(32), "ab".repeat(20)), clipped = 12, gainBy = OpusGain.DAC, gainBackDb = 1.5).json()
+        assertEquals(4000L, j.getLong("bytes"))
+        assertEquals("ef".repeat(32), j.getString("sha256"))
+        assertEquals("ab".repeat(20), j.getString("sha1"))
+        assertEquals(12L, j.getLong("clipped"))
+        assertEquals("dac", j.getString("gain_by"))
+        assertEquals(1.5, j.getDouble("gain_back_db"), 0.0)
+        val part = PhoneSeen("libopus 1.5.2", "float", 48000, 2, 3.0, null, false, 48000, null).json()
+        assertEquals("only part of it held: no length said", false, part.has("bytes") || part.has("sha1") || part.has("clipped") || part.has("gain_by"))
+    }
+
     @Test fun `the plugin's answer held for its track, and shown on Now playing`() {
         val h = SignalNow.take("qobuz-50895725", answer)
         assertEquals("Opus 96 kbps · 24/48 · from FLAC 16/44.1", h.format?.text)
