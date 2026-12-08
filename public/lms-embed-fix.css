@@ -11,4 +11,8 @@
 /* Framed on a phone: vertical scrolling only, and no white ever. */
 html { background: #181818 !important; }
 html, body { max-width: 100% !important; overflow-x: hidden !important; min-height: 100% !important; }
+/* …and the page scrolls: Default's settings header says html { overflow: hidden } in the page itself (its ExtJS frame
+   scrolled an inner box), and overflow-x above lifted only the sideways half — a page longer than the screen (Qobuz's)
+   could not be moved by a finger (item 279). */
+html { overflow-y: auto !important; }
 img, video, iframe, select, input { max-width: 100% !important; }

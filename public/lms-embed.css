@@ -103,6 +103,18 @@ body { box-sizing: border-box !important; min-height: 100vh !important; display:
 .settingSection td .custom-select-opener { padding-right: 32px !important; }
 .settingSection td .custom-select-opener::after { right: 13px; }
 .settingSection td input[type="submit"] { padding: 9px 14px !important; }
+/* A sign-in table (Qobuz's: the labels in one row, their boxes in the next, Add beside them) reads DOWN the screen, each
+   label over its box — side by side a phone squeezed the password box to nothing (item 279). Those two rows give up being
+   rows and their cells are ordered by column; an account's own row above them stays a row. */
+.settingSection table:has(input[type="password"]) > tbody { display: flex !important; flex-direction: column !important; }
+.settingSection table:has(input[type="password"]) tr { display: flex !important; flex-wrap: wrap !important; align-items: center !important; }
+.settingSection table:has(input[type="password"]) tr:is(:has(input[type="password"]), :has(+ tr input[type="password"])) { display: contents !important; }
+.settingSection table:has(input[type="password"]) tr:is(:has(input[type="password"]), :has(+ tr input[type="password"])) > * { display: block !important; padding: 2px 0 !important; }
+.settingSection table:has(input[type="password"]) tr:is(:has(input[type="password"]), :has(+ tr input[type="password"])) > :nth-child(1) { order: 1; }
+.settingSection table:has(input[type="password"]) tr:is(:has(input[type="password"]), :has(+ tr input[type="password"])) > :nth-child(2) { order: 2; }
+.settingSection table:has(input[type="password"]) tr:is(:has(input[type="password"]), :has(+ tr input[type="password"])) > :nth-child(n+3) { order: 3; }
+.settingSection table:has(input[type="password"]) td > input:is([type="text"], [type="password"]) { width: 100% !important; box-sizing: border-box !important; }
+.settingSection table:has(input[type="password"]) td > input[type="submit"] { margin-top: 8px !important; }
 
 /* A plugin's page (lms-embed-fix.js marks it): Lyrion's "Server Settings" banner and its chooser go — the app's own head
    names the plugin. Lyrion's settings keep them: there the chooser is how one moves between them. */

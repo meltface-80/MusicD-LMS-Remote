@@ -1583,6 +1583,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+279. **Lyrion's settings in the Mallard app: blank pages, a page that won't scroll, a squeezed password box** (owner, 8 Dec,
+     on Daphile's Lyrion 9.0.2: "Main Lyrion settings pages are blank", "Qobuz page doesn't scroll", "the password bar is
+     squashed. Needs to show under username"). Not Daphile: (1) Compose adds the viewer's WebView WRAP_CONTENT, and a
+     WebView whose height wraps lays its page out at height 0 (Chromium's AwLayoutSizer, setForceZeroLayoutHeight) — item
+     277's frame, which fills its screen, came out as its tabs and Apply with nothing between; the viewer is MATCH_PARENT
+     now. (2) Default's settings header writes `html { overflow: hidden }` into each page and our sheet lifted only the
+     sideways half: no page longer than the screen could be scrolled by a finger, in the app or in the frame;
+     `lms-embed-fix.css` lifts both. (3) Qobuz's sign-in table (labels in one row, boxes in the next, Add beside them)
+     reads down the screen, each label over its box (`lms-embed.css`, any table with a password box). (4) The player's
+     tab is Lyrion's "Player": its own string, BASIC_PLAYER_SETTINGS, is "Basic Settings" as the server's first tab's is.
+     — *On dev (testing).*
+
 278. **The signal path's tick: three flaws** (owner, 8 Dec, "Mallard: three signal-path flaws"). (1) The plugin ticked the
      phone's step on the rate and the header gain alone — the gain even taken from the phone when the plugin had no file —
      never the decoder, the file's own bitrate, the copy's mark or its bytes. Now the tick is the phone's copy being the
