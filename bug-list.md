@@ -1583,6 +1583,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+277. **Lyrion's settings pages: blank in Mallard, unusable in the web app** (owner, 7 Dec: "Mallard app failed to open
+     Lyrion settings"; "Mallard webpage does open Lyrion settings but is badly formatted and unresponsive"). Since item
+     276 every Lyrion page the apps open goes through the Mallard skin, and Default's settings index is a desktop frame
+     laid out by ExtJS from the window's size at load: in Mallard's viewer it came out empty, in the web app's frame its
+     tabs ran off the left and its Close/Apply bar sat over the page. The skin now has its own settings frame
+     (`HTML/Mallard/settings/index.html`: Lyrion's tabs as a row of pills, Lyrion's page below, Apply at the foot; no
+     ExtJS), Default's ExtJS choosers, menus and dialogs wear Mallard's look (`lms-embed.css`), and a plugin's settings
+     page opened on its own gets an Apply of its own (`settings/footer.html`; Default's pages had none). — *On dev (testing).*
+
 276. **Mallard as Lyrion's own skin, as Material is** (owner, 7 Dec: "I want Mallard to be exactly what Material is, a
      dedicated skin with a native approach to LMS core server … no race conditions … use .pl where required"; from the
      "Lyrion Music Server Architecture and Mallard Integration Guide"). Tested by the owner as ONE finished item. To do:

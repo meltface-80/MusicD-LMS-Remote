@@ -1,0 +1,20 @@
+[%# Default's settings/footer.html, and Apply for a page opened on its own (bug-list item 277): a plugin's settings in the
+    apps are one of Lyrion's pages with no frame around it, and Default's pages are saved only by the frame's Apply — so
+    there was no way to save them. Inside the skin's own settings frame (settings/index.html, window.Settings.mallard)
+    that frame's Apply does it, and this one stays hidden. lms-embed.css pins #prefsSubmit to the foot of the screen. -%]
+				</div>
+				<input type="hidden" name="pageAntiCSRFToken" value="[% pageAntiCSRFToken | html %]">
+				<div id="prefsSubmit" hidden><input type="button" id="mallardApply" value="[% 'APPLY' | string | html %]"></div>
+			</form>
+		</div>
+		<script type="text/javascript">
+			(function () {
+				var framed = false;
+				try { framed = window.parent !== window && !!(window.parent.Settings && window.parent.Settings.mallard); } catch (e) {}
+				if (framed) return;
+				document.getElementById("prefsSubmit").hidden = false;
+				document.getElementById("mallardApply").onclick = function () { Settings.Page.submit(); };
+			})();
+		</script>
+	</body>
+</html>
