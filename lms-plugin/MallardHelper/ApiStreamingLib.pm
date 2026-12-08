@@ -117,7 +117,8 @@ sub change {
 	});
 }
 
-# A Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), kept half an hour, put in
+# A Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), else among the account's
+# purchases (item 280), kept half an hour, put in
 # [a]{id}; then [then]. A row with a token keeps the token's way unless [any] (the album page's facts, item 137).
 sub findId {
 	my ($a, $client, $then, $any) = @_;
@@ -125,11 +126,16 @@ sub findId {
 	my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
 	my $kept = $ids{$k};
 	if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
+	my $found = sub { my $id = shift; if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } } $then->() };
 	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
 		my $r = shift;
 		my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
-		if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
-		$then->();
+		return $found->($id) if defined $id;
+		# Not found by the search: the account's own purchases (item 280: an album opened from My Purchases).
+		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'purchases', 'service:qobuz'], sub {
+			my $p = shift;
+			$found->($p && defined $p->{count} ? Plugins::MallardHelper::StreamingLib::purchaseIdOf($p->{albums_loop} || [], $a->{title}, $a->{artist}) : undef);
+		});
 	});
 }
 

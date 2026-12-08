@@ -1583,6 +1583,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+280. **A Qobuz purchase: "not in your library", and ＋ "Qobuz didn't find that album"** (owner, 8 Dec: "Qobuz purchases
+     album from Qobuz app > My Purchases shows as not in my Qobuz library, but is and says cannot be found"). Qobuz's rows
+     carry no album id, so the album page's ⊕ finds the album by Mallard's own Qobuz search (item 102) on its title and
+     artist; a purchase's row (Guardians of the Galaxy: Awesome Mix Vol. 1, "Various Artists") wasn't found that way, so
+     the state fell back to the favourites list by name and ＋ searched the artist "Various Artists" — 404. Now a row the
+     search can't place is looked for among the account's own purchases (`mallard purchases`, ById.pm, Qobuz's
+     getUserPurchases; `purchaseIdOf`: as the search's match, else the one bought album of that title, whoever it
+     credits), so its state is Qobuz's own answer by id and ＋ favourites it by id. A purchase that isn't a favourite is
+     still ⊕: Qobuz keeps purchases apart from the albums in its library. — *On dev (testing).*
+
 279. **Lyrion's settings in the Mallard app: blank pages, a page that won't scroll, a squeezed password box** (owner, 8 Dec,
      on Daphile's Lyrion 9.0.2: "Main Lyrion settings pages are blank", "Qobuz page doesn't scroll", "the password bar is
      squashed. Needs to show under username"). Not Daphile: (1) Compose adds the viewer's WebView WRAP_CONTENT, and a
