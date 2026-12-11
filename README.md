@@ -68,7 +68,7 @@ has every step.
   reason. Random album radio: whole albums when a queue runs out (hidden while Lyrion's Don't Stop The Music is on).
 - **The Library** — the whole collection, sorted by release date, year, date added, plays and more (by several at
   once: artist, then release date), and narrowed by
-  genre (every genre an album has), your own tags, decade, label, format, sample rate, bit depth, channels or listening
+  genre (every genre an album has, Qobuz and TIDAL albums too), your own tags, decade, label, format, sample rate, bit depth, channels or listening
   history. Save a view as a bookmark, or as a Dynamic Playlist that keeps itself up to date.
 - **The Shelf** — the library as a record shop's racks, in both apps and on the wall.
 - **Albums and artists** — large artwork, full credits, reviews and biographies from Lyrion's Music & Artist Information
