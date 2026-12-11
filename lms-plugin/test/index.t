@@ -16,7 +16,7 @@ BEGIN {
 	# Lyrion's and the plugin's other modules: stand-ins (the index's own logic is what is tested)
 	$INC{$_} = 1 for qw(Slim/Control/Request.pm Slim/Utils/Timers.pm Plugins/MallardHelper/Perf.pm Plugins/MallardHelper/DiscSets.pm
 		Plugins/MallardHelper/Search.pm Plugins/MallardHelper/Rows.pm Plugins/MallardHelper/Layers.pm Plugins/MallardHelper/Albums.pm
-		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm);
+		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm Plugins/MallardHelper/StreamGenres.pm);
 }
 package Req { sub getResult { $_[0]{ $_[1] } } }
 package main;
@@ -49,6 +49,8 @@ package main;
 	*Plugins::MallardHelper::LabelScan::start = sub {};
 	*Plugins::MallardHelper::ReleaseDates::stampFromStore = sub {};
 	*Plugins::MallardHelper::ReleaseDates::start = sub {};
+	*Plugins::MallardHelper::StreamGenres::stampFromStore = sub {};
+	*Plugins::MallardHelper::StreamGenres::start = sub {};
 }
 require Plugins::MallardHelper::Index;
 my @errors;
