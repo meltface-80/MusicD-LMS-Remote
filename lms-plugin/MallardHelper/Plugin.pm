@@ -49,6 +49,7 @@ use Plugins::MallardHelper::Tailscale;
 use Plugins::MallardHelper::ArtStore;
 use Plugins::MallardHelper::LabelScan;
 use Plugins::MallardHelper::ReleaseDates;
+use Plugins::MallardHelper::StreamGenres;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
@@ -59,7 +60,7 @@ use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.68';
+use constant VERSION => '1.6.69';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -116,6 +117,7 @@ sub initPlugin {
 	Plugins::MallardHelper::ArtStore::init($log);
 	Plugins::MallardHelper::LabelScan::init($log);
 	Plugins::MallardHelper::ReleaseDates::init($log);
+	Plugins::MallardHelper::StreamGenres::init($log);
 	Plugins::MallardHelper::SmartBuild::init($log);
 	Plugins::MallardHelper::Plays::init($log);
 	Plugins::MallardHelper::Backup::init($log);

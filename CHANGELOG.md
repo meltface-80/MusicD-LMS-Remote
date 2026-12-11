@@ -5,6 +5,26 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.69
+
+Mallard plugin **v1.6.69**
+
+Mallard app **v0.7.8**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Real genres for Qobuz and TIDAL albums in the Library's Genre filter.** A Qobuz album now also counts under the genres above its own (a Vocal Jazz album is under Jazz), and TIDAL albums get their real genres from Music & Artist Information in place of "TIDAL".
+
+### What's fixed
+
+- Genres Music & Artist Information gave a Qobuz or TIDAL album are kept when Lyrion's next streaming import drops them.
+
+## Mallard v0.7.8
+
+- Fixed - The Library's Genre filter shows Qobuz albums under the genres above their own and TIDAL albums under their real genres (found by the plugin, so the app shows them once the plugin is v1.6.69).
+
 ## v1.6.68
 
 Mallard plugin **v1.6.68**

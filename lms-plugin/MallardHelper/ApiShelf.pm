@@ -31,7 +31,7 @@ sub _albums {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift or return $done->(503, { error => 'The library is not read yet' });
 		my ($favs, $frev) = Plugins::MallardHelper::Store::view('favourites');
-		my $key = Scalar::Util::refaddr($ix) . '|' . ($frev // 0) . '|' . Plugins::MallardHelper::ApiLabels::signature($ix);
+		my $key = Scalar::Util::refaddr($ix) . '|' . ($frev // 0) . '|' . Plugins::MallardHelper::ApiLabels::signature($ix) . '|' . Plugins::MallardHelper::StreamGenres::signature();
 		if (!$answer || $answer->{key} ne $key) {
 			my %keys = map { ($_->{key} => 1) } @{ Plugins::MallardHelper::Favourites::rowsOf($favs) };
 			my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'artist' }, [], time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName);

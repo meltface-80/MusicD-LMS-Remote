@@ -50,9 +50,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.7-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.8-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.68tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.69tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -1249,6 +1249,10 @@ tags, no automatic releases, no cluttered history.
   / 5000 rows, so "Most played" / "Last played" are approximations over recent
   history, NOT all-time, and two albums sharing a title share a bucket. The
   Library sort notes say so — keep any new UI equally honest.
+- STREAMING ALBUMS' GENRES (item 283, `StreamGenres.pm`, plugin only): Lyrion's TIDAL import files every track under
+  "TIDAL", Qobuz's under its genre tree's last step only, and Lyrion's next online import deletes the genres MAI added in a
+  rescan. The plugin keeps Lyrion's real ones per extid, asks MAI's own API (its importer's way) for albums with none, drops
+  a service's name once another is known, and adds Qobuz's parent genres (its plugin's getGenres) — store doc `stream-genres`.
 - Album genre is its FIRST TRACK's, read in the background track sweep (`albumAddedTimes`, `titles … tags:…g`) beside
   its format. LMS's `albums` query has NO genre tag (verified in Slim/Control/Queries.pm albumsQuery) — the old belief
   that tags g/G carried it left every album genre-less, the Shelf's Genres tab and the genre facet empty. The

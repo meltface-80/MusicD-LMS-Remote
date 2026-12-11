@@ -1583,6 +1583,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+283. **Library → Focus → Genre for Qobuz and TIDAL** (owner, 11 Dec, two users' reports: Jazz with source Qobuz gave 45
+     albums of 600+; with source TIDAL the only genre was "Tidal"). Mallard already read every genre Lyrion holds for each
+     album; Lyrion's imports hold poor ones: TIDAL's plugin files every track under "TIDAL", Qobuz's under the last step of
+     Qobuz's genre tree only ("Vocal Jazz", never "Jazz"), and the genres Music & Artist Information adds in a full rescan
+     are put back to the service's one by Lyrion's next online import (Slim::Schema _createGenre). The plugin now keeps them
+     (`StreamGenres.pm`, store doc `stream-genres`): Lyrion's real genres remembered per album; MAI's own lookup asked in the
+     background for a streaming album with none (whether or not MAI's option is on; none asked again after a week); the
+     service's name dropped once another is known; a Qobuz album also under every genre above its own (Qobuz's tree, its
+     plugin's getGenres, read again monthly). streamgenres.t (23); on a real Lyrion with MAI and Qobuz stand-ins: the
+     genres listed, kept across an import that took them away and a restart, Vocal Jazz under Jazz. *On dev (testing).*
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
