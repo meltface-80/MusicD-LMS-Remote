@@ -28,6 +28,7 @@ use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Offsets;
 use Plugins::MallardHelper::IndexDisk;
 use Plugins::MallardHelper::IndexJob;
+use Plugins::MallardHelper::StreamGenres;
 
 use constant PAGE   => 1000;
 use constant TAGS   => 'laySjeEMKgGwW';
@@ -185,6 +186,7 @@ sub _finish {
 		$ix->{autoMerges} = $auto;
 		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
 		Plugins::MallardHelper::ReleaseDates::stampFromStore($ix->{records}, 1);   # the day each came out (item 85) and its release group (item 121)
+		Plugins::MallardHelper::StreamGenres::stampFromStore($ix->{records});   # streaming albums' real genres (item 283)
 		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
@@ -206,6 +208,7 @@ sub _finish {
 	return $built if $disk;
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
 	Plugins::MallardHelper::LabelScan::start() if $index && $built;
+	Plugins::MallardHelper::StreamGenres::start($index->{records}) if $index && $built;   # streaming albums' genres kept and found (item 283)
 	Plugins::MallardHelper::ReleaseDates::start($index->{records}) if $index && $built;   # release dates not asked yet (item 85)   # labels for albums with none (only while Labels is on and no server finds them)
 	return $built;
 }

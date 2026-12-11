@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Test builds now lead to plugin v1.6.69 and Mallard app v0.7.8.
+- Fixed - The Library's Genre filter for Qobuz and TIDAL albums: a Qobuz album now also counts under the genres above its own (a Vocal Jazz album is under Jazz), TIDAL albums get real genres from Music & Artist Information in place of "TIDAL", and genres Lyrion loses at its next streaming import are kept.
 
 ## v1.6.68
 
