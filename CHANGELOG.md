@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Test builds now lead to plugin v1.6.71 and Mallard app v0.7.10.
+- Changed - Home's rows, Random Album and the random walls leave out releases Lyrion calls a single. Settings → Home Screen → Singles on Home brings them back, in both apps. The Library, Search and artist pages still show them.
 - Fixed - The website's publish tries GitHub's Pages deploy again by itself when it fails on GitHub's side, so a merge to main no longer shows a failed check for it.
 
 ## v1.6.70

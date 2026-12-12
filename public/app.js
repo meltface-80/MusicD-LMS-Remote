@@ -1085,7 +1085,7 @@ window.__qualityBadge = function (a) {
   // only, not the Focus facets: the row is labelled "Library" and links to the
   // whole library, so silently hiding most of it behind an active filter would
   // be a surprise. Set from the Library wall via applyLibView().
-  let homeLibraryStale = false, homeLibraryFor = "";   // the sort Home's Library row was drawn for (item 56)
+  let homeLibraryStale = false, homeLibraryFor = "";   window.__homeStale = () => { homeRowsLoadedAt = 0; homeLibraryStale = true; };   // the sort Home's Library row was drawn for (item 56); every row read again (item 286)
   function homeLibrarySortQuery() {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
@@ -1097,7 +1097,7 @@ window.__qualityBadge = function (a) {
     if (!homeLibrary) return;
     homeLibraryStale = false; homeLibraryFor = homeLibrarySortQuery();
     try {
-      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibraryFor, { cache: "no-store" });
+      const r = await fetch("/api/library/albums?offset=0&count=30&home=1&" + homeLibraryFor, { cache: "no-store" });   // home=1: no singles unless shown (item 286)
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const albums = (j && j.albums) || [];

@@ -35,6 +35,7 @@ use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::ApiCovers;
 use Plugins::MallardHelper::ApiFavourites;
+use Plugins::MallardHelper::HomeSingles;
 use Plugins::MallardHelper::ApiLabels;
 use Plugins::MallardHelper::ApiPitchfork;
 use Plugins::MallardHelper::ApiSmartPicks;
@@ -224,6 +225,7 @@ sub _kept {
 
 sub _albums {
 	my ($q, $done) = @_;
+	$q = Plugins::MallardHelper::HomeSingles::query($q);   # Home's Library row (home=1): no singles unless shown (item 286)
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
 		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) });

@@ -1607,6 +1607,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      and re-running the job could not mend it: each attempt uploads another "github-pages" artifact, which deploy-pages
      then refuses. pages.yml now tries the deploy once more in the same attempt after a pause.
      lib/followlatest.test.js (one more; fails without the second try). *On dev (testing).*
+286. **Singles on Home** (owner, 12 Dec, a user's: "I am still seeing the odd single showing up here, much less in the not played
+     and random section now"; chosen: Home's rows and the random walls, Lyrion's release type alone, a switch). Nothing left
+     a single out anywhere. Now Home's rows and the random walls leave out a release Lyrion calls a single (`kinds`: the
+     file's RELEASETYPE, or Qobuz's / TIDAL's own type) unless Settings → Home Screen → Singles on Home is on (off by
+     default; the plugin's /api/settings/home-singles). Not played (row and wall), Random albums (row and wall; a set kept from
+     before is read without them, and a change draws today's set again), a genre's or decade's random wall (left out before
+     the draw, so it keeps its count), the Album of the Day (a single kept for today is picked again), Random Album
+     (play-unheard and the phone's own list; Mallard's tile reads Not played) and Home's Library row (asked with home=1: the
+     Library's own Types "!single"). An album Lyrion gives no type stays in, never guessed from its length; an EP is not a
+     single; the Library, Search, artist pages and Focus → Types are unchanged. HomeSingles.pm (ApiBrowse, ApiRadio, Api,
+     ApiSettings); web home-singles.js; Mallard SettingsHome over core HomeSingles. homesingles.t (27; the old routes fail 8),
+     lib/homesingles.test.js (3), HomeSinglesTest.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

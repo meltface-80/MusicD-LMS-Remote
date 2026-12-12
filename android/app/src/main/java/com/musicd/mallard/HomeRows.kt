@@ -108,6 +108,9 @@ internal object HomeKept {
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
 
+    /** Not played read again on the next visit (Settings → Home Screen → Singles on Home moved: item 286). */
+    fun stale() { rowsAt = 0 }
+
     /** Whether a row hides itself when it has nothing to show (the page's rowHidesWhenEmpty). */
     fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "phone", "downloads", "lotw", "later", "wishlist")
 
@@ -182,7 +185,7 @@ internal object HomeKept {
             scope.launch { layoutRead.await(); for (a in apps.toList()) scope.launch { appRow(client, a.id) } }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
-            scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
+            scope.launch { plainRow("library", lib) { it.albums(0, 30, com.musicd.mallard.client.HomeSingles.rowQuery(order)).albums } }   // no singles unless shown (item 286)
             // Smart Picks: a day's first visit starts its build and is answered `building` with none, so while it is made
             // Home asks again every 30 s until they come (owner report, 2026-11-30: "being formed and no carousel appears";
             // the page's home-picks.js). [scope] is Home's own: leaving Home stops asking.

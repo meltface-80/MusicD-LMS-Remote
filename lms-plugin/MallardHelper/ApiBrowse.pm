@@ -14,6 +14,7 @@ package Plugins::MallardHelper::ApiBrowse;
 #   GET /mallard/api/home/album-of-the-day    the day's album (kept in home-picks), none once it has been played today
 #   GET /mallard/api/album/more, /mallard/api/albums/merges, /mallard/api/search-status
 #   GET /mallard/api/favourites, /mallard/api/favourites/keys   the app's own favourites (Favourites.pm)
+# Not played, the random walls and the Album of the Day leave out singles unless switched on (HomeSingles.pm, item 286).
 # Each route is called with the request's query and a done(code, data).
 
 use strict;
@@ -21,6 +22,7 @@ use POSIX ();
 use Plugins::MallardHelper::Artists;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Favourites;
+use Plugins::MallardHelper::HomeSingles;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Store;
@@ -43,6 +45,7 @@ sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _int { my $v = _one(shift); defined $v && "$v" =~ /^\s*([-+]?\d+)/ ? $1 + 0 : undef }   # JavaScript's parseInt; undef: NaN
 sub _out { [ map { Plugins::MallardHelper::Views::albumOut($_) } @_ ] }
 sub _shown { my $i = shift; $i->{shown} || $i->{records} }
+sub _home { Plugins::MallardHelper::HomeSingles::keep(@_) }   # without the singles unless they are shown on Home (item 286)
 sub _main { my ($ix, $rec) = @_; $rec && defined $rec->{versionOf} ? $ix->{byOffset}{ $rec->{versionOf} } : $rec }
 sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(undef, [@_]) }; $r }
@@ -111,7 +114,7 @@ sub _unplayed {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
 		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
-		my $pool = Plugins::MallardHelper::Browse::unplayedPool($ix, $heard);
+		my $pool = _home(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard));
 		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, months => $months });
 	});
 }
@@ -169,10 +172,11 @@ sub _aotd {
 	my ($q, $done) = @_;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $pool = _shown($ix);
+		my $show = Plugins::MallardHelper::HomeSingles::shown();
+		my $pool = _home(_shown($ix), $show);
 		return $done->(200, { album => undef }) unless @$pool;
 		my $day = dayKey();
-		my $id = stable('aotd', $day, sub { my $r = $ix->{byId}{"$_[0]"}; $r && !defined $r->{versionOf} },
+		my $id = stable('aotd', $day, sub { my $r = $ix->{byId}{"$_[0]"}; $r && !defined $r->{versionOf} && ($show || !Plugins::MallardHelper::HomeSingles::single($r)) },
 			sub { my $r = $pool->[ Plugins::MallardHelper::Browse::fnv1aHash($day) % @$pool ]; $r ? '' . $r->{id} : undef });
 		my $rec = defined $id ? $ix->{byId}{"$id"} : undef;
 		return $done->(200, { album => undef }) unless $rec;
@@ -225,6 +229,7 @@ sub _random {
 	my ($type, $value) = (_one($q->{filter_type}) // '', _one($q->{filter_value}) // '');
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
+		my $show = Plugins::MallardHelper::HomeSingles::shown();
 		if ($type eq 'genre' && length $value) {   # a genre isn't in the index: Lyrion's albums of it, sampled, each its record
 			my $list = genres();
 			my ($match) = grep { $_->{title} eq $value } @$list;
@@ -235,22 +240,28 @@ sub _random {
 			return $done->(200, { albums => [], total => 0, filtered => \1 }) unless $total;
 			my $r = _ask('albums', 0, ($total < 500 ? $total : 500), 'sort:album', "genre_id:$match->{id}");
 			my $rows = ($r && $r->getResult('albums_loop')) || [];
-			my $n = $count < $total ? $count : $total;
-			my @recs = grep { $_ } map { _main($ix, $ix->{byId}{"$rows->[$_]{id}"}) } @{ Plugins::MallardHelper::Browse::draw(0 + @$rows, $n) };
-			return $done->(200, { albums => _out(@recs), total => $total, filtered => \1 });
+			if ($show) {
+				my $n = $count < $total ? $count : $total;
+				my @recs = grep { $_ } map { _main($ix, $ix->{byId}{"$rows->[$_]{id}"}) } @{ Plugins::MallardHelper::Browse::draw(0 + @$rows, $n) };
+				return $done->(200, { albums => _out(@recs), total => $total, filtered => \1 });
+			}
+			# the singles left out BEFORE the draw, so the wall still has its count; its total is what is left of Lyrion's
+			my $all = _home([ grep { $_ } map { _main($ix, $ix->{byId}{"$_->{id}"}) } @$rows ], 0);
+			my $left = $total - (@$rows - @$all); $left = 0 + @$all if $left < @$all;
+			return $done->(200, { albums => _out(map { $all->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$all, $count) }), total => 0 + $left, filtered => \1 });
 		}
 		if ($type eq 'decade' && length $value) {
 			my ($start) = "$value" =~ /^\s*([-+]?\d+)/;
 			return $done->(200, { albums => [], total => 0, filtered => \1 }) unless defined $start;
-			my $pool = [ grep { defined $_->{year} && $_->{year} >= $start && $_->{year} <= $start + 9 } @{ _shown($ix) } ];
+			my $pool = [ grep { defined $_->{year} && $_->{year} >= $start && $_->{year} <= $start + 9 } @{ _home(_shown($ix), $show) } ];
 			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, filtered => \1 });
 		}
-		my $pool = _shown($ix);
+		my $pool = _home(_shown($ix), $show);
 		return $done->(200, { albums => [], total => 0, filtered => \0 }) unless @$pool;
 		if ((_one($q->{fresh}) // '') eq '1') {
 			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, filtered => \0 });
 		}
-		my @recs = grep { $_ && !defined $_->{versionOf} } map { $ix->{byId}{$_} } @{ todaysIds($pool, (_one($q->{refresh}) // '') eq '1') };
+		my @recs = grep { $_ && !defined $_->{versionOf} && ($show || !Plugins::MallardHelper::HomeSingles::single($_)) } map { $ix->{byId}{$_} } @{ todaysIds($pool, (_one($q->{refresh}) // '') eq '1') };   # a set kept from before the switch
 		splice @recs, $count if @recs > $count;
 		$done->(200, { albums => _out(@recs), total => 0 + @$pool, filtered => \0 });
 	});
