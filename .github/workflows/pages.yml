@@ -27,7 +27,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,5 +52,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+      # GitHub's Pages deploy fails now and then on its own side ("Deployment failed, try again later", or the artifact
+      # not yet seen: 3 of 18 runs to 12 Dec, one of them main's v1.6.70 merge) — so it is tried again here, in the same
+      # attempt, after a pause. Never by re-running the job: each attempt uploads another "github-pages" artifact to the
+      # run, and deploy-pages then refuses them all ("Multiple artifacts named github-pages"; item 285).
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: GitHub's deploy failed — wait before trying again
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
