@@ -1601,6 +1601,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      one), through the same `.github/follow-latest.sh` as release.yml. And a Mallard release publishes the website
      again once mallard-latest names it: the two ran side by side, and v1.6.69's website said app v0.7.7.
      lib/followlatest.test.js (7; each guard broken once fails one). *On dev (testing).*
+
+285. **Main's checks failed on the v1.6.70 merge** (owner, 12 Dec: "not acceptable"). The website's deploy step failed on
+     GitHub's side (the artifact not yet seen; 3 of 18 runs so far, "Deployment failed, try again later" the others),
+     and re-running the job could not mend it: each attempt uploads another "github-pages" artifact, which deploy-pages
+     then refuses. pages.yml now tries the deploy once more in the same attempt after a pause.
+     lib/followlatest.test.js (one more; fails without the second try). *On dev (testing).*
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
