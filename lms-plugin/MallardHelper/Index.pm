@@ -29,6 +29,7 @@ use Plugins::MallardHelper::Offsets;
 use Plugins::MallardHelper::IndexDisk;
 use Plugins::MallardHelper::IndexJob;
 use Plugins::MallardHelper::StreamGenres;
+use Plugins::MallardHelper::OnlineGenres;
 
 use constant PAGE   => 1000;
 use constant TAGS   => 'laySjeEMKgGwW';
@@ -110,6 +111,9 @@ sub _fromDisk {
 	$buildStarted = Time::HiRes::time();
 	return unless _finish($rows, $facts, $same ? $now : 'disk', $gen, undef, 'disk');
 	build($now) unless $same || $building;
+	# the library unchanged, the web's genres and styles are looked up now, not at the next scan (item 287: an update
+	# restarts Lyrion and answers from disk)
+	Plugins::MallardHelper::OnlineGenres::start($index->{records}) if $same && $index;
 }
 
 sub build {
@@ -187,6 +191,7 @@ sub _finish {
 		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
 		Plugins::MallardHelper::ReleaseDates::stampFromStore($ix->{records}, 1);   # the day each came out (item 85) and its release group (item 121)
 		Plugins::MallardHelper::StreamGenres::stampFromStore($ix->{records});   # streaming albums' real genres (item 283)
+		Plugins::MallardHelper::OnlineGenres::stampFromStore($ix->{records});   # the web's genres and styles for every album (item 287)
 		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
@@ -209,6 +214,7 @@ sub _finish {
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
 	Plugins::MallardHelper::LabelScan::start() if $index && $built;
 	Plugins::MallardHelper::StreamGenres::start($index->{records}) if $index && $built;   # streaming albums' genres kept and found (item 283)
+	Plugins::MallardHelper::OnlineGenres::start($index->{records}) if $index && $built;   # the web's genres and styles looked up (item 287)
 	Plugins::MallardHelper::ReleaseDates::start($index->{records}) if $index && $built;   # release dates not asked yet (item 85)   # labels for albums with none (only while Labels is on and no server finds them)
 	return $built;
 }

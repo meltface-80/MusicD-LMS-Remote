@@ -29,7 +29,7 @@ use constant BUSY => 300;          # Lyrion scanning: looked at again this much 
 use constant STEP => 0.2;          # seconds between steps of the work, for Lyrion to serve everything else
 use constant SLICE => 0.05;        # seconds of work a step does at most (one view is Lyrion's to fill: it may take longer)
 use constant WAIT => 600;          # after a scan, seconds the views wait at most for the index built from it
-our @FACETS = qw(genre tag source decade year label type format rate bits chan letter added);
+our @FACETS = qw(genre style tag source decade year label type format rate bits chan letter added);
 
 # The Lyrion album ids a record stands for: a merged set, every part.
 sub idsOf {

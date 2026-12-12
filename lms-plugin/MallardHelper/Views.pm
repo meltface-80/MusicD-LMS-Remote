@@ -53,6 +53,7 @@ sub facetDefs {
 	my ($now, $labelName, $tagsOf) = @_;
 	return [
 		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
+		{ id => 'style', label => 'Style', values => sub { ref $_[0]{styles} eq 'ARRAY' ? [ map { "$_" } @{ $_[0]{styles} } ] : [] }, sort => 'count' },   # Discogs' styles (OnlineGenres.pm, item 287)
 		{ id => 'tag', label => 'Tags', values => sub { $tagsOf ? [ map { "$_" } @{ $tagsOf->($_[0]) } ] : [] }, sort => 'count' },   # Mallard's own tags (item 83)
 		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },

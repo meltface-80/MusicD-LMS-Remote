@@ -50,6 +50,7 @@ use Plugins::MallardHelper::ArtStore;
 use Plugins::MallardHelper::LabelScan;
 use Plugins::MallardHelper::ReleaseDates;
 use Plugins::MallardHelper::StreamGenres;
+use Plugins::MallardHelper::OnlineGenres;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
@@ -118,6 +119,7 @@ sub initPlugin {
 	Plugins::MallardHelper::LabelScan::init($log);
 	Plugins::MallardHelper::ReleaseDates::init($log);
 	Plugins::MallardHelper::StreamGenres::init($log);
+	Plugins::MallardHelper::OnlineGenres::init($log);
 	Plugins::MallardHelper::SmartBuild::init($log);
 	Plugins::MallardHelper::Plays::init($log);
 	Plugins::MallardHelper::Backup::init($log);

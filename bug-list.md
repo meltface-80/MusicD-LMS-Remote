@@ -1619,6 +1619,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      single; the Library, Search, artist pages and Focus → Types are unchanged. HomeSingles.pm (ApiBrowse, ApiRadio, Api,
      ApiSettings); web home-singles.js; Mallard SettingsHome over core HomeSingles. homesingles.t (27; the old routes fail 8),
      lib/homesingles.test.js (3), HomeSinglesTest.
+287. **Genres and styles from the web** (owner, 12 Dec, the same user's: "I have looked at the metadata issues around genres
+     and styles in LMS and it really does not handle it well at all. Hoping you can overlay that into Mallard"; chosen: add
+     online genres beside the tags', and a Style facet). Lyrion knows only the files' GENRE tags (one per track, often none)
+     and has no styles at all. Now the plugin looks each library album up once in the background through Music & Artist
+     Information's own Discogs search (`Discogs->getAlbum`: Discogs' genres AND styles), else MAI's genre lookup
+     (`getAlbumGenres`, MusicBrainz/Last.fm), untagged albums first, 1.5 s apart, never while a server mirrors the store or
+     Lyrion scans, started too from the index kept on disk when Lyrion's library hasn't moved (an update restarts Lyrion),
+     an album with no answer asked again after 30 days (store doc `album-genres`, keyed by extid or
+     favourites key). A library album's genres are its tags' then the web's (a file's own genre always comes first;
+     a streaming album's stay StreamGenres'), and every album gains `styles`: the Library's Focus has a Style facet after
+     Genre (every FACET_IDS list, Live Playlists, Lyrion's views), its note saying where styles come from in both apps.
+     Files are never touched. OnlineGenres.pm (Index, Api `_kept`, ApiShelf's key, Views); lib/libraryview.js's facet.
+     onlinegenres.t (25), index.t (+2), lib/focusstyles.test.js (5; each copy broken once fails one), FocusFacetsTest; on a
+     real Lyrion with a Music & Artist Information stand-in, Focus's genres and styles filled from it.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
