@@ -46,6 +46,8 @@ tags, no automatic releases, no cluttered history.
   `pages.yml` (the website: main's pages, but `docs/helper` — Lyrion's plugin repository — from the Latest release's
   TAG and its version texts written to Latest's numbers; also run by a push to main that changes docs/, so a
   correction goes live at once, owner 4 Dec) and `mallard.yml` "stable" (the app's release), so neither moves before it.
+  Marked Latest on GitHub's own release page instead, `latest.yml` does the same (item 284): both run
+  `.github/follow-latest.sh`, only for the release that is Latest and the newest v* (never back to an older one).
   Pages' Source must be "GitHub Actions". README's versions are badges of the Latest releases; `docs/site.js` says the
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)

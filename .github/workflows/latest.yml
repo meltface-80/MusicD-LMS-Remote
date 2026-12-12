@@ -1,0 +1,34 @@
+name: Latest follows
+
+# MARKING A RELEASE LATEST ON GITHUB'S OWN PAGE RELEASES THE REST TOO (owner, 12 Dec, item 284). Release (Run workflow
+# with "latest" ticked) starts the website and the Mallard app itself; a release marked Latest by hand, on its GitHub
+# page, started nothing — v1.6.69 was Latest while Lyrion was still offered 1.6.68 and the app 0.7.7. Marking Latest
+# is an edit of the release, so this runs on every edit and publish of a plugin release (v*) and does what Release
+# does once Latest, through the same script: only for the release that IS Latest, never an older one than the newest.
+# An edit release.yml makes with its GITHUB_TOKEN starts no workflow, so a Release run never brings this one in twice.
+on:
+  release:
+    types: [published, edited]
+
+concurrency:
+  group: latest-follows
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    if: ${{ startsWith(github.event.release.tag_name, 'v') && !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write    # to start pages.yml and mallard.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The website and the Mallard app follow the release marked Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: .github/follow-latest.sh "$TAG" "refs/tags/$TAG"

@@ -1593,6 +1593,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      service's name dropped once another is known; a Qobuz album also under every genre above its own (Qobuz's tree, its
      plugin's getGenres, read again monthly). streamgenres.t (23); on a real Lyrion with MAI and Qobuz stand-ins: the
      genres listed, kept across an import that took them away and a restart, Vocal Jazz under Jazz. *On dev (testing).*
+
+284. **A release marked Latest on its GitHub page goes out** (owner, 12 Dec: v1.6.69 was Latest on GitHub, yet Lyrion's
+     plugin updates still offered 1.6.68 and Mallard's 0.7.7). Marking Latest on the release's GitHub page started
+     nothing: only Release with "latest" ticked started the website (Lyrion's plugin repository) and Mallard's release.
+     Now `latest.yml` follows a published or edited v* release that IS Latest and the newest (never back to an older
+     one), through the same `.github/follow-latest.sh` as release.yml. And a Mallard release publishes the website
+     again once mallard-latest names it: the two ran side by side, and v1.6.69's website said app v0.7.7.
+     lib/followlatest.test.js (7; each guard broken once fails one). *On dev (testing).*
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

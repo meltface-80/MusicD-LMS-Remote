@@ -5,7 +5,8 @@ name: Website
 # pages are main's docs/, and what carries a version is the Latest release's: docs/helper — Lyrion's plugin
 # repository, so Lyrion is offered a new plugin only once it is Latest — from that release's TAG, and the version
 # texts (data-latest) written to Latest's numbers here; docs/site.js says them again from GitHub and hides What's new
-# sections newer than Latest. Run by release.yml when a release is marked Latest and by every push to main that
+# sections newer than Latest. Run when a release is marked Latest (release.yml, or latest.yml when it is marked on GitHub's
+# own page: .github/follow-latest.sh) and by every push to main that
 # changes docs/; Run workflow publishes it again. Settings → Pages → Source must be "GitHub Actions".
 on:
   workflow_dispatch:
