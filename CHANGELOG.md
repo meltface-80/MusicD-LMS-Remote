@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Test builds now lead to plugin v1.6.70 and Mallard app v0.7.9.
+- Fixed - A release marked Latest on its GitHub page now goes out like one marked by the Release workflow: Lyrion is offered the new plugin and the Mallard app's update follows (v1.6.69 was marked there and Lyrion was still offered 1.6.68).
 
 ## v1.6.69
 

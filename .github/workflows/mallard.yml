@@ -38,6 +38,7 @@ on:
 
 permissions:
   contents: write
+  actions: write    # a release starts pages.yml again, to name its version (item 284)
 
 # A RELEASE run ("stable") has a group of its own and is never cancelled: on v0.4.0 the push build of the same
 # merge started after it and, sharing the group, cancelled the release.
@@ -237,3 +238,6 @@ jobs:
             gh release upload "$T" mallard.apk mallard.json --clobber
             gh release edit "$T" --prerelease --title "Mallard app v$VERSION"
           done
+          # The website names the app's version from mallard-latest: published again now that it says this one. Started
+          # beside this build, it read the one before (v1.6.69's said app v0.7.7; item 284).
+          gh workflow run pages.yml --ref main
