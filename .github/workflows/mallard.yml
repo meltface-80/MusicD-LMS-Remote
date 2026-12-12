@@ -8,7 +8,7 @@ name: Mallard (Android)
 # MALLARD UPDATES ITSELF (AppUpdate.kt, core's MallardRelease.kt) from what is
 # published here: beside every APK goes `mallard.json` = {version, code, url,
 # sha256, notes}, read from releases/download/<tag>/mallard.json. Two channels:
-#   mallard-test    every dev push (versionName 0.7.8-tN, code base*1000+N, N one up from the last published)
+#   mallard-test    every dev push (versionName 0.7.9-tN, code base*1000+N, N one up from the last published)
 #   mallard-latest  a Mallard RELEASE, by hand: Run workflow on main with
 #                   "stable" ticked (code base*1000+999), also kept as an
 #                   immutable mallard-v<version>.
@@ -38,6 +38,7 @@ on:
 
 permissions:
   contents: write
+  actions: write    # a release starts pages.yml again, to name its version (item 284)
 
 # A RELEASE run ("stable") has a group of its own and is never cancelled: on v0.4.0 the push build of the same
 # merge started after it and, sharing the group, cancelled the release.
@@ -237,3 +238,6 @@ jobs:
             gh release upload "$T" mallard.apk mallard.json --clobber
             gh release edit "$T" --prerelease --title "Mallard app v$VERSION"
           done
+          # The website names the app's version from mallard-latest: published again now that it says this one. Started
+          # beside this build, it read the one before (v1.6.69's said app v0.7.7; item 284).
+          gh workflow run pages.yml --ref main

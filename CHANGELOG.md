@@ -5,6 +5,22 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.70
+
+Mallard plugin **v1.6.70**
+
+Mallard app **v0.7.9**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- Fixes the broken update.
+
+## Mallard v0.7.9
+
+- Fixed - The broken update.
+
 ## v1.6.69
 
 Mallard plugin **v1.6.69**
