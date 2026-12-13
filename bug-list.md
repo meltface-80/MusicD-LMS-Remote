@@ -1644,6 +1644,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      noted, and each is given back to Lyrion as its own timer just after, before the next step. lyrionviews.t (+6; the old
      module fails 5); on a real Lyrion made slow by a sandbox stand-in (fills ~1.7 s, a player on a tag's view), 42 lock
      errors before, none after, the menus refreshed outside every fill.
+290. **The cover search fills a slow Lyrion's log** (owner, 13 Dec, the same piCorePlayer log: 1,019 of Music & Artist
+     Information's "Failed to call" lines in a quarter of an hour, Last.fm's 404s and MusicBrainz's 503s, for ~650 albums
+     with no cover, most of them dated concert recordings). The plugin's cover sweep asked MAI's albumcovers for the next
+     album the moment the last answered, so MAI's MusicBrainz calls came beside ours faster than MusicBrainz's one a second
+     and were refused, and an album no source knew was asked of the web again every week. Now the sweep waits 3 s after an
+     album that went to the web (one kept or still resting goes straight on; the wait waits out Lyrion's own work, Nested),
+     and a miss rests a week, then a month, then three months (ArtStore `missN` beside `misses`; an older index's miss counts
+     as one). The first sweep still asks once per coverless album, at most one every 3 s. artsweep.t (+17; the old module
+     fails), nested.t (+1); on a real Lyrion with a MAI stand-in, 8 albums asked 3.0 s apart, then resting.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

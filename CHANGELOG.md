@@ -11,6 +11,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Home's rows, Random Album and the random walls leave out releases Lyrion calls a single. Settings → Home Screen → Singles on Home brings them back, in both apps. The Library, Search and artist pages still show them.
 - Fixed - The website's publish tries GitHub's Pages deploy again by itself when it fails on GitHub's side, so a merge to main no longer shows a failed check for it.
 - Fixed - On a slow Lyrion (a Raspberry Pi), making the library views for tags and bookmarks no longer collides with Lyrion's own menus: no more "database table is locked" errors in the server log, and every view is made.
+- Fixed - The background search for missing covers goes gently: a few seconds between albums, and an album no source has a cover for is asked again after a week, then a month, then three months, so Music & Artist Information's errors no longer flood a slow Lyrion's log.
 - New - Genres and styles from the web: the plugin looks each album up once in the background through Music & Artist Information (Discogs, else MusicBrainz and Last.fm) and adds those genres beside your tags' own, and the Library's Focus has a new Style filter, in both apps. Your files are never touched.
 
 ## v1.6.70
