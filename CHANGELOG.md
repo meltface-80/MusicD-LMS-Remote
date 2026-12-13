@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Test builds now lead to plugin v1.6.71 and Mallard app v0.7.10.
 - Fixed - The website's publish tries GitHub's Pages deploy again by itself when it fails on GitHub's side, so a merge to main no longer shows a failed check for it.
 
 ## v1.6.70
