@@ -5,9 +5,11 @@ package Plugins::MallardHelper::ArtStore;
 # owner's covers must survive a cache clear), never written next to the music. Its key is content-addressed —
 # "art-" + sha1(album|address) — so a new cover mints a new key and caching it forever stays safe. index.json says
 # which file each key is (entries), each album's cover (byAlbum, by the album's ORIGINAL title and artist, so a rescan
-# keeps it) and when a full lookup last failed (misses: retried after a week). The background sweep fills in covers for
-# the library's albums with none, one album at a time, the sources in the server's order, stopping at the first that
-# downloads. COVERS THE SERVER SAVED live in its data folder: they move into Lyrion with the step that retires it.
+# keeps it) and when a full lookup last failed (misses, and missN how many times in a row: retried after a week, then a
+# month, then three — item 290). The background sweep fills in covers for the library's albums with none, one album at
+# a time, the sources in the server's order, stopping at the first that downloads, a few seconds apart after an album
+# that went to the web (item 290: a piCorePlayer's log filled with Music & Artist Information's failed calls, its
+# MusicBrainz ones refused for coming too fast beside ours). COVERS THE SERVER SAVED live in its data folder: they move into Lyrion with the step that retires it.
 
 use strict;
 use File::Spec::Functions qw(catdir catfile);
@@ -16,8 +18,10 @@ use Time::HiRes ();
 use Plugins::MallardHelper::Covers;
 use Plugins::MallardHelper::MusicBrainz;
 use Plugins::MallardHelper::Web;
+use Plugins::MallardHelper::Nested;
 
 use constant MISS => 7 * 24 * 60 * 60;
+use constant GAP => 3;             # seconds between two albums the sweep looked for on the web
 use constant MAX_IMAGE => 15 * 1024 * 1024;
 my %EXT = ('image/jpeg' => '.jpg', 'image/png' => '.png', 'image/webp' => '.webp', 'image/gif' => '.gif');
 my $json = JSON::XS->new->utf8->canonical;
@@ -36,8 +40,8 @@ sub _load {
 	my $raw;
 	if (open(my $fh, '<:raw', catfile(dir(), 'index.json'))) { local $/; $raw = <$fh> }
 	my $j = defined $raw ? eval { $json->decode($raw) } : undef;
-	$idx = { entries => {}, byAlbum => {}, misses => {} };
-	$idx->{$_} = $j->{$_} for grep { ref $j eq 'HASH' && ref $j->{$_} eq 'HASH' } qw(entries byAlbum misses);
+	$idx = { entries => {}, byAlbum => {}, misses => {}, missN => {} };
+	$idx->{$_} = $j->{$_} for grep { ref $j eq 'HASH' && ref $j->{$_} eq 'HASH' } qw(entries byAlbum misses missN);
 	return $idx;
 }
 sub _save {
@@ -81,27 +85,40 @@ sub save {
 		$s->{entries}{$key} = { file => $file, type => $type, source => $source, at => int(Time::HiRes::time() * 1000) };
 		$s->{byAlbum}{$aKey} = $key;
 		delete $s->{misses}{$aKey};
+		delete $s->{missN}{$aKey};
 		_save();
 		$cb->($key);
 	});
 }
 
-# A cover for an album with none, from the sources in order, the first that downloads; to [cb]: ($key) or ().
+# How long an album whose lookup failed [n] times in a row rests before the next: a week, a month, then three months
+# (a concert recording no source knows is asked of the web four times a year, not every week).
+sub rest { my $n = shift || 1; ($n <= 1 ? 1 : $n == 2 ? 30 / 7 : 90 / 7) * MISS }
+
+# A cover for an album with none, from the sources in order, the first that downloads; to [cb]: ($key, $asked) or
+# (undef, $asked) — $asked 1 when the web was asked (not a stored cover, nor a miss still resting).
 sub resolve {
 	my ($title, $artist, $mbid, $cb) = @_;
 	my $aKey = Plugins::MallardHelper::Covers::albumKeyOf($title, $artist);
 	my $s = _load();
 	return $cb->($s->{byAlbum}{$aKey}) if $s->{byAlbum}{$aKey};
 	my $miss = $s->{misses}{$aKey};
-	return $cb->() if $miss && Time::HiRes::time() * 1000 - $miss < MISS * 1000;
+	return $cb->() if $miss && Time::HiRes::time() * 1000 - $miss < rest($s->{missN}{$aKey} || 1) * 1000;
 	my @steps = Plugins::MallardHelper::ApiCovers::producers($title, $artist, $mbid);
 	my $next; $next = sub {
-		my $step = shift @steps or do { undef $next; $s->{misses}{$aKey} = int(Time::HiRes::time() * 1000); _save(); return $cb->() };
+		my $step = shift @steps or do {
+			undef $next;
+			# a miss counted from what is kept (an older index has misses without counts: one each)
+			$s->{missN}{$aKey} = ($miss ? $s->{missN}{$aKey} || 1 : 0) + 1;
+			$s->{misses}{$aKey} = int(Time::HiRes::time() * 1000);
+			_save();
+			return $cb->(undef, 1);
+		};
 		$step->(sub {
 			my @cands = @{ shift() || [] };
 			my $try; $try = sub {
 				my $c = shift @cands or do { undef $try; return $next->() };
-				save($title, $artist, $c->{url}, $c->{source}, sub { my $key = shift; return $try->() unless $key; undef $try; undef $next; $cb->($key) });
+				save($title, $artist, $c->{url}, $c->{source}, sub { my $key = shift; return $try->() unless $key; undef $try; undef $next; $cb->($key, 1) });
 			};
 			$try->();
 		});
@@ -121,12 +138,16 @@ sub sweep {
 	my ($found, $n) = (0, 0 + @todo);
 	$log->info("mallard artwork: $n album(s) without a cover") if $log;
 	my $next; $next = sub {
+		return if Plugins::MallardHelper::Nested::later($next);
 		if (my $newer = $pending) { undef $pending; undef $next; $sweeping = 0; return sweep($newer) }
 		my $rec = shift @todo or do { undef $next; $sweeping = 0; $log->info("mallard artwork: $found of $n covers found") if $log; return };
 		resolve($rec->{origTitle} || $rec->{title}, $rec->{origArtist} || $rec->{subtitle}, $rec->{mbid}, sub {
-			my $key = shift;
+			my ($key, $asked) = @_;
 			if ($key) { $rec->{image_key} = $key; $found++ }
-			$next->();
+			# the web asked: the next album a few seconds on (Music & Artist Information's MusicBrainz calls and ours
+			# share MusicBrainz's one a second); one kept or resting: straight on
+			return $next->() unless $asked;
+			Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + GAP, sub { $next->() if $next });
 		});
 	};
 	$next->();
