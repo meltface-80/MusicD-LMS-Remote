@@ -231,12 +231,44 @@ sub _step {
 	if (eval { Slim::Music::Import->stillScanning }) { @jobs = (); $lastKey = ''; return _done() }
 	my $t0 = Time::HiRes::time();
 	while (my $j = shift @jobs) {
-		eval { _run($j) };
+		eval { _shielded(sub { _run($j) }) };
 		$log->warn("mallard library views: $@") if $@ && $log;
 		last if Time::HiRes::time() - $t0 > SLICE;
 	}
 	return _done() unless @jobs;
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + STEP, \&_step);
+}
+
+# LYRION'S MENUS WAIT FOR A FILL (item 289: on a slow piCorePlayer, "database table is locked", the view AND Lyrion's
+# playlists count failing). Each fill ends by telling Lyrion the library changed; a second later its menus are brought
+# up to date (BrowseLibrary's _handleMenuChanges, by timer), and that asks for the playlists' count, which drops and
+# makes a table. A fill runs Lyrion's loop as it goes (its progress handler, main::idleStreams), so on a machine where
+# a fill takes over a second that refresh fired INSIDE the next one, on the same connection, and both failed. So while
+# a job runs, a refresh due is held, one asked for is noted, and either is given back to Lyrion as its own timer just
+# after (before the next step). Nothing of Lyrion's is changed but for the job's length. (Lyrion fills its own views
+# with the same loop running; only ours are held, as only ours run back to back.)
+# [object Lyrion's timer is set on, the sub's package, its name]: the menus' refresh, and Extended Browse Modes' menus
+# made again a quarter-second after the library changed (it reads the database: inside a fill, a warning).
+our @HELD = (['Slim::Menu::BrowseLibrary', 'Slim::Menu::BrowseLibrary', '_handleMenuChanges'],
+	[undef, 'Slim::Plugin::ExtendedBrowseModes::Plugin', 'initMenus']);
+sub _shielded {
+	my ($code, $i) = (shift, shift || 0);
+	my $h = $HELD[$i] or return $code->();
+	my ($obj, $pkg, $name) = @$h;
+	my $orig = $pkg->can($name) or return _shielded($code, $i + 1);
+	my $wanted = Slim::Utils::Timers::killTimers($obj, $orig) ? 1 : 0;
+	my $stub = sub { $wanted = 1 };
+	{
+		no strict 'refs';
+		no warnings 'redefine';
+		# a timer Lyrion sets inside the job takes the stand-in (\&name is read when it is set)
+		local *{"${pkg}::$name"} = $stub;
+		eval { _shielded($code, $i + 1) };
+	}
+	my $err = $@;
+	$wanted = 1 if Slim::Utils::Timers::killTimers($obj, $stub);
+	Slim::Utils::Timers::setTimer($obj, Time::HiRes::time() + 0.05, $orig) if $wanted;
+	die $err if $err;
 }
 
 sub _run {

@@ -1633,6 +1633,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Files are never touched. OnlineGenres.pm (Index, Api `_kept`, ApiShelf's key, Views); lib/libraryview.js's facet.
      onlinegenres.t (25), index.t (+2), lib/focusstyles.test.js (5; each copy broken once fails one), FocusFacetsTest; on a
      real Lyrion with a Music & Artist Information stand-in, Focus's genres and styles filled from it.
+289. **"database table is locked" on a slow Lyrion** (owner, 13 Dec, a user's piCorePlayer 11.1 log: "After installing Mallard
+     … my server log exploded"). Every fill of a tag's or bookmark's library view ends with Lyrion's "library changed", and
+     a second later Lyrion refreshes its menus (BrowseLibrary `_handleMenuChanges` → each player's My Music → the playlists
+     count, which drops and makes a temporary table for a player on a library view); a fill runs Lyrion's loop from SQLite's
+     progress handler, so on a machine where a fill takes over a second that refresh fired INSIDE the next view's fill, on
+     the same connection: both failed (210 exceptions, 76 playlistsQuery errors, 29 views not filled in under two minutes),
+     and Extended Browse Modes' quarter-second menu rebuild read the database inside a fill too (the "uninitialized value"
+     warnings). Now while a view job runs (LyrionViews `_shielded`) those two routines' timers are held, one asked for is
+     noted, and each is given back to Lyrion as its own timer just after, before the next step. lyrionviews.t (+6; the old
+     module fails 5); on a real Lyrion made slow by a sandbox stand-in (fills ~1.7 s, a player on a tag's view), 42 lock
+     errors before, none after, the menus refreshed outside every fill.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
