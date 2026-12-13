@@ -1255,6 +1255,10 @@ tags, no automatic releases, no cluttered history.
   "TIDAL", Qobuz's under its genre tree's last step only, and Lyrion's next online import deletes the genres MAI added in a
   rescan. The plugin keeps Lyrion's real ones per extid, asks MAI's own API (its importer's way) for albums with none, drops
   a service's name once another is known, and adds Qobuz's parent genres (its plugin's getGenres) — store doc `stream-genres`.
+- GENRES AND STYLES FROM THE WEB (item 287, `OnlineGenres.pm`, plugin only): each album once, in the background, through MAI's
+  Discogs `getAlbum` (genres + styles), else its `getAlbumGenres`; store doc `album-genres`. A library album's genres are its
+  tags' FIRST, then the web's; a streaming album's stay StreamGenres'; every record gains `styles` (Focus's Style facet,
+  after genre in every FACET_IDS list). Its `signature()` is in every kept answer's key (Api `_kept`, ApiShelf).
 - Album genre is its FIRST TRACK's, read in the background track sweep (`albumAddedTimes`, `titles … tags:…g`) beside
   its format. LMS's `albums` query has NO genre tag (verified in Slim/Control/Queries.pm albumsQuery) — the old belief
   that tags g/G carried it left every album genre-less, the Shelf's Genres tab and the genre facet empty. The
