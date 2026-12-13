@@ -12,6 +12,10 @@ class FocusFacetsTest {
         assertEquals(LibraryView.FACET_IDS.indexOf("label") + 1, LibraryView.FACET_IDS.indexOf("type"))
     }
 
+    @Test fun `Style is offered and kept, after Genre (item 287)`() {
+        assertEquals(LibraryView.FACET_IDS.indexOf("genre") + 1, LibraryView.FACET_IDS.indexOf("style"))
+    }
+
     @Test fun `each facet's coverage is read from its own count (the notes never showed)`() {
         val f = Facets.parse(JSONObject("""{"total":8,"facets":[
             {"id":"type","label":"Types","total_values":2,"covered":7,"values":[{"value":"album","label":"Albums","count":5},{"value":"ep","label":"EPs","count":2}]},

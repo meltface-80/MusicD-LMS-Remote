@@ -1677,6 +1677,18 @@
           <div class="settings-note">Hold the handle to drag a row into a new position. A row switched off is not fetched at all &mdash; it does no work in the background.</div>
           <ul class="home-rows-list" id="home-rows-list"></ul>
         </div>
+        <!-- Singles on Home (item 286; home-singles.js, Mallard's SettingsHome): off, Home's rows leave out Lyrion's singles. -->
+        <div class="settings-divider hidden" id="home-singles-divider"></div>
+        <div class="settings-block hidden" id="home-singles-block">
+          <div class="settings-row">
+            <span class="settings-label">Singles on Home</span>
+            <label class="switch">
+              <input type="checkbox" id="home-singles-toggle" aria-label="Singles on Home">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note">Off: Home's rows, Random Album and the random walls leave out what Lyrion calls a single. The Library, Search and artist pages still show them.</div>
+        </div>
       </div>
 
       <!-- Smart Picks -->
@@ -1955,6 +1967,7 @@
   <script src="/shelf-entry.js"></script>
   <script src="/online-rescan.js"></script>
   <script src="/file-tags.js"></script>
+  <script src="/home-singles.js"></script>
   <script src="/online-clear.js"></script>
   <script src="/artists-wall.js"></script>
   <script src="/touch-nav.js"></script>

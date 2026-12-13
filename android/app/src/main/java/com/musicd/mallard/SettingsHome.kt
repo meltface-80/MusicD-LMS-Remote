@@ -43,6 +43,7 @@ import androidx.compose.ui.zIndex
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
+import com.musicd.mallard.client.HomeSingles
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.ListedRow
 import com.musicd.mallard.client.Palette
@@ -52,6 +53,7 @@ import com.musicd.mallard.client.SettingsKept
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /*
  * Settings → Setup → Home Screen natively (the group T of old/plan-android-native.md, T3; bug list item 81), as the
@@ -81,8 +83,11 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
         val c = client() ?: return
         HomeKept.readLayout(LibraryClient { c.getJson(it) })?.let(::show)
     }
+    var singles by remember { mutableStateOf(false) }
+    var singlesKnown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         reload()
+        readSetting(client, "home-singles")?.let { singles = it.optBoolean("show", false); singlesKnown = true }
     }
     // Saved at once (the page's saveHomeRows), and Home laid out from it before the answer comes; the server's answer drawn
     // when it does, or what it keeps read again when it refuses, rather than keep a lie. Saved by Home's own keeper, so a
@@ -130,6 +135,15 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
                 })
             }
             SetupNote("The greeting at the top of Home, and the Random Album and Album of the Day tiles under it. On this device only.", Modifier.parity("settings-homescreen.note"))
+        }
+        if (singlesKnown) Block {   // Singles on Home (item 286): the plugin's switch, the page's home-singles.js
+            SetupRow(HomeSingles.NAME, Modifier, null) {
+                Toggle(singles, Modifier.clickable {
+                    val was = singles; singles = !singles
+                    saveSetting(scope, context, client, "home-singles", JSONObject().put("show", singles), HomeSingles.said(singles), undo = { singles = was }) { HomeKept.stale() }
+                })
+            }
+            SetupNote(HomeSingles.NOTE, Modifier)
         }
         Block {
             SetupNote("Hold the handle to drag a row into a new position. A row switched off is not fetched at all — it does no work in the background.", Modifier.parity("settings-homescreen.note"))

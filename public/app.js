@@ -1008,7 +1008,7 @@ window.__qualityBadge = function (a) {
     label:  "Labels are collected during the label scan, which runs in the background and fills in over time.", type: "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     format: "Read from the first track of each album during the background library sweep. " +
             "An album the sweep hasn't reached yet, or that LMS reports no format for, has none.",
-    rate:   "Read from the first track of each album during the background library sweep.",
+    rate:   "Read from the first track of each album during the background library sweep.", style: "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.",   // item 287
     bits:   "Read from the first track of each album during the background library sweep. " +
             "A lossy album deliberately reports no bit depth \u2014 the number would be the decoder's, not the recording's.",
     added:  "Derived by sweeping the track table for the earliest added time per album, " +
@@ -1021,7 +1021,7 @@ window.__qualityBadge = function (a) {
   // active-filter count; the sheet renders in the order the server sends.
   // "chan": the album's channel count (its first track's, LMS tag H; item 84),
   // shown as Mono / Stereo / 5.1.
-  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "year", "label", "type", "format",
+  const LIB_FACET_IDS = ["genre", "style", "tag", "source", "decade", "year", "label", "type", "format",
                          "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
@@ -1085,7 +1085,7 @@ window.__qualityBadge = function (a) {
   // only, not the Focus facets: the row is labelled "Library" and links to the
   // whole library, so silently hiding most of it behind an active filter would
   // be a surprise. Set from the Library wall via applyLibView().
-  let homeLibraryStale = false, homeLibraryFor = "";   // the sort Home's Library row was drawn for (item 56)
+  let homeLibraryStale = false, homeLibraryFor = "";   window.__homeStale = () => { homeRowsLoadedAt = 0; homeLibraryStale = true; };   // the sort Home's Library row was drawn for (item 56); every row read again (item 286)
   function homeLibrarySortQuery() {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
@@ -1097,7 +1097,7 @@ window.__qualityBadge = function (a) {
     if (!homeLibrary) return;
     homeLibraryStale = false; homeLibraryFor = homeLibrarySortQuery();
     try {
-      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibraryFor, { cache: "no-store" });
+      const r = await fetch("/api/library/albums?offset=0&count=30&home=1&" + homeLibraryFor, { cache: "no-store" });   // home=1: no singles unless shown (item 286)
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const albums = (j && j.albums) || [];

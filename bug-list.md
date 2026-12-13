@@ -1601,6 +1601,58 @@ archives of 8 MB — was already in place on both the server and the plugin):
      one), through the same `.github/follow-latest.sh` as release.yml. And a Mallard release publishes the website
      again once mallard-latest names it: the two ran side by side, and v1.6.69's website said app v0.7.7.
      lib/followlatest.test.js (7; each guard broken once fails one). *On dev (testing).*
+
+285. **Main's checks failed on the v1.6.70 merge** (owner, 12 Dec: "not acceptable"). The website's deploy step failed on
+     GitHub's side (the artifact not yet seen; 3 of 18 runs so far, "Deployment failed, try again later" the others),
+     and re-running the job could not mend it: each attempt uploads another "github-pages" artifact, which deploy-pages
+     then refuses. pages.yml now tries the deploy once more in the same attempt after a pause.
+     lib/followlatest.test.js (one more; fails without the second try). *On dev (testing).*
+286. **Singles on Home** (owner, 12 Dec, a user's: "I am still seeing the odd single showing up here, much less in the not played
+     and random section now"; chosen: Home's rows and the random walls, Lyrion's release type alone, a switch). Nothing left
+     a single out anywhere. Now Home's rows and the random walls leave out a release Lyrion calls a single (`kinds`: the
+     file's RELEASETYPE, or Qobuz's / TIDAL's own type) unless Settings → Home Screen → Singles on Home is on (off by
+     default; the plugin's /api/settings/home-singles). Not played (row and wall), Random albums (row and wall; a set kept from
+     before is read without them, and a change draws today's set again), a genre's or decade's random wall (left out before
+     the draw, so it keeps its count), the Album of the Day (a single kept for today is picked again), Random Album
+     (play-unheard and the phone's own list; Mallard's tile reads Not played) and Home's Library row (asked with home=1: the
+     Library's own Types "!single"). An album Lyrion gives no type stays in, never guessed from its length; an EP is not a
+     single; the Library, Search, artist pages and Focus → Types are unchanged. HomeSingles.pm (ApiBrowse, ApiRadio, Api,
+     ApiSettings); web home-singles.js; Mallard SettingsHome over core HomeSingles. homesingles.t (27; the old routes fail 8),
+     lib/homesingles.test.js (3), HomeSinglesTest.
+287. **Genres and styles from the web** (owner, 12 Dec, the same user's: "I have looked at the metadata issues around genres
+     and styles in LMS and it really does not handle it well at all. Hoping you can overlay that into Mallard"; chosen: add
+     online genres beside the tags', and a Style facet). Lyrion knows only the files' GENRE tags (one per track, often none)
+     and has no styles at all. Now the plugin looks each library album up once in the background through Music & Artist
+     Information's own Discogs search (`Discogs->getAlbum`: Discogs' genres AND styles), else MAI's genre lookup
+     (`getAlbumGenres`, MusicBrainz/Last.fm), untagged albums first, 1.5 s apart, never while a server mirrors the store or
+     Lyrion scans, started too from the index kept on disk when Lyrion's library hasn't moved (an update restarts Lyrion),
+     an album with no answer asked again after 30 days (store doc `album-genres`, keyed by extid or
+     favourites key). A library album's genres are its tags' then the web's (a file's own genre always comes first;
+     a streaming album's stay StreamGenres'), and every album gains `styles`: the Library's Focus has a Style facet after
+     Genre (every FACET_IDS list, Live Playlists, Lyrion's views), its note saying where styles come from in both apps.
+     Files are never touched. OnlineGenres.pm (Index, Api `_kept`, ApiShelf's key, Views); lib/libraryview.js's facet.
+     onlinegenres.t (25), index.t (+2), lib/focusstyles.test.js (5; each copy broken once fails one), FocusFacetsTest; on a
+     real Lyrion with a Music & Artist Information stand-in, Focus's genres and styles filled from it.
+289. **"database table is locked" on a slow Lyrion** (owner, 13 Dec, a user's piCorePlayer 11.1 log: "After installing Mallard
+     … my server log exploded"). Every fill of a tag's or bookmark's library view ends with Lyrion's "library changed", and
+     a second later Lyrion refreshes its menus (BrowseLibrary `_handleMenuChanges` → each player's My Music → the playlists
+     count, which drops and makes a temporary table for a player on a library view); a fill runs Lyrion's loop from SQLite's
+     progress handler, so on a machine where a fill takes over a second that refresh fired INSIDE the next view's fill, on
+     the same connection: both failed (210 exceptions, 76 playlistsQuery errors, 29 views not filled in under two minutes),
+     and Extended Browse Modes' quarter-second menu rebuild read the database inside a fill too (the "uninitialized value"
+     warnings). Now while a view job runs (LyrionViews `_shielded`) those two routines' timers are held, one asked for is
+     noted, and each is given back to Lyrion as its own timer just after, before the next step. lyrionviews.t (+6; the old
+     module fails 5); on a real Lyrion made slow by a sandbox stand-in (fills ~1.7 s, a player on a tag's view), 42 lock
+     errors before, none after, the menus refreshed outside every fill.
+290. **The cover search fills a slow Lyrion's log** (owner, 13 Dec, the same piCorePlayer log: 1,019 of Music & Artist
+     Information's "Failed to call" lines in a quarter of an hour, Last.fm's 404s and MusicBrainz's 503s, for ~650 albums
+     with no cover, most of them dated concert recordings). The plugin's cover sweep asked MAI's albumcovers for the next
+     album the moment the last answered, so MAI's MusicBrainz calls came beside ours faster than MusicBrainz's one a second
+     and were refused, and an album no source knew was asked of the web again every week. Now the sweep waits 3 s after an
+     album that went to the web (one kept or still resting goes straight on; the wait waits out Lyrion's own work, Nested),
+     and a miss rests a week, then a month, then three months (ArtStore `missN` beside `misses`; an older index's miss counts
+     as one). The first sweep still asks once per coverless album, at most one every 3 s. artsweep.t (+17; the old module
+     fails), nested.t (+1); on a real Lyrion with a MAI stand-in, 8 albums asked 3.0 s apart, then resting.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

@@ -52,9 +52,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.9-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.10-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.70tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.71tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -644,6 +644,8 @@ tags, no automatic releases, no cluttered history.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
+  A fill runs Lyrion's loop: while a view job runs, Lyrion's menu refresh and Extended Browse Modes' initMenus timers are HELD
+  and given back after it (`_shielded`, item 289: inside the next fill they failed "database table is locked" on a slow Pi).
 - **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
   `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
   is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],
@@ -1255,6 +1257,10 @@ tags, no automatic releases, no cluttered history.
   "TIDAL", Qobuz's under its genre tree's last step only, and Lyrion's next online import deletes the genres MAI added in a
   rescan. The plugin keeps Lyrion's real ones per extid, asks MAI's own API (its importer's way) for albums with none, drops
   a service's name once another is known, and adds Qobuz's parent genres (its plugin's getGenres) — store doc `stream-genres`.
+- GENRES AND STYLES FROM THE WEB (item 287, `OnlineGenres.pm`, plugin only): each album once, in the background, through MAI's
+  Discogs `getAlbum` (genres + styles), else its `getAlbumGenres`; store doc `album-genres`. A library album's genres are its
+  tags' FIRST, then the web's; a streaming album's stay StreamGenres'; every record gains `styles` (Focus's Style facet,
+  after genre in every FACET_IDS list). Its `signature()` is in every kept answer's key (Api `_kept`, ApiShelf).
 - Album genre is its FIRST TRACK's, read in the background track sweep (`albumAddedTimes`, `titles … tags:…g`) beside
   its format. LMS's `albums` query has NO genre tag (verified in Slim/Control/Queries.pm albumsQuery) — the old belief
   that tags g/G carried it left every album genre-less, the Shelf's Genres tab and the genre facet empty. The

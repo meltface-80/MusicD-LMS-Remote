@@ -16,7 +16,7 @@ BEGIN {
 	# Lyrion's and the plugin's other modules: stand-ins (the index's own logic is what is tested)
 	$INC{$_} = 1 for qw(Slim/Control/Request.pm Slim/Utils/Timers.pm Plugins/MallardHelper/Perf.pm Plugins/MallardHelper/DiscSets.pm
 		Plugins/MallardHelper/Search.pm Plugins/MallardHelper/Rows.pm Plugins/MallardHelper/Layers.pm Plugins/MallardHelper/Albums.pm
-		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm Plugins/MallardHelper/StreamGenres.pm);
+		Plugins/MallardHelper/Library.pm Plugins/MallardHelper/Store.pm Plugins/MallardHelper/StreamGenres.pm Plugins/MallardHelper/OnlineGenres.pm);
 }
 package Req { sub getResult { $_[0]{ $_[1] } } }
 package main;
@@ -51,6 +51,8 @@ package main;
 	*Plugins::MallardHelper::ReleaseDates::start = sub {};
 	*Plugins::MallardHelper::StreamGenres::stampFromStore = sub {};
 	*Plugins::MallardHelper::StreamGenres::start = sub {};
+	*Plugins::MallardHelper::OnlineGenres::stampFromStore = sub {};
+	*Plugins::MallardHelper::OnlineGenres::start = sub {};
 }
 require Plugins::MallardHelper::Index;
 my @errors;
@@ -119,14 +121,15 @@ $I->can('ready')->(sub {});
 run();
 ok('a build keeps its rows in Lyrion\'s cache folder', -s "$dir/mallard-index-rows.json");
 
-my $sweeps = 0;
-{ no warnings 'redefine'; *Plugins::MallardHelper::ArtStore::sweep = sub { $sweeps++ }; }
+my ($sweeps, $looked) = (0, 0);
+{ no warnings 'redefine'; *Plugins::MallardHelper::ArtStore::sweep = sub { $sweeps++ }; *Plugins::MallardHelper::OnlineGenres::start = sub { $looked++ }; }
 $restart->();
 ($reads, $seen) = (0, undef);
 $I->can('ready')->(sub { $seen = shift });
 ok('an index from disk starts nothing in the background (covers, labels, dates wait for Lyrion\'s rows)', !$sweeps);
 ok('after a restart: answered at once, before any page of Lyrion\'s is read', $seen && @{ $seen->{records} } == 2500 && !$reads);
 ok('…and nothing builds (Lyrion\'s library hasn\'t moved)', !$I->can('building')->());
+ok('…but the web\'s genres and styles are looked up from it (item 287: an update answers from disk)', $looked == 1);
 
 push @albums, { id => 2501, title => 'ADDED' };   # added while Lyrion was off
 $restart->();
@@ -134,6 +137,7 @@ $restart->();
 $I->can('ready')->(sub { $seen = shift });
 ok('the library moved meanwhile: still answered at once, from the rows kept', $seen && @{ $seen->{records} } == 2500);
 ok('…while a build reads the new rows', $I->can('building')->());
+ok('…the web\'s genres waiting for those rows', $looked == 1);
 run();
 my $now;
 $I->can('ready')->(sub { $now = shift });

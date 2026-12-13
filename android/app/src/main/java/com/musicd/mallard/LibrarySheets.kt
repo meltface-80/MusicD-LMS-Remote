@@ -125,7 +125,8 @@ internal fun footColors(primary: Boolean) = if (primary) ButtonDefaults.buttonCo
 /** Why a facet's chips don't add up to the library (the page's COVERAGE_NOTE). */
 private val COVERAGE_NOTE = mapOf(
     "decade" to "Release years come from your file tags (ORIGINALDATE, then DATE) and from MusicBrainz. Undated albums aren't in any decade.",
-    "genre" to "Genres are read from your files' GENRE tags. An album with no genre tag won't appear here.",
+    "genre" to "Genres are read from your files' GENRE tags, with Discogs' added in the background. An album with neither won't appear here.",
+    "style" to "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.",
     "format" to "Read from your own files.",
     "type" to "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     "added" to "Date added is when the files arrived in your music folder, as LMS records it: the earliest time any of its tracks was added to the library."
@@ -194,7 +195,7 @@ internal fun FocusSheet(view: LibraryView, facets: Facets?, onChange: (LibraryVi
                 for (raw in sel) { val value = raw.removePrefix("!"); if (value !in listed) Chip(value, view.state(f.id, value)) { onChange(view.cycle(f.id, value)) } }
             }, notes = notes)
         }
-        Text("Tap a filter once to include it, again to exclude it, once more to clear it. Everything here is read from your files' own tags.",
+        Text("Tap a filter once to include it, again to exclude it, once more to clear it. Nearly everything here is read from your files' own tags; styles, and the genres added beside your tags', come from Discogs.",
             Modifier.parity("library.focus-help").padding(top = 16.dp), color = faint, fontSize = 11.5.sp, lineHeight = 17.sp)
     }
 }

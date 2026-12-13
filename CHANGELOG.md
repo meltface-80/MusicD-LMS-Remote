@@ -5,6 +5,32 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.71
+
+Mallard plugin **v1.6.71**
+
+Mallard app **v0.7.10**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Genres and styles from the web.** The plugin looks each album up once through Music & Artist Information and adds those genres beside your tags' own, and the Library's Focus has a new Style filter. Your files are never touched.
+
+### What's changed
+
+- **Singles stay off Home.** Home's rows, Random Album and the random walls leave out releases Lyrion calls a single. Settings → Home Screen → Singles on Home brings them back.
+
+### What's fixed
+
+- No more "database table is locked" errors on a slow Lyrion (such as a Raspberry Pi) while the tag and bookmark library views are made.
+- The background search for missing covers goes gently, so Music & Artist Information's errors no longer flood a slow Lyrion's log.
+
+## Mallard v0.7.10
+
+- Added - A Style filter in the Library's Focus (styles are found by the plugin, so the app shows them once the plugin is v1.6.71).
+- Changed - Settings → Home Screen → Singles on Home: singles stay off Home's rows and the random walls unless it is on.
+
 ## v1.6.70
 
 Mallard plugin **v1.6.70**
