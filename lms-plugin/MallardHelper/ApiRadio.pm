@@ -10,6 +10,7 @@ package Plugins::MallardHelper::ApiRadio;
 use strict;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Browse;
+use Plugins::MallardHelper::HomeSingles;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Radio;
 use Plugins::MallardHelper::Store;
@@ -43,12 +44,14 @@ sub _set {
 	eval { Plugins::MallardHelper::Radio::runFor("$id", 1) } if $on;   # the owner just asked for music: a silent player starts now
 }
 
-# An album not played in 6 months, else any (one per album).
+# An album not played in 6 months, else any (one per album); a single only while singles are shown on Home (item 286).
 sub _unheardPick {
 	my $ix = shift;
 	my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - 6 * 30 * 24 * 60 * 60 * 1000);
-	my $pool = Plugins::MallardHelper::Browse::unplayedPool($ix, $heard);
-	$pool = $ix->{shown} || $ix->{records} unless @$pool;
+	my $show = Plugins::MallardHelper::HomeSingles::shown();
+	my $pool = Plugins::MallardHelper::HomeSingles::keep(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard), $show);
+	$pool = Plugins::MallardHelper::HomeSingles::keep($ix->{shown} || $ix->{records}, $show) unless @$pool;
+	$pool = $ix->{shown} || $ix->{records} unless @$pool;   # a library of singles still plays something
 	return $pool->[ int(rand(@$pool)) ];
 }
 

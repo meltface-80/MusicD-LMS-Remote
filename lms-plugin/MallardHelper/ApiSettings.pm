@@ -7,6 +7,7 @@ package Plugins::MallardHelper::ApiSettings;
 #   GET /mallard/api/settings/share-card   POST { review?, genres? } (whether the card carries the review, its genre line)
 #   GET /mallard/api/settings/online-rescan POST { per_day: 0|1|3|6 } (Lyrion's online library imported N times a day, item 147)
 #   GET /mallard/api/settings/file-tags    POST { on, album: [fields], track: [fields] } (tags read from the music files, item 157)
+#   GET /mallard/api/settings/home-singles POST { show: true|false } (singles on Home and the random walls, item 286)
 # Kept in the store's "settings"; every change refused while a server mirrors the store.
 
 use strict;
@@ -14,9 +15,10 @@ use Plugins::MallardHelper::Settings;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::FileTags;
+use Plugins::MallardHelper::HomeSingles;
 
-sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card, 'settings/online-rescan' => \&_rescan, 'settings/file-tags' => \&_fileTags) }
-sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard, 'settings/online-rescan' => \&_setRescan, 'settings/file-tags' => \&_setFileTags) }
+sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card, 'settings/online-rescan' => \&_rescan, 'settings/file-tags' => \&_fileTags, 'settings/home-singles' => \&_singles) }
+sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard, 'settings/online-rescan' => \&_setRescan, 'settings/file-tags' => \&_setFileTags, 'settings/home-singles' => \&_setSingles) }
 
 sub _settings { my ($d, $rev) = Plugins::MallardHelper::Store::doc('settings'); (ref $d eq 'HASH' ? $d : {}, $rev) }
 
@@ -147,6 +149,18 @@ sub _setFileTags {
 	_save(\%patch, $done) or return;
 	Plugins::MallardHelper::FileTags::restart();
 	$done->(200, { ok => \1, %{ _fileTagsOut((_settings())[0]) } });
+}
+
+# Singles on Home (item 286, HomeSingles.pm): { show }, off unless switched on. A change draws today's random set again, so
+# the Random albums row follows at once (a kept set from before would hold no singles until midnight).
+sub _singlesOut { { show => (Plugins::MallardHelper::HomeSingles::shownIn(shift) ? \1 : \0) } }
+sub _singles { $_[1]->(200, _singlesOut((_settings())[0])) }
+sub _setSingles {
+	my ($q, $done) = @_;
+	return $done->(400, { error => 'show must be true or false' }) unless Plugins::MallardHelper::Settings::isBool($q->{show});
+	_save({ homeSingles => (Plugins::MallardHelper::Settings::_isTrue($q->{show}) ? \1 : \0) }, $done) or return;
+	eval { Plugins::MallardHelper::ApiBrowse::clear('random') };
+	$done->(200, { ok => \1, %{ _singlesOut((_settings())[0]) } });
 }
 
 1;
