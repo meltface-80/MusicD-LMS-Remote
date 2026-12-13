@@ -92,19 +92,26 @@ ok('a tag past Latin-1 (Cyrillic) gets an id Lyrion can take (md5_hex of it woul
 ok('any other id is as it was (a view kept across the change)', $V->can('safeId')->("mallard-tag:caf\x{e9}") eq "mallard-tag:caf\x{e9}");
 
 # ---- Lyrion's side, on stand-ins ----------------------------------------------------------------------------------
-my (%libs, @did, @timers, $scanning, %docs, $sub, $wiped, $files, %rows, $now, $inIdle);
+my (%libs, @did, @timers, $scanning, %docs, $sub, $wiped, $files, %rows, $now, $inIdle, $filling, $duringFill);
 my $dir = File::Temp::tempdir(CLEANUP => 1);
 { no warnings qw(once redefine);
 	*Slim::Music::VirtualLibraries::registerLibrary = sub { my $a = $_[1]; $libs{ $a->{id} } = { %$a }; push @did, "register $a->{id}"; Time::HiRes::sleep(0.004); 1 };
 	*Slim::Music::VirtualLibraries::unregisterLibrary = sub { push @did, "unregister $_[1]" . ($_[2] ? ' keep' : ''); delete $libs{ $_[1] } };
 	# a fill runs Lyrion's loop once (its progress handler calls main::idleStreams): every timer that is due fires there
-	*Slim::Music::VirtualLibraries::rebuild = sub { push @did, "rebuild $_[1]"; main::idleStreams() };
+	*Slim::Music::VirtualLibraries::rebuild = sub { push @did, "rebuild $_[1]"; $filling = 1; $duringFill->() if $duringFill; main::idleStreams(); $filling = 0 };
 	*Slim::Music::VirtualLibraries::getRealId = sub { $libs{ $_[1] } ? $_[1] : undef };
 	*Slim::Music::VirtualLibraries::getLibrary = sub { $libs{ $_[1] // '' } };
 	*Slim::Music::Import::stillScanning = sub { $scanning };
 	*Slim::Control::Queries::wipeCaches = sub { $wiped++ };
-	*Slim::Utils::Timers::setTimer = sub { push @timers, { at => $_[1], code => $_[2] } };
-	*Slim::Utils::Timers::killTimers = sub { my $code = $_[1]; @timers = grep { $_->{code} != $code } @timers };
+	*Slim::Utils::Timers::setTimer = sub { push @timers, { obj => $_[0] // '', at => $_[1], code => $_[2] } };
+	# as Lyrion's: the timers of that object AND that code, 1 when there were any
+	*Slim::Utils::Timers::killTimers = sub { my ($obj, $code) = ($_[0] // '', $_[1]); my $n = @timers;
+		@timers = grep { $_->{code} != $code || $_->{obj} ne $obj } @timers; $n > @timers ? 1 : undef };
+	# Lyrion's menus brought up to date (BrowseLibrary: a timer a second after a view's fill told it the library changed);
+	# it asks for the playlists' count, which drops and makes a table: inside a fill, both fail ("table is locked")
+	*Slim::Menu::BrowseLibrary::_handleMenuChanges = sub { push @did, 'menus' . ($filling ? ' INSIDE A FILL' : '') };
+	# Extended Browse Modes' menus made again (a timer on no object, a quarter-second after the library changed)
+	*Slim::Plugin::ExtendedBrowseModes::Plugin::initMenus = sub { push @did, 'browse modes' . ($filling ? ' INSIDE A FILL' : '') };
 	*Slim::Utils::Prefs::preferences = sub { bless {}, 'PrefsStandIn' };
 	*PrefsStandIn::get = sub { $dir };
 	*Slim::Control::Request::subscribe = sub { $sub = $_[0] };
@@ -216,6 +223,37 @@ my $first = grep { /^register/ } @did; $scanning = 1; steps();
 ok("a scan begun part-way ($first done): no more of the work while it runs", (grep { /^register/ } @did) == $first && $first < 100);
 $scanning = 0; @timers = (); @did = (); $look->(); steps();
 ok('and the rest done after it', (grep { /^register mallard-tag:late \d/ } @did) == 100 - $first);
+
+# LYRION'S MENUS NEVER INSIDE A FILL (item 289: "database table is locked" on a slow piCorePlayer, both the view and the
+# playlists' count failing): its menu refresh, due from the last fill, waits for this one and runs straight after
+my $menus = \&Slim::Menu::BrowseLibrary::_handleMenuChanges;
+$docs{tags} = [{ albums => [ @$tags[0, 1], { key => $key->('Kid A', 'Radiohead'), tags => ['Rock'] } ] }, 8];
+$tracksOf = { %$tracksOf, 30 => [302] };
+@timers = (); @did = ();
+my $modes = \&Slim::Plugin::ExtendedBrowseModes::Plugin::initMenus;
+push @timers, { obj => 'Slim::Menu::BrowseLibrary', at => Time::HiRes::time() - 1, code => $menus },
+	{ obj => '', at => Time::HiRes::time() - 1, code => $modes };
+$look->(); steps();
+ok('a menu refresh (or browse modes) due when a fill begins is not run inside it (' . join('; ', @did) . ')',
+	(grep { /^rebuild mallard-tag:rock$/ } @did) == 1 && !(grep { /^(menus|browse)/ } @did));
+my @back = grep { $_->{code} == $menus || $_->{code} == $modes } @timers;
+ok('each is put back as Lyrion\'s own timer, a moment later (before the next step)',
+	@back == 2 && ($back[0]{obj} . '|' . $back[1]{obj}) =~ /^(Slim::Menu::BrowseLibrary\||\|Slim::Menu::BrowseLibrary)$/
+	&& !(grep { $_->{at} - Time::HiRes::time() >= 0.2 } @back));
+Time::HiRes::sleep(0.06); due();
+ok('and runs there, outside the fill', join('; ', sort grep { /^(menus|browse)/ } @did) eq 'browse modes; menus');
+# one Lyrion asks for INSIDE the fill (its timer set there, a second on, falling due in the same fill)
+$docs{tags} = [{ albums => [ @$tags[0, 1], { key => $key->('Kid A', 'Radiohead'), tags => ['Rock'] } ] }, 9];
+$tracksOf = { %$tracksOf, 30 => [303] };
+@timers = (); @did = ();
+$duringFill = sub { Slim::Utils::Timers::setTimer('Slim::Menu::BrowseLibrary', Time::HiRes::time() - 1, \&Slim::Menu::BrowseLibrary::_handleMenuChanges) };
+$look->(); steps(); $duringFill = undef;
+ok('one asked for inside a fill does not run there either', (grep { /^rebuild/ } @did) == 1 && !(grep { /^menus/ } @did));
+Time::HiRes::sleep(0.06); due();
+ok('it runs after it, once, as Lyrion\'s own', join('; ', grep { /^menus/ } @did) eq 'menus'
+	&& \&Slim::Menu::BrowseLibrary::_handleMenuChanges == $menus);
+@did = (); $look->(); steps(); Time::HiRes::sleep(0.06); due();
+ok('none due, none asked for: none run', !(grep { /^menus/ } @did));
 
 print "\n$pass/" . ($pass + $fail) . " passed\n";
 exit($fail ? 1 : 0);

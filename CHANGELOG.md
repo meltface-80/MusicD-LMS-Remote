@@ -10,6 +10,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Test builds now lead to plugin v1.6.71 and Mallard app v0.7.10.
 - Changed - Home's rows, Random Album and the random walls leave out releases Lyrion calls a single. Settings → Home Screen → Singles on Home brings them back, in both apps. The Library, Search and artist pages still show them.
 - Fixed - The website's publish tries GitHub's Pages deploy again by itself when it fails on GitHub's side, so a merge to main no longer shows a failed check for it.
+- Fixed - On a slow Lyrion (a Raspberry Pi), making the library views for tags and bookmarks no longer collides with Lyrion's own menus: no more "database table is locked" errors in the server log, and every view is made.
 - New - Genres and styles from the web: the plugin looks each album up once in the background through Music & Artist Information (Discogs, else MusicBrainz and Last.fm) and adds those genres beside your tags' own, and the Library's Focus has a new Style filter, in both apps. Your files are never touched.
 
 ## v1.6.70
