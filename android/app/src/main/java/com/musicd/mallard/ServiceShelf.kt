@@ -83,9 +83,10 @@ internal fun serviceShelf(asked: String, ready: Boolean, before: Int, prefs: Wal
         }
         Unit
     }
-    val head: (@Composable () -> Unit)? = if (d.shortCount == 0 && d.marked.isEmpty()) null else @Composable {
+    val switches: @Composable () -> Unit = {
         DiscSwitches(d.shortCount, shorts, { shorts = !shorts; Store.setDiscShorts(context, shorts) }, d.marked.size, showMarked) { showMarked = !showMarked }
     }
+    val head = if (d.shortCount == 0 && d.marked.isEmpty()) null else switches
     return GridExtra(before, d.heading, list.size, key = { (if (it >= shown.size) "m" else "") + (list[it].go ?: "disc$it") }, head = head) { i ->
         val isMarked = i >= shown.size
         DiscTile(list[i], prefs, coverPx, client, onPage, isMarked) { mark(list[i], !isMarked) }
