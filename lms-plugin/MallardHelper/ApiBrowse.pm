@@ -59,17 +59,31 @@ sub _artistAlbums {
 		return $done->(200, { artist => $artist, primary => [], featured => [] }) unless @{ $ix->{records} };
 		# Lyrion's contributors (its own search is literal: every spelling of the artist), each one's albums — additive
 		my $key = Plugins::MallardHelper::Search::artistKey($artist); $key = Plugins::MallardHelper::Search::normalize($artist) unless length($key // '');
-		my (@ids, %seen);
+		my (@ids, %seen, %roles);
 		for my $sp (@{ Plugins::MallardHelper::Browse::artistSpellings($ix, $artist) }) {
 			my $found = _ask('artists', 0, 20, "search:$sp") or next;
 			for my $c (@{ $found->getResult('artists_loop') || [] }) {
 				next if Plugins::MallardHelper::Search::artistKey($c->{artist} // '') ne $key || $seen{ $c->{id} }++;
-				my $albums = _ask('albums', 0, 500, 'sort:album', "artist_id:$c->{id}") or next;
-				push @ids, map { "$_->{id}" } @{ $albums->getResult('albums_loop') || [] };
+				my $albums = _ask('albums', 0, 500, 'sort:album', "artist_id:$c->{id}", 'tags:wR') or next;
+				for my $al (@{ $albums->getResult('albums_loop') || [] }) {
+					push @ids, "$al->{id}";
+					# Lyrion's roles decide Albums and Appearances (item 293); one spelling that is the album's own wins
+					my $role = Plugins::MallardHelper::Browse::lyrionRole($al->{role_ids}, $al->{compilation}, _otherAlbumArtist($al->{id}, $c->{id}));
+					$roles{"$al->{id}"} = $role if !defined $roles{"$al->{id}"} || $role;
+				}
 			}
 		}
-		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort})));   # item 76: the owner's order
+		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort}), \%roles));   # item 76: the owner's order
 	});
+}
+
+# Whether someone other than [contributor] is album [id]'s album artist (Releases.pm asks ContributorAlbum the same); a
+# database that can't say: no (the artist's own roles then decide).
+sub _otherAlbumArtist {
+	my ($id, $contributor) = @_;
+	my $dbh = eval { Slim::Schema->dbh } or return 0;
+	my $hit = eval { $dbh->selectrow_array('SELECT 1 FROM contributor_album WHERE album = ? AND role = 5 AND contributor != ? LIMIT 1', undef, $id, $contributor) };
+	return $hit ? 1 : 0;
 }
 
 sub _artists {

@@ -1672,6 +1672,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (contributor_album) and groups them in Releases.pm: ALBUMARTIST, or ARTIST with no album artist, → Albums;
      TRACKARTIST → Appearances; COMPOSER → Compositions. To do: read the roles (`albums artist_id: … tags:…` with role ids,
      or the plugin's own query) and group as Releases.pm does, in both apps.
+     Done (in dev): the plugin asks Lyrion each contributor's albums WITH their roles (`albums artist_id: tags:wR`) and files
+     each as Releases.pm does (Browse.pm `lyrionRole`: album artist → Albums; artist or track artist with no other album
+     artist → Albums; else Also appears on; a compilation they aren't album artist of stays an Appearance — Mallard has no
+     Compilations heading); an album Lyrion said nothing of goes by its names as before. Both apps read the same answer.
+     lib/browse.js keeps the twin (lib/artistroles.test.js runs both), artistroles.t. On a real Lyrion with the user's
+     album (album artists "Pat Metheny; Brad Mehldau", Larry Grenadier on one track): before, Mehldau's was an Appearance;
+     after, Albums for Metheny and Mehldau, Also appears on for Grenadier.
 294. **More from Qobuz repeats the library's albums** (same feedback; the user doesn't use Online Music Integration). The owned
      check is an exact artist-and-title key (Discography.pm keyOf/missing), so an edition or a differently spelled artist
      comes back as "missing". Asked for: a filter for singles (and EPs), and a manual match ("this is that album"), as in
