@@ -126,6 +126,7 @@ internal fun footColors(primary: Boolean) = if (primary) ButtonDefaults.buttonCo
 private val COVERAGE_NOTE = mapOf(
     "decade" to "Release years come from your file tags (ORIGINALDATE, then DATE) and from MusicBrainz. Undated albums aren't in any decade.",
     "genre" to "Genres are read from your files' GENRE tags, with Discogs' added in the background. An album with neither won't appear here.",
+    "lib" to "Lyrion's own library views, made in Lyrion or by its plugins: choose one, then narrow it with anything below. To make one from a Focus, bookmark it: each bookmark is in Lyrion's list as “Bookmark: its name”.",   // item 295
     "style" to "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.",
     "format" to "Read from your own files.",
     "type" to "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",

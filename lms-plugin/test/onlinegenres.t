@@ -72,7 +72,7 @@ my $ix = { records => \@recs, shown => \@recs };
 my ($style) = grep { $_->{id} eq 'style' } @{ Plugins::MallardHelper::Views::facets($ix, [], 0)->{facets} };
 ok('Focus → Style: right after Genre, by count', $style && $style->{label} eq 'Style' && $style->{values}[0]{value} eq 'Shoegaze' && $style->{values}[0]{count} == 2 && $style->{covered} == 4);
 my $ids = join ' ', map { $_->{id} } @{ Plugins::MallardHelper::Views::facets($ix, [], 0)->{facets} };
-ok('the facet order', $ids =~ /^genre style tag /);
+ok('the facet order', $ids =~ /^lib genre style tag /);   # Lyrion's views first (item 295)
 my $v = Plugins::MallardHelper::Views::libraryView($ix, { style => 'Shoegaze', sort => 'album' }, [], 0);
 ok('the wall narrowed to a style', join(',', map { $_->{title} } @$v) eq 'Loveless,Nowhere');
 ok('and a style left out', @{ Plugins::MallardHelper::Views::libraryView($ix, { style => '!Shoegaze', sort => 'album' }, [], 0) } == 3);

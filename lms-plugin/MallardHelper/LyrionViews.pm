@@ -24,13 +24,14 @@ use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Nested;
+use Plugins::MallardHelper::LyrionLibraries;   # the user's own views, in a view's key (item 295)
 
 use constant LOOK => 60;           # seconds between looks at whether the tags, bookmarks or library moved
 use constant BUSY => 300;          # Lyrion scanning: looked at again this much later
 use constant STEP => 0.2;          # seconds between steps of the work, for Lyrion to serve everything else
 use constant SLICE => 0.05;        # seconds of work a step does at most (one view is Lyrion's to fill: it may take longer)
 use constant WAIT => 600;          # after a scan, seconds the views wait at most for the index built from it
-our @FACETS = qw(genre style tag source decade year label type format rate bits chan letter added);
+our @FACETS = qw(genre style tag source decade year label type format rate bits chan letter added lib);
 
 # The Lyrion album ids a record stands for: a merged set, every part.
 sub idsOf {
@@ -187,7 +188,7 @@ sub _key {
 	my $ix = shift;
 	my $t = Plugins::MallardHelper::ApiTags::revision();   # with the files' tags (item 157)
 	my (undef, $b) = Plugins::MallardHelper::Store::view('bookmarks');
-	return join '|', $t, ($b || 0), ($ix->{builtAt} || 0), int(time() / 86400);
+	return join '|', $t, ($b || 0), ($ix->{builtAt} || 0), int(time() / 86400), Plugins::MallardHelper::LyrionLibraries::signature();   # a bookmark on Lyrion's views (item 295)
 }
 
 sub _viewOf {

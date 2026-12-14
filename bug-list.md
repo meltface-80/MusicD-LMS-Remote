@@ -1707,6 +1707,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      reads none of the user's. Asked for: choose one of Lyrion's views in Focus, layer Focus's choices on top of it, and save
      a Focus as a Lyrion library view. (Lyrion: `libraries` lists them; `library_id:` filters every library query; a
      player's view is `playerpref libraryId`.)
+     Done (in dev): Focus's first section is "Lyrion library view" (facet `lib`): every view Lyrion has but Mallard's own
+     Tag:/Bookmark: ones, by name, with its albums (Lyrion's library_album, read once a minute by LyrionLibraries.pm); one
+     chosen, Focus's other choices narrow it, "!" leaves it out, and a Dynamic Playlist or a bookmark keeps it. Saving a
+     Focus as a Lyrion view was already there: each bookmark of a Focus is one of Lyrion's views, "Bookmark: its name"
+     (item 154); the section's note says so in both apps. lib/lyrionlibs.test.js (the plugin and the server agree).
 296. **The Apps sheet is squeezed, and some apps don't work** (same feedback). The sheet is a 720px card with 15px rows.
      To do: give it the full screen on a phone, as Mallard's own screens, and find which apps fail (the PDF doesn't name them).
      Done (in dev): on a phone the sheet already filled the screen; on an iPad and a desktop it was a 720px card. It is now a
