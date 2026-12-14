@@ -29,6 +29,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    Remove (`/api/favourites/remove-multi`), as the page's allFav (WallSelect.kt; core FavouriteKey.allIn,
    FavouriteSelectTest, seen failing).
 8. **Mallard parity — Labels.** The Labels browser and its settings; labels in search.
+   Done (in dev): the Labels browser (LabelsScreen, LabelScreen) and its settings (SettingsLabels) were there; now labels
+   in search too: the answer's `labels` (while Labels is on) are a Labels section between Artists and Albums, each
+   opening its label page, and counted beside the field as the page does ("1 artist, 1 label, 1 album"). Core
+   SearchResults.labels, SearchTest (seen failing), SearchScreen + ShellRoutes handOver "label".
 9. **Mallard parity — small items.** Smart Picks queue, single-zone mute, radio icon, player rename, sample-rate badge,
    the LMS settings link, share import/export, the random filter sheet, themes.
 10. **Web app parity.** Apps/Radio browser, Play next, power and grouping from Now playing, artist Play all,

@@ -26,6 +26,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - On the very first start, while the plugin reads the library, the web page and Mallard's Home say so ("Lyrion has just started Mallard…") until screens can fill (item 243).
 - Fixed - Two copies of one album filed under different titles (MusicBrainz says they are one release group) are one tile with two versions (item 121).
 - Added - Mallard: albums selected that are all favourites can be removed from Favourites together, as on the web page (item 7).
+- Added - Mallard: the search shows the record labels it finds, as the web page does, each opening its label (item 8).
 
 ## v1.6.71
 
