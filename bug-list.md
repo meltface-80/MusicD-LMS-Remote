@@ -1664,6 +1664,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
      from the count bar (`N albums · Name`), and the sort pill ("Newest first ▾") is appended into that same bar, so for an
      artist with more than one album the name read is "NameNewest first ▾" and nothing is found. page-menu.js parses it
      the same way. To do: pass the name, or read `.count-text` alone, in both places.
+     Done (in dev): both read `.count-text` alone (artist-page.js `nameIn`); lib/artistname.test.js. On a real Lyrion, an iPad
+     at /mallard-app/ on an artist with two albums: Overview 0 albums before, 2 after.
 293. **Albums and Appearances by Lyrion's roles** (same feedback: an album with ALBUMARTIST "Pat Metheny; Brad Mehldau" is an
      Album for both in Material and an Appearance for Larry Grenadier; Mallard makes it Metheny's album and Mehldau's
      Appearance). Mallard decides from the `artist` string split; Lyrion files each contributor's roles per album

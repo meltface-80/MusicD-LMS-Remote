@@ -65,7 +65,7 @@
     // An artist's page opened from the Library sits over it: the page is then the artist's albums.
     const artist = window.__inArtistView && window.__inArtistView();
     const count = document.getElementById("content-count");
-    const name = artist && window.__artistPage && count ? window.__artistPage.nameOf(count.textContent) : "";
+    const name = artist && window.__artistPage && count ? window.__artistPage.nameIn(count) : "";
     return pageOf(!artist && window.__libWallNow ? window.__libWallNow() : null, shownOffsets(), name);
   }
 
