@@ -1601,6 +1601,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     (plays on the phone away into Lyrion's play counts).
 148. **An added album in the library at once, before Lyrion imports it** (owner, 3 Dec: ON HOLD — "Try 147 first"; built
     only if the wait after 147 is still too long).
+    Closed (owner, 14 Dec): not needed — nothing more to build.
 149. **The phone's plays away from home in Lyrion's own play counts** (owner, 3 Dec: "tell LMS what's been played for LMS
     to register play counts to its library"). Away, the phone plays on its own (item 142) and Lyrion never streams those
     tracks, so it never counted them. Each play the phone hands to phone/plays with its track id, once (the play log's
@@ -1786,6 +1787,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
      17px and at least 64px high, icons 48px, ▶ and ⋯ 44px, covers from 170px; lib/appsscreen.test.js. Which apps fail is
      still open: every app this sandbox's Lyrion has (Listen Later, Sounds & Effects) opens its menus; the user is to name
      theirs. (The Mallard skin at /mallard is Material's own Apps, for any plugin Material supports.)
+     Closed (owner, 14 Dec): nothing more needed — the apps work for the owner where they want them.
 297. **Random Mix, Don't Stop The Music and Dynamic Playlists** (same feedback: support the plugins that aren't apps, and show
      the user's existing Dynamic Playlists). Lyrion: `randomplay tracks|albums|contributors|year|works|disable`
      (+ genres), `playerpref plugin.dontstopthemusic:provider` per player, `dynamicplaylist playlists` /
@@ -1856,6 +1858,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      too) and Rows::stampFacts stamps it. indexhelper.t (real SQLite), lib/plugin-parity.test.js. On a real Lyrion with
      two albums tagged with release ids and a stand-in MusicBrainz: before, no release asked and no release-dates
      document; after, both asked and their dates kept.
+301. **Opus off the server's subnet, whatever the way** (owner, 14 Dec: a user of another build said Opus 96 kbps used
+     nearly 500 MB of mobile data — "ensure that as soon as being off the same subnet as the server transcoding starts").
+     Found: the phone's tracks were Opus ONLY through Mallard's own Tailscale (`Store.awayVia`). On mobile data with the
+     Tailscale app or another VPN into home, Route.away called it HOME (the home address answers through the VPN); with
+     Lyrion on a public address and no Tailscale away was impossible (no away address); on someone else's Wi-Fi that
+     reached the server it was home too. Each played the FILES themselves, cache ahead included, over mobile data.
+     Done (in dev): the form is decided apart from the way (core `HomeSubnet`): the files only while one of the phone's own
+     Wi-Fi/Ethernet networks (never a VPN) holds Lyrion's LAN address — /mallard/api/status `lan` (Api.pm, Lyrion's
+     serverAddr), else the saved address when it is an IP literal; unknown, only when home answered over the Wi-Fi itself.
+     Anywhere else Opus at the chosen bitrate. Away.kt decides it FIRST at every network look (before the seconds of looking
+     at the home address), as `Store.transcode` (Opus until the first look), which the phone's player, its list away and
+     the cache ahead all read; Lyrion's own stream to the phone (/phone/track) honours the same q=opus. Bit-perfect
+     (Settings → Audio Devices) stays the owner's choice. HomeSubnetTest (seen failing with the old rule); Lyrion 9.1.2's
+     status answer carries lan.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

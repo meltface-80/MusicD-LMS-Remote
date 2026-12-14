@@ -20,7 +20,7 @@ object PhoneStream {
     val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "opus128" to "Opus 128 kbps · 24-bit/48 kHz",
         "opus96" to "Opus 96 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
     const val DEFAULT = "opus"
-    const val NOTE = "Away from home, each track comes as Opus — 256 kbps, or 128 or 96 kbps to use less data — made from the file by " +
+    const val NOTE = "Off your home network (not on the server's own subnet, whatever way you reach it), each track comes as Opus — 256 kbps, or 128 or 96 kbps to use less data — made from the file by " +
         "Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
         "and depth (for a USB DAC with USB direct on). At home it is always bit-perfect. Lyrion's volume levelling is applied on the " +
         "phone, and the volume is the phone's own: Lyrion has this player fixed at 100%."

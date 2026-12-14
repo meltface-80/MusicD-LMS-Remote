@@ -86,7 +86,7 @@ internal object OwnList : OwnPlayer {
     private fun phone(c: Context) = PhoneZone.id ?: ThisPhone.playerId(Store.deviceId(c))
     /** Away, every screen's room is this phone's (AwayRooms' rule); at home only the phone's own player. */
     private fun mine(c: Context, z: String) = Store.awayVia || (z.isNotEmpty() && z == phone(c))
-    private fun opus(c: Context) = PhoneStream.opus(Store.awayVia, Store.awayQuality(c))
+    private fun opus(c: Context) = PhoneStream.opus(Store.transcode, Store.awayQuality(c))
 
     private fun <T> onMain(block: () -> T): T? = OwnMove.onMain(main, block)
 

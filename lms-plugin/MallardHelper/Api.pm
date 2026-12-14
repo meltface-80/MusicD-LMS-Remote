@@ -184,12 +184,20 @@ sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log w
 sub _shownIndex { my $ix = shift; return { %$ix, records => $ix->{shown} || $ix->{records} } }
 sub _int { my ($v, $d) = @_; return defined $v && "$v" =~ /^\s*(-?\d+)/ ? $1 + 0 : $d }
 
+# Lyrion's own address on its LAN: the phone's tracks are the files only on that subnet, Opus anywhere else (owner, 14 Dec;
+# Mallard's core HomeSubnet). Lyrion's own answer (the address it tells its players); undef when it can't say.
+sub _lan {
+	my $addr = eval { Slim::Utils::Network::serverAddr() };
+	return (defined $addr && $addr =~ /^[0-9]{1,3}(?:\.[0-9]{1,3}){3}$/ && $addr !~ /^127\./) ? '' . $addr : undef;
+}
+
 sub _status {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
 	my $ss = Plugins::MallardHelper::ApiLyrion::serverStatus();   # the server's fields too (Step 6: the page reads paired)
 	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, building => (!$ix && Plugins::MallardHelper::Index::building()) ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0,
-		tailscale => Plugins::MallardHelper::Tailscale::address(), channel => 'release', paired => \1, core_id => $ss->{uuid}, core_name => 'Lyrion Music Server ' . ($ss->{version} // ''), zone_count => 0 + @{ $ss->{players} } });
+		tailscale => Plugins::MallardHelper::Tailscale::address(), channel => 'release', paired => \1, core_id => $ss->{uuid}, core_name => 'Lyrion Music Server ' . ($ss->{version} // ''), zone_count => 0 + @{ $ss->{players} },
+		lan => _lan() });
 }
 
 sub _search {

@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import com.musicd.mallard.client.Health
+import com.musicd.mallard.client.HomeSubnet
 import com.musicd.mallard.client.PhoneTailscale
 import com.musicd.mallard.client.Route
 import org.json.JSONObject
@@ -80,6 +81,19 @@ internal object Away {
         cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
     }.getOrDefault(false)
 
+    /** The phone's own addresses on [n] (its Wi-Fi or Ethernet), each with its prefix. */
+    private fun links(c: Context, n: Network): List<HomeSubnet.Link> = runCatching {
+        c.getSystemService(ConnectivityManager::class.java).getLinkProperties(n)?.linkAddresses.orEmpty()
+            .mapNotNull { la -> la.address?.hostAddress?.let { HomeSubnet.Link(it, la.prefixLength) } }
+    }.getOrDefault(emptyList())
+
+    /** Tracks as Opus ([on]) or the files from the next one queued; said in the log when it changes. */
+    private fun transcode(on: Boolean) {
+        if (Store.transcode == on) return
+        Store.transcode = on
+        AppLog.line("REACH", if (on) "tracks as Opus: off the server's subnet" else "tracks as the files: on the server's subnet")
+    }
+
     /** The saved address answering as this server, over [net] (the Wi-Fi) when there is one. */
     private fun homeAnswers(c: Context, net: Network?): Boolean {
         val home = Store.server(c) ?: return false
@@ -90,7 +104,7 @@ internal object Away {
             com.musicd.mallard.client.ServerLogin.headerFor(url.toString(), home.baseUrl)?.let { conn.setRequestProperty("Authorization", it) }
             try {
                 if (conn.responseCode != 200) false
-                else { val h = Health.parse(JSONObject(conn.inputStream.bufferedReader().readText())); Store.setAwayLearned(c, h.tailscale); true }
+                else { val h = Health.parse(JSONObject(conn.inputStream.bufferedReader().readText())); Store.setAwayLearned(c, h.tailscale); Store.setServerLan(c, h.lan); true }
             } finally { conn.disconnect() }
         }.getOrDefault(false)
     }
@@ -105,6 +119,11 @@ internal object Away {
         if (Store.server(c) == null) { set(false); return }
         if (OfflineMode.switchedOn) return   // Offline Mode on (item 174): nothing looked for until it is switched off
         val net = wifi(c)
+        // Opus or the file, decided first and at once (owner, 14 Dec): off the server's subnet the tracks are Opus from the
+        // next one queued, before any look at the home address (which can take seconds).
+        val links = net?.let { links(c, it) }.orEmpty()
+        fun onSubnet() = HomeSubnet.on(links, HomeSubnet.serverIp(Store.serverLan(c), Store.server(c)?.host))
+        if (onSubnet() == false) transcode(true)
         val onVpn = net == null && vpn(c)
         var answers = false
         if (net != null || onVpn) {
@@ -115,6 +134,7 @@ internal object Away {
         val target = PhoneTailscale.target(Store.awayLearned(c))
         val way = Route.way(net != null, answers, onVpn, target != null, PhoneEngine.signedIn(c))
         wasAway = way.away
+        transcode(HomeSubnet.transcode(way.viaEngine, onSubnet(), answers && net != null))
         if (way.viaEngine && target != null) {
             val up = PhoneEngine.connectAway(c, target)
             AppLog.line("REACH", if (up) "away: through the phone's Tailscale to the server" else "away: the phone's Tailscale didn't reach the server", anomaly = !up)

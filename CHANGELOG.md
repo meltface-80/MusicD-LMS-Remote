@@ -31,6 +31,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Web page: the Random Album tile shows the album it picked, with Play now, Play next and Queue, as Mallard does, instead of playing it at once (item 10).
 - Changed - The last "MusicD LMS Remote" names are now Mallard, and the old "Switch to Docker" banner and Docker files are gone (item 4).
 - Changed - Mallard: unused code left over from its start is gone, and Settings pages open as you last saw them (item 12).
+- Fixed - Mallard: off your home network, tracks now always come as Opus at the bitrate you chose — also over a VPN, the Tailscale app, a public address or someone else's Wi-Fi, which before sent the files themselves over mobile data (item 301).
 
 ## v1.6.71
 
