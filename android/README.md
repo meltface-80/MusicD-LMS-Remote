@@ -1,13 +1,12 @@
-# Mallard — the Android remote for MusicD LMS Remote
+# Mallard for Android
 
-Mallard is a native Android app (Jetpack Compose) for controlling a
-[MusicD LMS Remote](../README.md) server, and through it your Lyrion Music
-Server. Its screens, colours and type come from Mandarin Remote's app.
-Its Settings follow this server's own Settings page.
+Mallard is a native Android app (Jetpack Compose) for your Lyrion Music
+Server, through the [Mallard plugin](../README.md) installed in Lyrion. Its
+Settings follow the Mallard web page's own Settings.
 
 What it does:
 
-- **Home**: the rows the server's Home has, in the order set in Settings → Home
+- **Home**: the rows the web page's Home has, in the order set in Settings → Home
   Screen.
 - **Library**: Focus filters, sorts and the name filter.
 - **Album pages**: the heart, Play Now, Queue and ⋯, tracks you can select, and
@@ -27,9 +26,9 @@ the rolling **mallard-test** pre-release:
 Download `mallard-test.apk` on an Android 8.0+ phone and open it. You may need
 to allow installs from your browser.
 
-On first start, Mallard asks for the server. Leave the address empty and it
-searches your Wi-Fi for a MusicD LMS Remote on port 3390, or type the
-address yourself.
+On first start, Mallard asks for your Lyrion server. Leave the address empty
+and it searches your Wi-Fi for a Lyrion with the Mallard plugin (port 9000),
+or type the address yourself.
 
 ## Building
 

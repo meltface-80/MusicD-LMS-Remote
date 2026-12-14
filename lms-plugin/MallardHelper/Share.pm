@@ -125,7 +125,7 @@ sub buildShareDoc {
 	}
 	$meta = {} unless ref $meta eq 'HASH';
 	my $playlist = sharePrune(title => (shareText($meta->{name}, NAME_MAX) || 'Shared playlist'), annotation => shareText($meta->{annotation}, TEXT_MAX),
-		date => $date // _isoNow(), extension => { NS_PLAYLIST() => { additional_metadata => { generator => 'MusicD LMS Remote', generator_version => '' . ($version // '') } } });
+		date => $date // _isoNow(), extension => { NS_PLAYLIST() => { additional_metadata => { generator => 'Mallard', generator_version => '' . ($version // '') } } });
 	$playlist->{track} = \@track;   # AFTER pruning: absent means malformed, empty means no tracks
 	return { doc => { playlist => $playlist }, track_count => 0 + @track, skipped => $skipped, truncated => ($truncated ? \1 : \0) };
 }

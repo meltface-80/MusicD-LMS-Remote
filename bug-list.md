@@ -19,6 +19,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 4. **Rename everything to Mallard** (owner decision): server, docs, Pages, Docker image. Needs a careful transition —
    publish both image names for a while, keep the data volume, keep the MDRP1 share format, the repo rename is the
    owner's action and the Pages URL does not redirect.
+   Done (in dev): the server, the website, the plugin and both apps are Mallard; Docker went with the server (v1.0.90,
+   owner 2 Dec), so no image is published under either name and the MDRP1 share format is kept. Now the leftovers: the
+   web page's "Switch to Docker" banner (index.html, app.js, style.css), the Dockerfile, docker-compose.yml and
+   .dockerignore are gone (a retired server's removal words stay: lib/retired.js); a share's generator reads "Mallard"
+   (lib/share.js and Share.pm, both; readers never read it), the launcher's log line and Mallard's README say Mallard.
+   The repository's name and its Pages address stay the owner's call.
 5. **Mallard parity — playlists.** Stored playlists, Dynamic (Live) Playlists and Import: *on dev (testing)*. Still to come: Add to playlist from multi-select, saving/editing a Dynamic Playlist from the Library's Focus.
 6. **Mallard parity — Qobuz.** Qobuz in search, the Qobuz album page, tile marks.
 7. **Mallard parity — library management.** Merged albums (list, unmerge, rename), album edit and artwork rescue,

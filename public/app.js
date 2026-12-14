@@ -7436,27 +7436,6 @@ window.__qualityBadge = function (a) {
 })();
 
 /* ------------------------------------------------------------------ */
-/*  Docker migration banner (shown to native installs only)           */
-/* ------------------------------------------------------------------ */
-(function initDockerMigration() {
-  const banner  = document.getElementById("docker-migration-banner");
-  const dismiss = document.getElementById("docker-migration-dismiss");
-  if (!banner) return;
-  const DISMISS_KEY = "rra-docker-migrated";
-  if (localStorage.getItem(DISMISS_KEY)) return;
-  fetch("/api/update/status", { cache: "no-store" })
-    .then((r) => r.json())
-    .then((s) => { if (!s.is_docker && s.via !== "lyrion") banner.classList.remove("hidden"); })   // the plugin updates through Lyrion
-    .catch(() => { /* migration banner is non-critical; stays hidden on error */ });
-  if (dismiss) {
-    dismiss.addEventListener("click", () => {
-      localStorage.setItem(DISMISS_KEY, "1");
-      banner.classList.add("hidden");
-    });
-  }
-})();
-
-/* ------------------------------------------------------------------ */
 /*  Side menu (hamburger drawer)                                        */
 /*  Items with data-target trigger the hidden top-bar button of that   */
 /*  id; data-action items switch the main view (home / random wall).   */
