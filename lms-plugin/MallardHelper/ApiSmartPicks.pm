@@ -21,6 +21,7 @@ use strict;
 use utf8;
 use JSON::XS ();
 use Time::HiRes ();
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::SmartSources;
@@ -151,7 +152,7 @@ sub _view {
 		my $hubs = shift || {};
 		Plugins::MallardHelper::Index::ready(sub {
 			my $ix = shift;
-			my ($plays) = Plugins::MallardHelper::Store::doc('plays');
+			my $plays = Plugins::MallardHelper::LyrionHistory::plays($ix);   # with Lyrion's own plays (item 291)
 			my $l = Plugins::MallardHelper::SmartListen::listened($ix ? $ix->{records} : [], ref $plays eq 'ARRAY' ? $plays : [], $hubs, int(Time::HiRes::time() * 1000));
 			my %states;
 			my @n = ref $names eq 'ARRAY' ? @$names : (); splice @n, 20 if @n > 20;

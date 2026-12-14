@@ -31,6 +31,7 @@ use JSON::XS::VersionOneAndTwo;
 use Time::HiRes ();
 use Slim::Web::HTTP;
 use Slim::Web::Pages;
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::ApiCovers;
@@ -177,7 +178,7 @@ sub _handle {
 	};
 }
 
-sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log with Lyrion's own plays (item 291)
 sub _shownIndex { my $ix = shift; return { %$ix, records => $ix->{shown} || $ix->{records} } }
 sub _int { my ($v, $d) = @_; return defined $v && "$v" =~ /^\s*(-?\d+)/ ? $1 + 0 : $d }
 
@@ -214,7 +215,7 @@ sub _kept {
 	($memoIx, @memo) = ($ix) if !$memoIx || $memoIx != $ix;
 	my %c = %{ $q || {} }; delete $c{offset}; delete $c{count};
 	my (undef, $prev) = Plugins::MallardHelper::Store::view('plays');
-	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), Plugins::MallardHelper::ReleaseDates::signature(), Plugins::MallardHelper::StreamGenres::signature(), Plugins::MallardHelper::OnlineGenres::signature(), Plugins::MallardHelper::ApiTags::revision(), int(time() / 3600);
+	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::LyrionHistory::signature(), Plugins::MallardHelper::ApiLabels::signature($ix), Plugins::MallardHelper::ReleaseDates::signature(), Plugins::MallardHelper::StreamGenres::signature(), Plugins::MallardHelper::OnlineGenres::signature(), Plugins::MallardHelper::ApiTags::revision(), int(time() / 3600);
 	my ($hit) = grep { $_->[0] eq $key } @memo;
 	if ($hit) { @memo = ($hit, grep { $_ != $hit } @memo); return $hit->[1] }
 	my $v = $build->();
@@ -228,7 +229,7 @@ sub _albums {
 	$q = Plugins::MallardHelper::HomeSingles::query($q);   # Home's Library row (home=1): no singles unless shown (item 286)
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) });
+		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays($ix), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) });
 		my $total = @$view;
 		my $offset = _int($q->{offset}, 0); $offset = 0 if $offset < 0; $offset = $total if $offset > $total;
 		my $count = _int($q->{count}, 60) || 60; $count = 1 if $count < 1; $count = 200 if $count > 200;
@@ -239,7 +240,7 @@ sub _albums {
 
 sub _facets {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, _kept($ix, 'facets', {}, sub { Plugins::MallardHelper::Views::facets($ix, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) })) });
+	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, _kept($ix, 'facets', {}, sub { Plugins::MallardHelper::Views::facets($ix, _plays($ix), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) })) });
 }
 
 # ---- an album's page and playing ---------------------------------------------------------------------------------------

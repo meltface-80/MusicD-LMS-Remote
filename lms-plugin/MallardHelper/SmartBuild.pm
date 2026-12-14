@@ -11,6 +11,7 @@ package Plugins::MallardHelper::SmartBuild;
 # once the hour (smartPicksHour, 4 by default) is reached; no player or no library defers without marking the day.
 
 use strict;
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Nested;
 use utf8;
 use File::Spec::Functions qw(catfile);
@@ -243,7 +244,7 @@ sub _build {
 	my ($all) = picksDoc();
 	my $sets = { library => $library, hubs => $hubs, blocked => Plugins::MallardHelper::SmartStore::blockedSet($all), seen => Plugins::MallardHelper::SmartStore::seenSet($all, _now()) };
 	my $addTo = $tuned ? 'off' : addTo();   # a rebuild a Tune change asked for adds nothing
-	my ($plays) = Plugins::MallardHelper::Store::doc('plays');
+	my $plays = Plugins::MallardHelper::LyrionHistory::plays($ix);   # with Lyrion's own plays (item 291)
 	my $chosen = Plugins::MallardHelper::SmartListen::seeds($ix->{records}, ref $plays eq 'ARRAY' ? $plays : [], $hubs, _now(), $tune, Plugins::MallardHelper::SmartAlgo::SEED_COUNT);
 	my (@noMbid, @seedMbids, %seedName);
 	_each($chosen->{seeds}, sub {

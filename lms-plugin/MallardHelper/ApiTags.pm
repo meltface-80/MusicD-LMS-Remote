@@ -216,7 +216,7 @@ sub _page {
 		my $ix = shift;
 		my ($known) = grep { lc $_->{name} eq lc $name } @{ _all() };
 		my $as = $known ? $known->{name} : $name;
-		my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'album', dir => 'asc', tag => [ $as ] }, Plugins::MallardHelper::Api::_plays(), time() * 1000,
+		my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'album', dir => 'asc', tag => [ $as ] }, Plugins::MallardHelper::Api::_plays($ix), time() * 1000,
 			\&Plugins::MallardHelper::ApiLabels::labelName, tagsFor()) || [];
 		my @first = @$albums; splice @first, 200 if @first > 200;
 		my ($tracks, $missing) = _tagTracks($ix, $name);
@@ -283,7 +283,7 @@ sub _set {
 	}
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		$offsets = [ map { $_->{offset} } @{ Plugins::MallardHelper::Views::libraryView($ix, $view, Plugins::MallardHelper::Api::_plays(), time() * 1000,
+		$offsets = [ map { $_->{offset} } @{ Plugins::MallardHelper::Views::libraryView($ix, $view, Plugins::MallardHelper::Api::_plays($ix), time() * 1000,
 			\&Plugins::MallardHelper::ApiLabels::labelName, tagsFor()) || [] } ] if $view;
 		my (@items, %seen);
 		for my $o (@$offsets) {

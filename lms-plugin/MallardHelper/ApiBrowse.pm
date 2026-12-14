@@ -19,6 +19,7 @@ package Plugins::MallardHelper::ApiBrowse;
 
 use strict;
 use POSIX ();
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Artists;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Favourites;
@@ -47,7 +48,7 @@ sub _out { [ map { Plugins::MallardHelper::Views::albumOut($_) } @_ ] }
 sub _shown { my $i = shift; $i->{shown} || $i->{records} }
 sub _home { Plugins::MallardHelper::HomeSingles::keep(@_) }   # without the singles unless they are shown on Home (item 286)
 sub _main { my ($ix, $rec) = @_; $rec && defined $rec->{versionOf} ? $ix->{byOffset}{ $rec->{versionOf} } : $rec }
-sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log with Lyrion's own plays (item 291)
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(undef, [@_]) }; $r }
 
 sub _artistAlbums {
@@ -127,7 +128,7 @@ sub _unplayed {
 	my $count = _int($q->{count}); $count = 12 if !defined $count || $count <= 0 || $count > 96;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
+		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays($ix), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
 		my $pool = _home(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard));
 		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, months => $months });
 	});
@@ -177,7 +178,8 @@ sub _history {
 	my ($q, $done) = @_;
 	my $count = _int($q->{count}); $count = 24 if !defined $count || $count <= 0 || $count > 60;
 	Plugins::MallardHelper::Index::ready(sub {
-		my $albums = _out(@{ Plugins::MallardHelper::Browse::history(shift, _plays(), $count, time() * 1000) });
+		my $ix = shift;
+		my $albums = _out(@{ Plugins::MallardHelper::Browse::history($ix, _plays($ix), $count, time() * 1000) });
 		$done->(200, { albums => $albums, total => 0 + @$albums });
 	});
 }
@@ -197,7 +199,7 @@ sub _aotd {
 		my @t = localtime();
 		my $midnight = POSIX::mktime(0, 0, 0, $t[3], $t[4], $t[5]) * 1000;
 		my $title = lc($rec->{title} // ''); $title =~ s/^\s+|\s+$//g;
-		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays(), $midnight)->{$title};
+		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays($ix), $midnight)->{$title};
 		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef, source => $rec->{source} || undef } });   # its service's mark (item 208)
 	});
 }

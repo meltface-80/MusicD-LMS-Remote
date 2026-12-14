@@ -100,8 +100,9 @@ sub playStats {
 	for my $r (@{ $rows || [] }) {
 		next unless $r && $r->{album};
 		my $t = _lt($r->{album}); next unless length $t;
-		if (my $c = $s{$t}) { $c->{count}++; $c->{lastTs} = $r->{ts} if ($r->{ts} // 0) > $c->{lastTs} }
-		else { $s{$t} = { count => 1, lastTs => $r->{ts} || 0 } }
+		my $n = $r->{lyrion} ? 0 + ($r->{n} || 0) : 1;   # a row for Lyrion's own plays stands for n (item 291, LyrionHistory.pm)
+		if (my $c = $s{$t}) { $c->{count} += $n; $c->{lastTs} = $r->{ts} if ($r->{ts} // 0) > $c->{lastTs} }
+		else { $s{$t} = { count => $n, lastTs => $r->{ts} || 0 } }
 	}
 	return \%s;
 }
