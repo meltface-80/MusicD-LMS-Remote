@@ -57,6 +57,7 @@ use Plugins::MallardHelper::Radio;
 use Plugins::MallardHelper::LyrionPlays;
 use Plugins::MallardHelper::LyrionViews;
 use Plugins::MallardHelper::LyrionLibraries;
+use Plugins::MallardHelper::FavSync;
 use Plugins::MallardHelper::FileTags;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
@@ -118,6 +119,7 @@ sub initPlugin {
 	Plugins::MallardHelper::LyrionPlays::init($log);    # the phone's plays in Lyrion's play counts (item 149)
 	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
 	Plugins::MallardHelper::LyrionLibraries::init();    # Lyrion's own views in Focus (item 295)
+	Plugins::MallardHelper::FavSync::init($log);        # Lyrion's Favorites back into Mallard's (item 303)
 	Plugins::MallardHelper::FileTags::init($log);       # tags read from the music files (item 157)
 	Plugins::MallardHelper::ApiApps::init($log);
 	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)

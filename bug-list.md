@@ -1884,6 +1884,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      whole in the phone's cache (core `FormChange`, FormChangeTest, seen failing); the plugin's hello lets the phone's
      earlier ask go (PhoneFiles::letGo, phonefiles.t seen failing). The playing track goes on as it began. The Settings
      note says the rule plainly. OwnPlays.kt (the list's play log) and RelayVolume.kt moved out to keep both files short.
+303. **Favourites both ways** (owner, 14 Dec: "favourites must work both ways … the main thing is to not cause race
+     conditions"). Mallard's hearts already went into Lyrion's own Favorites; one added in Material, Lyrion's pages or a
+     remote never came back. Done (in dev): FavSync.pm — on Lyrion's `favorites changed` (2 s later), a scan's end and 30 s
+     after the start, Lyrion's Favorites (every folder) are put beside a BASELINE kept in the favourites document (`lyrion`:
+     each address and the favourite it stands for) and written in the same put as the entries, against the revision: a
+     heart tapped meanwhile makes the pass a conflict, compared again, never a lost change. New since the baseline: a
+     Mallard favourite (a library album by its address or extid, a `db:` address by its names, a Qobuz or TIDAL album
+     named by `mallard album`, one at a time); gone: out of Mallard's, unless another entry is still that album. A first
+     look only adds; a track or a station is no album. Mallard's own changes write the baseline too, so Lyrion's echo
+     changes nothing, and taking a heart off deletes EVERY entry in Lyrion's Favorites that is that album, by its own text
+     (Lyrion's match is exact). Never inside Lyrion's work (Nested), never while a server mirrors the store. favsync.t (34,
+     seen failing); on a real Lyrion: added and removed with Lyrion's own commands, Mallard's heart on and off, no echo.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
