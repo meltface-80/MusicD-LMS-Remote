@@ -1712,6 +1712,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      pages inside the skin in the same theme, ground and fonts. Material's own themes and colours all stay. On a real
      Lyrion: a fresh browser opens in Mallard dark; light and dark, phone and desktop, settings pages, no console errors.
      lib/skinnames.test.js (11).
+     Step 4: Mallard's look on Material's components, the look only — Home's greeting above Home's bar (the date in brass
+     capitals, "Good morning/afternoon/evening" in the serif, a component of the skin's browse page; the browse view's
+     sub-toolbar grows by it so every list starts under it), page and dialog titles and Now Playing's track in Young Serif,
+     section titles (Home's rows, a grid's groups) as small brass capitals on the ground with no band, covers on Mallard's
+     12px corners with a hairline edge while round covers is on, the play button a brass disc, Mallard's raised surface
+     and lit edge on menus and dialogs, words-buttons as pills, a faint brass rule under the bars. Mallard's defaults for
+     three of Material's look switches: no default backdrop pictures, no tint from the cover, the chosen colour (brass)
+     rather than the cover's — each still in Interface. On a real Lyrion: Home, an album, its menu, Now Playing, the side
+     menu, Interface, My Music, artists, in dark and light, phone and desktop, no page errors. lib/skinnames.test.js (12).
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

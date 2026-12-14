@@ -57,6 +57,36 @@ const PATCHES = [
     to: 'html/css/colors/mallard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"colorcss\\"' },
   { file: /^HTML\/[a-z0-9]+\/index\.html$/, from: '  print("  <link href=\\"html/css/variant/standard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"variantcss\\">\\n");\n',
     to: '  print("  <link href=\\"html/css/variant/standard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"variantcss\\">\\n");\n  print("  <link href=\\"html/css/mallard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"mallardcss\\">\\n");\n' },
+  // Mallard's ground is flat: Material's default backdrops (its swirl pictures) start off; the switch stays in Interface
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/store\.js$/, from: "        useDefaultBackdrops: true,\n", to: "        useDefaultBackdrops: false,\n" },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/ui-settings\.js$/, from: "            useDefaultBackdrops:true,\n", to: "            useDefaultBackdrops:false,\n" },
+  // the accent is Mallard's brass, not the playing cover's colour ("From current cover" stays choosable)
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/store\.js$/, from: "        colorUsage: COLOR_USE_FROM_COVER,\n", to: "        colorUsage: COLOR_USE_STANDARD,\n" },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/ui-settings\.js$/, from: "            colorUsage: COLOR_USE_FROM_COVER,\n", to: "            colorUsage: COLOR_USE_STANDARD,\n" },
+  // …and the ground isn't tinted by the cover's colour (Material's "tinted"; the switch stays in Interface)
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/store\.js$/, from: "        tinted: true,\n", to: "        tinted: false,\n" },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/ui-settings\.js$/, from: "            tinted: true,\n", to: "            tinted: false,\n" },
+  // Home's head, as Mallard's (HomeScreen.kt Greeting, public/home-head.js): the date in brass capitals and the time
+  // of day in the serif, above Home's own bar (owner, D5). Its height is the browse view's sub-toolbar height there,
+  // so every list below moves down with it (mallard.css #browse-view.mallard-home).
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/browse-page\.js$/, from: 'var lmsBrowse = Vue.component("lms-browse", {',
+    to: 'Vue.component("mallard-greeting", {\n' +
+      '    template: `<div class="mallard-greeting"><div class="mallard-greeting-date">{{date}}</div><div class="mallard-greeting-text">{{text}}</div></div>`,\n' +
+      '    data() { return { date: "", text: "" }; },\n' +
+      '    mounted() { this.paint(); this.timer = setInterval(this.paint, 60000); },\n' +
+      '    beforeDestroy() { clearInterval(this.timer); },\n' +
+      '    methods: {\n' +
+      '        paint() {\n' +
+      '            var now = new Date(), h = now.getHours();\n' +
+      '            this.date = now.toLocaleDateString(undefined, { weekday: "long" }) + " " + now.getDate() + " " + now.toLocaleDateString(undefined, { month: "long" });\n' +
+      '            this.text = i18n(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");\n' +
+      '        }\n' +
+      '    }\n' +
+      '});\n\nvar lmsBrowse = Vue.component("lms-browse", {' },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/browse-page\.js$/, from: "<div id=\"browse-view\" v-bind:class=\"{'detailed-sub':showDetailedSubtoolbar,",
+    to: "<div id=\"browse-view\" v-bind:class=\"{'mallard-home':0==history.length && 0==selection.size && !searchActive, 'detailed-sub':showDetailedSubtoolbar," },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/browse-page\.js$/, from: '  <v-layout v-else class="pointer link-item">\n',
+    to: '  <v-layout v-else class="pointer link-item mallard-home-bar">\n   <mallard-greeting></mallard-greeting>\n' },
   // Lyrion's own pages inside the skin (settings, help): the same theme, brass and fonts
   ...["standardheader", "materialhelpheader"].flatMap((page) => {
     const file = new RegExp("^HTML\\/[a-z0-9]+\\/" + page + "\\.html$");

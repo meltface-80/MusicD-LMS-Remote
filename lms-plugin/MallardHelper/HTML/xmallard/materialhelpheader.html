@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=[% LOCALE %]"/>
   <link rel="stylesheet" type="text/css" href="[% webroot %]html/font/font.css?r=49"/>
-  <link rel="stylesheet" type="text/css" href="[% webroot %]skin.css?r=6.5.2-c1217585" />
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/themes/dark.min.css?r=6.5.2-c1217585"/>
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.min.css?r=6.5.2-c1217585"/>
-<link rel="stylesheet" type="text/css" href="[% webroot %]html/css/mallard.min.css?r=6.5.2-c1217585"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]skin.css?r=6.5.2-5de67ebb" />
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/themes/dark.min.css?r=6.5.2-5de67ebb"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.min.css?r=6.5.2-5de67ebb"/>
+<link rel="stylesheet" type="text/css" href="[% webroot %]html/css/mallard.min.css?r=6.5.2-5de67ebb"/>
   [% IF mobileBrowser %]
 	<meta name="viewport" content="width=device-width">
   [% ELSE %]
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/classic-skin/scrollbars.min.css?r=6.5.2-c1217585"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/classic-skin/scrollbars.min.css?r=6.5.2-5de67ebb"/>
   [% END %]
   <script src="[% webroot %]html/lib/mousetrap.min.js?r=a4098"></script>
   <script>
@@ -27,24 +27,24 @@
   let themeName = t.join('-');
 
   if (undefined!=theme && (theme.startsWith('light') || theme.indexOf("/light/")>=0)) {
-    document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-c1217585']").href = "[% webroot %]html/css/themes/" + (themeName == "light-mallard" ? themeName : "light") + ".min.css?r=6.5.2-c1217585";
+    document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-5de67ebb']").href = "[% webroot %]html/css/themes/" + (themeName == "light-mallard" ? themeName : "light") + ".min.css?r=6.5.2-5de67ebb";
   } else if (undefined!=themeName && themeName!='dark') {
     if (themeName.startsWith("user:")) {
-      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-c1217585']").href = "/xmallard/usertheme/" + themeName.substring(5) + "?r=6.5.2-c1217585";
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-5de67ebb']").href = "/xmallard/usertheme/" + themeName.substring(5) + "?r=6.5.2-5de67ebb";
     } else {
-      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-c1217585']").href = "[% webroot %]html/css/themes/"+themeName+".min.css?r=6.5.2-c1217585";
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-5de67ebb']").href = "[% webroot %]html/css/themes/"+themeName+".min.css?r=6.5.2-5de67ebb";
     }
   }
 
   let col = window.localStorage.getItem("lms-mallard::color") || "mallard";
   if ('blue'!=col && undefined!=col) {
     if (col.startsWith("user:")) {
-      document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-c1217585']").href = "/xmallard/usercolor/" + col.substring(5) + "?r=6.5.2-c1217585";
+      document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-5de67ebb']").href = "/xmallard/usercolor/" + col.substring(5) + "?r=6.5.2-5de67ebb";
     } else {
      if (col=='from-cover') {
       col='bluegrey';
      }
-     document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-c1217585']").href = "[% webroot %]html/css/colors/"+col+".min.css?r=6.5.2-c1217585";
+     document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-5de67ebb']").href = "[% webroot %]html/css/colors/"+col+".min.css?r=6.5.2-5de67ebb";
     }
   }
   Mousetrap.bind('esc', function() { document.bus.$emit('esc') });
