@@ -23,6 +23,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - An artist page no longer lists another artist's albums under Appears on because their name hides inside the other's (Black Sabbath's on ABBA's page).
 - Fixed - Now playing and the share card show the release date of a streamed TIDAL album the library hasn't, as they already did for Qobuz.
 - Fixed - The plugin now reads each album's MusicBrainz release id from Lyrion's database (Lyrion's albums query never gave it), so release dates, Cover Art Archive covers, MusicBrainz labels and Fresh Releases' matching work for tagged albums.
+- Added - On the very first start, while the plugin reads the library, the web page and Mallard's Home say so ("Lyrion has just started Mallard…") until screens can fill (item 243).
 
 ## v1.6.71
 

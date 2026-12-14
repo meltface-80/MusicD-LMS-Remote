@@ -3,7 +3,7 @@ package Plugins::MallardHelper::Api;
 # THE MALLARD API, SERVED BY LYRION (bug-list item 70, Step 3): /mallard/api/… answered by the plugin, in the server's
 # own shapes, so the apps can be pointed at Lyrion route by route. lib/plugin-api.e2e (the scratch harness) asks the
 # server and the plugin the same questions against one real Lyrion and compares the answers.
-#   GET /mallard/api/status            { app: "mallard", version, albums, ready } + the server's paired, core_id, core_name, zone_count, channel
+#   GET /mallard/api/status            { app: "mallard", version, albums, ready, building (the first index, item 243) } + the server's paired, core_id, core_name, zone_count, channel
 #   GET /mallard/api/search?q=&limit=  as /api/search (labels come with the label work)
 #   GET /mallard/api/library/albums    as /api/library/albums (lib/libraryview.js)
 #   GET /mallard/api/library/facets    as /api/library/facets
@@ -188,7 +188,7 @@ sub _status {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
 	my $ss = Plugins::MallardHelper::ApiLyrion::serverStatus();   # the server's fields too (Step 6: the page reads paired)
-	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0,
+	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, building => (!$ix && Plugins::MallardHelper::Index::building()) ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0,
 		tailscale => Plugins::MallardHelper::Tailscale::address(), channel => 'release', paired => \1, core_id => $ss->{uuid}, core_name => 'Lyrion Music Server ' . ($ss->{version} // ''), zone_count => 0 + @{ $ss->{players} } });
 }
 

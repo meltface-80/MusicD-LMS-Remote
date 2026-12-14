@@ -126,6 +126,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {
             // The notices (the server's, the update offer; items 112 and 111), at Home's head as on the page's.
+            if (!offline) item("starting") { LibraryStartingNote(client) }   // Lyrion reading the first library (item 243)
             if (!offline) item("notices") { NoticeBanners(prefs.menu, client) { what, arg -> handOn(what, arg) } }
             // The greeting at the top; the side menu is the row's first along the foot (item 296: it was here from item 210).
             if (prefs.greeting && !offline) item("greeting") { Greeting() }

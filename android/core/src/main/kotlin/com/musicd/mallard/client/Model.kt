@@ -10,7 +10,9 @@ data class Health(val version: String, val connected: Boolean, val lms: String, 
                   /** Mallard served by its plugin inside Lyrion (app "mallard"), not by the Mallard server. */
                   val inLyrion: Boolean = false,
                   /** A server that has MOVED everything into Lyrion and retired (Step 80): it only says where ([movedTo]). */
-                  val retired: Boolean = false, val movedTo: String? = null) {
+                  val retired: Boolean = false, val movedTo: String? = null,
+                  /** Mallard in Lyrion with no library read yet ([ready] false) and reading it now ([building]; item 243). */
+                  val ready: Boolean = true, val building: Boolean = false) {
     companion object {
         fun parse(j: JSONObject): Health {
             // Every MusicD LMS Remote answers with "paired"; newer ones also name themselves.
@@ -24,7 +26,9 @@ data class Health(val version: String, val connected: Boolean, val lms: String, 
                 tailscale = if (!j.has("tailscale") || j.isNull("tailscale")) null else j.optString("tailscale").ifEmpty { null },
                 inLyrion = j.optString("app") == "mallard",
                 retired = j.optBoolean("retired", false),
-                movedTo = if (!j.has("moved_to") || j.isNull("moved_to")) null else j.optString("moved_to").ifEmpty { null }
+                movedTo = if (!j.has("moved_to") || j.isNull("moved_to")) null else j.optString("moved_to").ifEmpty { null },
+                ready = j.optBoolean("ready", true),
+                building = j.optBoolean("building", false)
             )
         }
     }
