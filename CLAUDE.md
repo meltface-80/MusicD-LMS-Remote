@@ -714,7 +714,9 @@ tags, no automatic releases, no cluttered history.
   them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
   mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
   (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
-  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
+  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`) and its #toolbar chooser. Qobuz's page (item 21):
+  a sign-in table reads down the screen, several settingGroups in one section are rows of their own; the viewer's WebView
+  is MATCH_PARENT (wrapped, it lays a page out blank) and lms-embed-fix.css lifts html's overflow-y (lib/lmsembed.test.js).
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
@@ -762,6 +764,9 @@ tags, no automatic releases, no cluttered history.
   goodbye to; playing on, or its queue waiting — and the trip's list goes to it alone (Handover.homeGives).
   ANOTHER APP'S PHONE (item 309, Transfer.pm `foreign`): MusicD meets Material's phone players ("02:4d:…") are never a zone
   of Mallard's — not taken from, stopped, cleared or given to; one that played last means leaving home takes nothing.
+  A PAUSE OR PLAY NEVER HEARD (item 310, PhonePlay.pm): Lyrion holds a dead channel open for minutes after Wi-Fi goes, so the
+  last pause/resume is told again on the phone's next channel until its report says it acted (2 min); a phone heard from
+  in the last minute resumes in place (resumesInPlace → PhonePlay::brief).
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
   go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a
