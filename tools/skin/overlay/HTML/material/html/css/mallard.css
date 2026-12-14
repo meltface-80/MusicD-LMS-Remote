@@ -50,3 +50,172 @@ body, .application, .application .display-4, .application .display-3, .applicati
  --border-color:#e4ded1;
  --range-trough-color:#e4ded1;
 }
+
+/* ==== Mallard's look on Material's components (step 4). Only the look: nothing below moves a control or hides one
+   that does something; a Material setting that changes the look (round covers, backdrops) is still obeyed. ==== */
+
+/* -- The shell: flat bars on the ground; the theme gives their rule (a faint brass in Mallard's themes) -- */
+.lms-toolbar, .subtoolbar, .dialog-toolbar, .v-toolbar {
+ box-shadow:none!important;
+}
+
+.maintoolbar-title {
+ font-weight:600;
+ letter-spacing:.01em;
+}
+
+/* Titles in the serif: each page's title, a dialog's, and the track on Now Playing */
+.subtoolbar-title, .dialog-toolbar .v-toolbar__title, .v-dialog .v-card__title, .np-title, .np-text .np-title {
+ font-family:var(--m-font-display)!important;
+ font-weight:400!important;
+ letter-spacing:.01em;
+}
+
+.subtoolbar-title {
+ font-size:20px!important;
+}
+
+/* -- Home's head (mallard-greeting, browse-page.js): the date in small brass capitals, the time of day in the serif,
+   above Home's own bar. The whole browse view's sub-toolbar grows by it, so the lists below start under it -- */
+#browse-view.mallard-home {
+ --sub-toolbar-height:118px;
+}
+
+#browse-view.mallard-home .subtoolbar-title-single {
+ height:48px!important;
+ line-height:48px!important;
+}
+
+.mallard-home-bar {
+ position:relative;
+ padding-top:68px;
+}
+
+.mallard-greeting {
+ position:absolute;
+ top:6px;
+ left:10px;
+ right:10px;
+ pointer-events:none;
+ cursor:default;
+}
+
+.mallard-greeting-date {
+ font-size:12px;
+ font-weight:700;
+ letter-spacing:.18em;
+ text-transform:uppercase;
+ color:var(--m-accent-text, var(--active-color));
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
+.mallard-greeting-text {
+ margin-top:4px;
+ font-family:var(--m-font-display);
+ font-size:30px;
+ line-height:1.1;
+ color:var(--text-color);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
+/* Under the greeting Home's own title is the smaller one */
+#browse-view.mallard-home .subtoolbar-title {
+ font-family:var(--m-font-sans)!important;
+ font-size:12px!important;
+ font-weight:700!important;
+ letter-spacing:.18em;
+ text-transform:uppercase;
+ color:var(--text-color);
+ opacity:.72;
+}
+
+/* -- Section titles (Home's rows, a grid's groups): small brass capitals on the ground, no band -- */
+.grid-header, #browse-view.mallard-home .browse-header {
+ background-color:transparent!important;
+}
+
+.grid-header .v-list__tile__title, #browse-view.mallard-home .browse-header .v-list__tile__title {
+ font-size:12px!important;
+ font-weight:700!important;
+ letter-spacing:.18em;
+ text-transform:uppercase;
+ color:var(--m-accent-text, var(--active-color))!important;
+}
+
+/* -- Covers: flat on the ground with a hairline edge; Mallard's 12px corners while round covers is on -- */
+.image-grid-item-img {
+ outline:1px solid rgba(128,128,128,.14);
+ outline-offset:-1px;
+}
+
+:root:has(link[href*="covers/round"]) .image-grid-item-img,
+:root:has(link[href*="covers/round"]) .msk-is-non-touch .image-grid-item:not(.defcursor):hover {
+ border-radius:12px!important;
+}
+
+.image-grid-text:not(.subtext) {
+ font-weight:600;
+}
+
+/* -- Lists: a row's title a touch heavier, the rest dim -- */
+.lms-list .v-list__tile__title {
+ font-weight:500;
+}
+
+.v-subheader {
+ font-size:12px!important;
+ font-weight:700!important;
+ letter-spacing:.14em;
+ text-transform:uppercase;
+ color:var(--m-accent-text, var(--active-color))!important;
+}
+
+/* -- The player bar and Now Playing: the play button a brass disc, the progress brass on a quiet track -- */
+.np-playpause .v-icon, .np-playpause i {
+ color:var(--m-accent, var(--primary-color))!important;
+}
+
+.np-bar-details .v-list__tile__title {
+ font-weight:600;
+}
+
+.pbar .value {
+ background-color:var(--m-accent, var(--primary-color))!important;
+}
+
+.np-bar-image .np-cover {
+ border-radius:8px!important;
+}
+
+/* -- Dialogs, menus and sheets: Mallard's raised surface, a lit edge; opaque (two lines of text float over covers) -- */
+.v-menu__content, .v-dialog:not(.v-dialog--fullscreen) {
+ border-radius:14px!important;
+ border:1px solid var(--m-glass-edge, var(--popup-border-color, transparent));
+ box-shadow:var(--m-shadow-modal, var(--menu-dlg-shadow))!important;
+}
+
+.v-dialog:not(.v-dialog--fullscreen) > .v-card {
+ border-radius:14px!important;
+}
+
+/* -- The side menu: brass on the chosen player, the rest the text colour -- */
+.nd-active-player .v-list__tile__title {
+ color:var(--m-accent-text, var(--active-color));
+ font-weight:600;
+}
+
+/* -- Buttons with words: Mallard's pills -- */
+.v-btn:not(.v-btn--icon):not(.v-btn--floating):not(.v-bottom-nav .v-btn) {
+ border-radius:999px!important;
+ text-transform:none!important;
+ letter-spacing:.02em;
+ font-weight:600!important;
+}
+
+.browse-search-btn {
+ border-radius:50%!important;
+}

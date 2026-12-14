@@ -46,8 +46,8 @@
  --tab-border-color:#30353b!important;
  --album-separator-color:#30353b!important;
  --bottom-toolbar-border-color:#30353b!important;
- --top-toolbar-border-color:#30353b!important;
- --sub-toolbar-border-color:#30353b!important;
+ --top-toolbar-border-color:rgba(201,164,92,0.14)!important;
+ --sub-toolbar-border-color:rgba(201,164,92,0.14)!important;
  --dialog-toolbar-border-color:#30353b!important;
  --splitter-color:#30353b!important;
  --list-item-border-color:#262a2f!important;

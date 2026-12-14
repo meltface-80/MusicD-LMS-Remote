@@ -307,6 +307,10 @@ tags, no automatic releases, no cluttered history.
   (Material's own themes stay choosable and lack them). A colour that differs light/dark is chosen AT :root by the theme
   link (`:root:has(link[href*="css/themes/light"])`): Material works its other variables out at :root, so a value set
   on .theme--light never reaches them. The CSS is minified by mkrel's naive pass: no `//`, keep it plain.
+  STEP 4, THE LOOK ON MATERIAL'S COMPONENTS: mallard.css only RESTYLES (never display:none — the test holds it); a JS
+  change is a patch (the Home greeting: `mallard-greeting` in browse-page.js, `#browse-view.mallard-home` sets
+  --sub-toolbar-height, which every list's top reads). A Material setting that changes the look is obeyed; Mallard
+  changes only its DEFAULT, in store.js AND ui-settings.js (useDefaultBackdrops, tinted, colorUsage).
 - IT MUST NEVER MEET MATERIAL (stock, or the owner's fork, both `Plugins::MaterialSkin`): folder/URL, packages, commands
   (`mallard-skin…`), prefs (`plugin.mallard-skin`, <prefs>/mallard-skin/), strings, artwork specs, `lms-mallard::`
   localStorage, `mallard-keyval-store` IndexedDB. Material's internal result names (`material_home_…`,
