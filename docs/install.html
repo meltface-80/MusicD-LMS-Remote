@@ -35,7 +35,9 @@
     <li><b>Open it</b><span><code>http://&lt;your Lyrion&gt;:9000/mallard</code> in any browser — the same address and
         port as Lyrion's own page, with <code>/mallard</code> after it — or choose <b>Mallard</b> in Lyrion's Settings →
         Interface → Web skin. On an iPhone or iPad, Safari's Share → <b>Add to Home Screen</b> installs it full screen.
-        Material, if you have it, stays as it is.</span></li>
+        Material, if you have it, stays as it is. Mallard's own screens (Smart Picks, the Shelf, Tags…) are the web app at
+        <code>/mallard-app</code>. Mallard doesn't replace Material one for one: <a href="apps.html#not">what it doesn't
+        do</a>.</span></li>
   </ol>
   <h2 id="android">On an Android phone</h2>
   <ol class="steps">
@@ -67,7 +69,7 @@
         connection with them, so Lyrion is the same machine on your tailnet with no new sign-in. It checks every few
         minutes, and moves by itself when Lyrion is ready.</span></li>
     <li><b>Update Mallard on the phone</b><span>Mallard notices the move and switches to Lyrion by itself (its port, 9000),
-        finding it on your Wi-Fi if it needs to. The web page goes to <code>/mallard</code> on Lyrion too.</span></li>
+        finding it on your Wi-Fi if it needs to. The web page is on Lyrion too: <code>/mallard-app</code>, or the skin at <code>/mallard</code>.</span></li>
     <li><b>Remove the old container</b><span>Home shows the command, with Copy: <code>docker rm -f &lt;its id&gt;</code> —
         or delete it in Portainer, Unraid or Synology's Container Manager, and take it out of your docker-compose file.
         Its data volume stays until you remove it (<code>docker volume rm &lt;name&gt;</code>), as a copy, in case.</span></li>

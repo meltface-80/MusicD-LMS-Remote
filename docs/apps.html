@@ -21,8 +21,9 @@
 
 <main class="wrap page">
 <h1>On your phone, browser and TV</h1>
-  <p class="lead">Three ways in, one design: the Mallard App, the web app in any browser (on a phone or tablet it looks and
-     works as the Android app does), and the wall display on a TV or tablet.</p>
+  <p class="lead">Four ways in: the Mallard App; the Mallard skin in any browser; the web app in any browser, with
+     Mallard's own screens (on a phone or tablet it looks and works as the Android app does); and the wall display on a TV
+     or tablet.</p>
   <h2 id="mallard">Mallard, for Android</h2>
   <p>The native app: every screen of the web app, plus playing on the phone itself; controls on the lock screen and in the notification, a home-screen
      widget, your phone as a Lyrion player of its own (<a href="this-phone.html">This phone</a>), music on the phone itself and
@@ -37,20 +38,41 @@
         download service, checks it and opens Downloads: one tap installs it over the old one, and your settings stay.</span></li>
   </ol>
   <h2 id="web">The Mallard skin — an iPhone, or any browser</h2>
-  <p>Open <code>http://&lt;your Lyrion&gt;:9000/mallard</code>: Lyrion's Material interface — every screen and setting Material
-     has, and what other plugins add to it — in Mallard's look, dark or light (Settings → Interface → Theme). Home opens with
+  <p>Open <code>http://&lt;your Lyrion&gt;:9000/mallard</code>: a copy of Lyrion's Material skin (version 6.5.2), built
+     into the Mallard plugin, in Mallard's look, dark or light (Settings → Interface → Theme). Home opens with
      the day and a greeting. It is in Lyrion's own skin list as well (Lyrion's Settings → Interface → Web skin → Mallard), and
      it runs beside Material, stock or your own, without changing it or its settings. On an iPhone or iPad, Safari's Share →
      <b>Add to Home Screen</b> installs it full screen with Mallard's mark. It plays to your Lyrion players; playing <i>on</i>
      the phone itself is the Android app's.</p>
   <p>The web app with Mallard's own screens — Smart Picks, the Shelf, Tags, Dynamic Playlists and the rest — is at
-     <code>http://&lt;your Lyrion&gt;:9000/mallard-app</code> while they come to the skin.</p>
+     <code>http://&lt;your Lyrion&gt;:9000/mallard-app</code>. The skin doesn't have them.</p>
   <h2 id="wall">The wall display</h2>
   <p>Open <code>http://&lt;your Lyrion&gt;:9000/display</code> on a TV, a tablet or an old laptop: what is playing, huge, with the
      artist's photograph, biography and the album review, related albums, and a clip of the track's video where one is
      found. It rotates through them by itself. Switch it on in Settings → Wall Display &amp; Shelf, which also sets how long each
      slide stays. It follows whichever player is playing; to keep it on one, add <code>?zone=&lt;player name&gt;</code> to its
      address.</p>
+  <h2 id="not">What it doesn't do</h2>
+  <p>Mallard is not a one-for-one replacement for Material, or for Lyrion's own web pages. Where it stops:</p>
+  <ul>
+    <li><b>The skin is Material 6.5.2, copied and renamed.</b> It moves to a newer Material only when a new Mallard
+        plugin ships one; it never follows Material's own releases.</li>
+    <li><b>The skin keeps its own settings.</b> Its preferences, themes, custom files and browser storage are its own, so
+        Material's settings don't carry over. It reads only Material's shared custom actions, and only while Material is
+        installed.</li>
+    <li><b>Other plugins' Material add-ons</b> — Home rows, custom actions, styles and scripts — show in the skin only
+        while Material itself is installed. A plugin that looks for Material by name doesn't see the skin.</li>
+    <li><b>The skin doesn't have Mallard's own screens</b> (Smart Picks, the Shelf, Tags, Dynamic Playlists, This
+        phone). Tags and bookmarks reach it only as Lyrion library views.</li>
+    <li><b>The web app and the Android app aren't complete Lyrion front ends:</b> no alarms and no sleep timer; a fixed
+        list of player settings, with Lyrion's other settings (server and player) shown as Lyrion's own pages; saved
+        playlists can be created, renamed, deleted and added to, but not edited track by track (no removing or
+        reordering inside one, no saving the queue as one); radio, podcasts and other services only through their
+        plugins' own menus (Apps); a Dynamic Playlists list that asks for parameters is left to Lyrion.</li>
+    <li><b>Away from home is the Android app's.</b> The skin and the web app play to your Lyrion players; there is no
+        iPhone app.</li>
+  </ul>
+  <p>Keep Material, or Lyrion's own pages, for those.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="features.html">Next: Features →</a></nav>
 </main>
 
