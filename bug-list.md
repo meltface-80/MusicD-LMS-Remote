@@ -1691,6 +1691,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      check is an exact artist-and-title key (Discography.pm keyOf/missing), so an edition or a differently spelled artist
      comes back as "missing". Asked for: a filter for singles (and EPs), and a manual match ("this is that album"), as in
      Soundsquatch.
+     Done (in dev): three parts. (1) What the library has is now every album Lyrion files under the artist (its contributors
+     and roles, as the artist page: ApiBrowse lyrionAlbums) and every album crediting them or one of their parts, not only an
+     exact artist string — the cause here: an album whose Lyrion row names its other album artist ("Metheny Mehldau" under
+     Brad Mehldau) came back as missing. (2) Singles and EPs: a service row has no type, so a row is `short` when its title
+     says so ("- Single", "(EP)") or it sits under the artist page's Singles/EPs folder or header (its name, or the picture
+     Qobuz gives it in every language: …release-single.png); both apps hide them behind "Show singles & EPs (N)", kept per
+     device. (3) "I have this album": a long press on a More on tile (both apps); kept in the store doc `album-owned` (in
+     backups), keyed by the page's artist and the title; those albums go under "N albums you have · Show", where a long press
+     puts one back. (Chosen: one tap, not a picker of the library's albums: the effect is the same, the album leaves More on.)
+     Discography isShort = lib/discography.js (plugin-parity-apps), core ArtistDiscography (DiscographyTest). On a real
+     Lyrion with a sandbox stand-in service shaped as Qobuz's artist page: Metheny Mehldau gone from Brad Mehldau's More on
+     (back with the old rule), the singles behind the switch, marked and unmarked from the web page.
 295. **Lyrion's library views in Focus** (same feedback). Mallard writes its own Tag:/Bookmark: views (LyrionViews.pm) and
      reads none of the user's. Asked for: choose one of Lyrion's views in Focus, layer Focus's choices on top of it, and save
      a Focus as a Lyrion library view. (Lyrion: `libraries` lists them; `library_id:` filters every library query; a

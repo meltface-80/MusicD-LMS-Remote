@@ -432,6 +432,9 @@ tags, no automatic releases, no cluttered history.
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
   words, a bracketed year and bareTitle's marks off, then EVERY other bracket but a disc's (owner, item 121: "10 More (Live)" is "10 More"; an unbracketed "Live" stays another record); a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
+  WHAT IT LEAVES OUT (item 294, ApiDiscography owned/marks): every album Lyrion files under the artist (ApiBrowse
+  lyrionAlbums) or crediting them; rows the owner marked "I have this" (store doc `album-owned`) come back as `marked`;
+  `short` (Discography isShort: title, or the folder/header's name AND picture) waits behind each app's switch.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
   EVERY COPY IS A VERSION (item 67) except the library's own import from that same service — never hide a service's copy

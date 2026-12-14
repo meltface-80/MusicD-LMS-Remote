@@ -17,6 +17,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Apps & radio in the web app is a full screen on every device, with larger words, icons and covers, instead of a narrow card.
 - Fixed - An artist's Albums and Also appears on follow Lyrion's own roles, as Lyrion and Material file them: an album with two album artists is an album of both, and a guest on a few tracks sees it under Also appears on.
 - Changed - Recently played, Not played in 6 months, the play-count sorts and Smart Picks count Lyrion's own play history too, so music played on Squeezebox players, Jivelite or another skin counts.
+- Fixed - An artist's More on Qobuz / TIDAL no longer lists albums you have under another of their names or with another album artist; its singles and EPs wait behind a switch; and a long press says "I have this album" (undone from "albums you have" below it), in both apps.
 
 ## v1.6.71
 

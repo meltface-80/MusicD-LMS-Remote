@@ -21,6 +21,21 @@ class DiscographyTest {
         assertEquals("tidal://album:42", ServiceLibraryRef.app(d.albums[1])?.get("url"))
     }
 
+    @Test fun singlesAndEpsWaitBehindTheSwitchAndMarkedAlbumsAreApart() {   // item 294
+        val d = ArtistDiscography.parse(JSONObject("""{"heading":"More on Qobuz","albums":[
+            {"kind":"playable","title":"Kid A","subtitle":"Radiohead","go":"g1","service":"qobuz"},
+            {"kind":"playable","title":"Creep","subtitle":"Radiohead","go":"g2","service":"qobuz","short":1},
+            {"kind":"playable","title":"Airbag (EP)","subtitle":"Radiohead","go":"g3","service":"tidal","short":true}],
+            "marked":[{"kind":"playable","title":"Amnesiac","subtitle":"Radiohead","go":"g4","service":"qobuz","marked":1}]}"""))
+        assertEquals(2, d.shortCount)
+        assertEquals(listOf("Kid A"), d.shown(false).map { it.title })
+        assertEquals(listOf("Kid A", "Creep", "Airbag (EP)"), d.shown(true).map { it.title })
+        assertEquals(listOf("Amnesiac"), d.marked.map { it.title })
+        assertFalse(d.empty)
+        val older = ArtistDiscography.parse(JSONObject("""{"heading":"","albums":[]}"""))   // an older plugin: no short, no marked
+        assertTrue(older.empty); assertEquals(0, older.shortCount)
+    }
+
     @Test fun versionsAreTheLibrarysThenTheServicesEachWithItsSourceAndItsControl() {
         val v = AlbumVersion.list(JSONObject("""{"versions":[
             {"kind":"library","album":{"offset":1,"title":"Mezzanine","subtitle":"Massive Attack","year":1998},"label":"1998 release","source":"library","current":true},
