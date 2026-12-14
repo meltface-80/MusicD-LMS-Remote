@@ -78,6 +78,7 @@ sub shutdownPlugin {
 	eval { Plugins::MallardHelper::Tailscale::stop() };
 	eval { Plugins::MallardHelper::Phones::stopAll() };
 	eval { Plugins::MallardHelper::Later::shutdown() };
+	eval { Plugins::MallardHelper::Skin::Plugin::shutdownPlugin() if Plugins::MallardHelper::Skin::Plugin->can('shutdownPlugin') };
 }
 
 # After every plugin has started (Lyrion's second pass): the built-in Listen Later's Material shelf and actions (item 130).
@@ -97,6 +98,10 @@ sub initPlugin {
 	Plugins::MallardHelper::Index::init($log);
 	Plugins::MallardHelper::Api::init($log);
 	Plugins::MallardHelper::ApiDiagnostics::init();
+	# The Mallard skin (item 298): Material's functions in Mallard's look, built by tools/skin/build.js into Skin/ and
+	# HTML/<its folder>. Its own prefs, commands and URLs; a failure there never stops the rest of the plugin.
+	eval { require Plugins::MallardHelper::Skin::Plugin; Plugins::MallardHelper::Skin::Plugin->initPlugin(); 1 }
+		or $log->error("the Mallard skin didn't start: $@");
 	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)

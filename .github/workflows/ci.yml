@@ -50,6 +50,10 @@ jobs:
         run: perl lms-plugin/test/minversion.pl
       - name: Syntax check of the pages
         run: node --check public/app.js && node --check public/display.js
+      # The Mallard skin (item 298) is generated: Material at tools/skin/pin.json, renamed by tools/skin/names.js and
+      # minified by Material's own steps (python3, java). The committed copy must be exactly what that makes.
+      - name: The Mallard skin is what tools/skin/build.js makes from its pin
+        run: node tools/skin/build.js --check
       - run: npm test
 
   engine:

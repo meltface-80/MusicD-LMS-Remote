@@ -283,6 +283,21 @@ tags, no automatic releases, no cluttered history.
     `versionName` to the next version, or dev's test builds (base*1000+N)
     would sit below the release's code and could never install over it.
 
+## The Mallard skin (item 298)
+
+- Owner, 14 Dec: a Lyrion skin with MATERIAL'S functions and MALLARD'S look, Lyrion the only data and playback state (no
+  store of its own). It is Mallard: inside the Mallard plugin, named "Mallard" in Lyrion's skin list, and once ready it
+  replaces today's web app at /mallard/. Until then it is the hidden folder `xmallard` (Lyrion lists no skin starting "x").
+- GENERATED, NEVER EDITED: `npm run skin:build` (tools/skin/build.js) fetches Material at tools/skin/pin.json's commit,
+  renames it by tools/skin/names.js and minifies it with Material's own mkrel steps (python3, java) into
+  lms-plugin/MallardHelper: Skin/ (Perl, `Plugins::MallardHelper::Skin::`), HTML/<dir>/, HTML/EN/plugins/MallardHelper/skin/,
+  HTML/EN/html/mallard-skin/, custom-types.conf, and its strings at the end of strings.txt between markers. CI runs
+  `--check`; lib/skinnames.test.js holds the names. Change names.js (or later, the overlay), rebuild, repack the helper.
+- IT MUST NEVER MEET MATERIAL (stock, or the owner's fork, both `Plugins::MaterialSkin`): folder/URL, packages, commands
+  (`mallard-skin…`), prefs (`plugin.mallard-skin`, <prefs>/mallard-skin/), strings, artwork specs, `lms-mallard::`
+  localStorage, `mallard-keyval-store` IndexedDB. Material's internal result names (`material_home_…`,
+  `material_skin_…`) stay: only its own halves and other plugins' home extras speak them.
+
 ## Plugins ("apps"), the generic engine
 
 - **MPP = Mallard Plugin Proxy** (owner's name): everything this server does to present LMS plugins in the apps — the
