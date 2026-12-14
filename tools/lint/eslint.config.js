@@ -58,8 +58,12 @@ const browserPages = {
   rules: { "no-inner-declarations": ["error", "functions", { blockScopedFunctions: "disallow" }] }
 };
 
+// The Mallard skin's folder is GENERATED from upstream Material (tools/skin/build.js, item 298): third-party code,
+// minified, never edited here — lib/skinnames.test.js and CI's rebuild check hold it instead.
+const generatedSkin = ["lms-plugin/MallardHelper/HTML/xmallard/**", "lms-plugin/MallardHelper/HTML/mallard/**"];
+
 module.exports = [
-  { ignores: [".claude/**", "node_modules/**", "**/node_modules/**", "android/**", "docs/**", "data/**"] },
+  { ignores: [".claude/**", "node_modules/**", "**/node_modules/**", "android/**", "docs/**", "data/**", ...generatedSkin] },
   js.configs.recommended,
   node,
   pages,

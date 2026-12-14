@@ -1689,7 +1689,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Material: upstream Material's source renamed by a script (folder, modules, commands, prefs, URLs, browser storage),
      Mallard's tokens, fonts and component styles on Material's own components, every Material function kept, nothing
      stored of its own, other plugins' Material integrations read from whichever Material is installed. Audit done
-     (sent 14 Dec); waiting on the owner's decisions D1–D5 before any code.
+     (sent 14 Dec). Owner's answers (14 Dec): it is Mallard (named Mallard, in this repository, inside the Mallard plugin,
+     so it updates over the same repo.xml); dark and light (the light one Mallard's Brass light); the greeting above Home;
+     and when it is ready it REPLACES today's web app at /mallard/ (Mallard-only web features come back into it later).
+     Step 1: Material 6.5.2 built into the plugin by tools/skin/build.js (pinned commit; names.js renames its folder,
+     modules, commands, prefs, strings, URLs and browser storage; Material's own mkrel steps minify), in the hidden
+     folder xmallard (Lyrion leaves a skin starting "x" out of its list), started from Plugin.pm inside an eval. On a
+     real Lyrion beside stock Material 6.5.2, beside the MusicD meets Material fork, and alone: no console errors,
+     requests only to its own paths, only its own localStorage keys and IndexedDB, its own prefs file, and pixel for
+     pixel the same as stock Material on a phone and a desktop. lib/skinnames.test.js (9); CI rebuilds it and compares.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

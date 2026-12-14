@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+ <head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=[% LOCALE %]"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/font/font.css?r=49"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]skin.css?r=6.5.2-2138b022" />
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022"/>
+  [% IF mobileBrowser %]
+	<meta name="viewport" content="width=device-width">
+  [% ELSE %]
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/classic-skin/scrollbars.min.css?r=6.5.2-2138b022"/>
+  [% END %]
+  <script src="[% webroot %]html/lib/mousetrap.min.js?r=a4098"></script>
+  <script>
+  let theme = window.localStorage.getItem("lms-mallard::theme");
+  if (undefined==theme || 'darker'==theme) {
+    theme = 'dark';
+  } else if(theme=='auto') {
+    const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    theme = prefersLight ? 'light' : 'dark';
+  }
+  let t = theme.split('-');
+  let variant = t.length>1 && ('colored'==t[t.length-1] || 'standard'==t[t.length-1]) ? t.pop() : 'standard';
+  let themeName = t.join('-');
+
+  if (undefined!=theme && (theme.startsWith('light') || theme.indexOf("/light/")>=0)) {
+    document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/themes/light.min.css?r=6.5.2-2138b022";
+  } else if (undefined!=themeName && themeName!='dark') {
+    if (themeName.startsWith("user:")) {
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "/xmallard/usertheme/" + themeName.substring(5) + "?r=6.5.2-2138b022";
+    } else {
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/themes/"+themeName+".min.css?r=6.5.2-2138b022";
+    }
+  }
+
+  let col = window.localStorage.getItem("lms-mallard::color");
+  if ('blue'!=col && undefined!=col) {
+    if (col.startsWith("user:")) {
+      document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022']").href = "/xmallard/usercolor/" + col.substring(5) + "?r=6.5.2-2138b022";
+    } else {
+     if (col=='from-cover') {
+      col='bluegrey';
+     }
+     document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/colors/"+col+".min.css?r=6.5.2-2138b022";
+    }
+  }
+  Mousetrap.bind('esc', function() { document.bus.$emit('esc') });
+  </script>
+ </head>
+ <body style="width:100%; height:100%; max-width:1000px; margin-left:auto; margin-right:auto;">
+    <div style="padding-left:8px; padding-right:8px">
