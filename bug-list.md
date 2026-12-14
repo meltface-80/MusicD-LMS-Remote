@@ -1784,6 +1784,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Done (in dev): the name counts only as whole words of the line (lib/browse.js artistAlbums = Browse.pm, the twin);
      lib/artistroles.test.js holds both. On a real Lyrion, artist "Eta": before, Beta Group's, Theta's and Zeta's albums
      were its Appearances; after, only its own album.
+300. **No album ever had its MusicBrainz id in the plugin** (found 14 Dec, testing item 121 on a real Lyrion). Every
+     reader of a record's `mbid` — release dates and groups (items 85, 121), Cover Art Archive covers, MusicBrainz labels,
+     Fresh Releases' match by release id, the web's genres (item 287) — read Lyrion's albums tag M, which is
+     musicmagic_mixable: Lyrion's albums query has NO tag for the release id. The plugin never asked MusicBrainz by id.
+     Done (in dev): Facts.pm reads albums.musicbrainz_id from Lyrion's database (both index paths, the helper program
+     too) and Rows::stampFacts stamps it. indexhelper.t (real SQLite), lib/plugin-parity.test.js. On a real Lyrion with
+     two albums tagged with release ids and a stand-in MusicBrainz: before, no release asked and no release-dates
+     document; after, both asked and their dates kept.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
