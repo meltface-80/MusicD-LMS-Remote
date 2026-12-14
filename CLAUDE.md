@@ -406,7 +406,7 @@ tags, no automatic releases, no cluttered history.
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
   library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
-  LMS tag M) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
+  from Lyrion's database, item 300) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
   streaming match (the plugin's service order) as the album page — web `__openRelease`, core `AppRow.firstMatch` — its page
   only when none; that page's prose rows lose the plugin's HTML (`plainText`). Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
   the engine (tokens kept, a release the library lacks opens its first match), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
@@ -856,7 +856,7 @@ tags, no automatic releases, no cluttered history.
   covers use content-addressed `art-…` image keys served straight from disk by
   `/api/image` (a new cover mints a new key — immutable HTTP caching stays
   safe). Artwork sources, best-first: MAI `albumcovers` → Cover Art Archive by
-  MBID (LMS tag M = release id) → MusicBrainz release-group search (artistKey
+  MBID (the release id: Lyrion's database, item 300) → MusicBrainz release-group search (artistKey
   fold, no disambiguation) → iTunes.
 - Logging goes through the leveled logger `lib/log.js` (`makeLogger("tag")` →
   error/warn/info/debug/trace; `.child("sub")`, `.enabled(level)`). Level from
@@ -1994,7 +1994,7 @@ tags, no automatic releases, no cluttered history.
   LivePlaylists.pm, app.js LIB_FACET_IDS, Mallard LibraryView) must be kept in step or a saved playlist silently drops
   the new rules.
 - RELEASE DATES (item 85; `lib/releasedates.js` = `ReleaseDates.pm`): asked of MusicBrainz by the album's RELEASE id
-  (LMS tag M), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
+  (read from Lyrion's DATABASE by Facts.pm, item 300: no albums tag carries it, M is musicmagic_mixable), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
   group's first-release-date, else the release's own date; kept by release id for good ("" = none; a failure is not kept,
   five in a row end a pass) in data/cache/release-dates.json (server) or the plugin-only store doc `release-dates` (the
   plugin looks only while no server mirrors). Records carry `released`; the "released" sort orders by `sortKey` (the date,
