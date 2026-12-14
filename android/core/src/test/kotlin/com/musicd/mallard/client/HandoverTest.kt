@@ -101,4 +101,12 @@ class HandoverTest {
     @Test fun `each note one line on a phone`() {
         for ((k, v) in Handover.WORDS) if (k.contains('.')) assertTrue("$k: ${v.length}", v.length <= 58)
     }
+
+    @Test fun `home again to This phone when it was the room - its queue stays its own`() {
+        assertEquals("its own list away ends: This phone's queue at home, waiting", Handover.Home.ITS_QUEUE, Handover.home(true, true))
+        assertEquals("Lyrion's stream to it plays on", Handover.Home.PLAYS_ON, Handover.home(true, false))
+        assertEquals("another room was the room: back to it", Handover.Home.ROOM, Handover.home(false, true))
+        assertEquals("the trip's list to This phone alone", listOf("here"), Handover.homeGives(true))
+        assertEquals(listOf("room", "here"), Handover.homeGives(false))
+    }
 }

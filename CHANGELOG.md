@@ -38,6 +38,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Bookmarks work both ways with Lyrion's library views: a view saved in Material or Lyrion appears as a Mallard bookmark, renaming or deleting it in either place does the same in the other, and Mallard's own bookmarks stay Lyrion views after Lyrion restarts (item 305).
 - Fixed - This phone is one zone at home and away, on Lyrion's subnet or not: going away carries This phone's own queue on (playing on if it played, else waiting at the same track), instead of another room's queue or the last trip's list (item 306).
 - Fixed - Away from home, tracks the phone already holds play from its cache in any form, best first (its file before Opus), with no data and nothing made by Lyrion; the coming tracks are never let go to make room; home stays bit-perfect; Play after the network changed while paused loads the track again instead of skipping it, and a track of the phone's own list that can't play is written in the app's log (item 307).
+- Fixed - Home again after listening on This phone, This phone stays the room with its queue (playing on, or waiting for Play) instead of the screens going back to the room chosen before and This phone's player stopping; a list played away comes back to This phone, not to another room (item 308).
+- Fixed - With MusicD meets Material on the same phone, Mallard going away no longer takes, stops or clears that app's own queue, and coming home never gives Mallard's list to it: another app's phone is never one of Mallard's rooms (item 309).
 
 ## v1.6.71
 

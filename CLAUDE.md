@@ -758,6 +758,10 @@ tags, no automatic releases, no cluttered history.
   THE CACHE FIRST (item 307, core CachePlan.heldKey): away a track held in ANY form plays from the cache, best first (the file,
   Opus 256, 128, 96); at home only the file. The phone sends `have=` with /phone/ahead (PhoneFiles makes nothing for those), and
   StreamCache lets the playing and coming tracks go last (CachePlan.evictFirst).
+  HOME AGAIN TO THIS PHONE (item 308, core Handover.home): This phone the room as the phone left stays the room — never said
+  goodbye to; playing on, or its queue waiting — and the trip's list goes to it alone (Handover.homeGives).
+  ANOTHER APP'S PHONE (item 309, Transfer.pm `foreign`): MusicD meets Material's phone players ("02:4d:…") are never a zone
+  of Mallard's — not taken from, stopped, cleared or given to; one that played last means leaving home takes nothing.
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
   go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a
