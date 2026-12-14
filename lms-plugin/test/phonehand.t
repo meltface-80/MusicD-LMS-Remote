@@ -36,7 +36,7 @@ package Plugins::MallardHelper::ApiSettings; sub _save { push @saved, $_[0]; $se
 package Plugins::MallardHelper::ApiStreamingLib; sub player { undef }
 package Room; sub id { $_[0]{id} } sub name { $_[0]{id} eq 'aa:bb:cc:dd:ee:01' ? 'Kitchen' : undef } sub power { $_[0]{power} } sub execute { push @ran, [ $_[0]{id}, @{ $_[1] } ] } sub master { $_[0]{master} || $_[0] }
 package Slim::Player::Client; my $room = bless { id => 'aa:bb:cc:dd:ee:01', power => 0 }, 'Room'; my $den = bless { id => 'aa:bb:cc:dd:ee:02', power => 1 }, 'Room';
-	my %phone = map { ($_ => bless { id => $_, power => 1 }, 'Room') } qw(02:6d:aa:bb:cc:dd 02:6d:11:22:33:44);
+	my %phone = map { ($_ => bless { id => $_, power => 1 }, 'Room') } qw(02:6d:aa:bb:cc:dd 02:6d:11:22:33:44 02:4d:12:34:56:78);
 	sub getClient { $_[0] eq 'aa:bb:cc:dd:ee:01' ? $room : $_[0] eq 'aa:bb:cc:dd:ee:02' ? $den : $phone{ $_[0] } }
 package Slim::Player::Source; our %MODE; sub playmode { $MODE{ $_[0]{id} } // 'stop' }
 package Req; sub client { $_[0]{client} }
@@ -147,6 +147,24 @@ $settings = { transfer => { stopHome => $Y } }; @asked = ();
 ($code, $a) = $post->('phone/taken', { device_id => 'phone-1', room => $ME });
 ok('its own list held, Stop Transfer Zone Playing on: This phone\'s own player is never stopped or cleared', $code == 200 && !${ $a->{stopped} } && !@asked);
 $settings = undef;
+# ANOTHER APP'S PHONE (item 309): MusicD meets Material's phone player ("02:4d:…") on the same phone is never a zone of Mallard's
+my $MM = '02:4d:12:34:56:78';
+$prefs{'plugin.mallardhelper:lastZone'} = $MM; @asked = ();
+($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
+ok('the other app\'s phone played last: nothing taken from it or from any room, Lyrion not asked', $code == 200 && ${ $a->{none} } && !$a->{items} && !@asked);
+@asked = ();
+($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $MM });
+ok('the other app\'s phone asked for as the room: not a zone (none, nothing asked)', $code == 200 && ${ $a->{none} } && !@asked);
+$prefs{'plugin.mallardhelper:lastZone'} = undef;
+$settings = { transfer => { stopHome => $Y } }; @asked = ();
+($code, $a) = $post->('phone/taken', { device_id => 'phone-1', room => $MM });
+ok('Stop Transfer Zone Playing on: the other app\'s phone player is never stopped or cleared', $code == 200 && !${ $a->{stopped} } && !@asked);
+$settings = undef;
+$prefs{'plugin.mallardhelper:lastZone'} = $MM;
+ok('coming home: the other app\'s phone is never the zone given to (the phone\'s room instead)', $T->can('homeZone')->($R1, $ME)->id eq $R1);
+$settings = { transfer => { homeRoom => $MM } };
+ok('nor as the default home zone', $T->can('homeZone')->($R1, $ME)->id eq $R1);
+$settings = undef; $prefs{'plugin.mallardhelper:lastZone'} = undef;
 $prefs{'plugin.mallardhelper:lastZone'} = 'gone:00'; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
 ok('a last zone Lyrion no longer has: the phone\'s room', $code == 200 && $a->{room} eq $R1);

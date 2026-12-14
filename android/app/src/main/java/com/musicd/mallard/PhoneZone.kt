@@ -30,6 +30,7 @@ internal object PhoneZone {
             ?: listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ").trim().ifEmpty { "Mallard phone" }
 
     fun goAway(c: Context) {
+        if (wantHere) Store.setLeftOnThisPhone(c, true)   // This phone was the room at home: home again, it is again (item 308)
         val client = Store.client(c) ?: return
         val h = runCatching { client.phoneHello(Store.deviceId(c), phoneName(c), maxRate(c)) }.getOrElse {
             AppLog.line("AWAY", "the server didn't start this phone's player: ${it.message}", anomaly = true); return
@@ -104,10 +105,25 @@ internal object PhoneZone {
         return rates.maxOrNull()?.takeIf { Store.usbDirect(c) && UsbDac.device() != null && it >= 44100 } ?: 192000
     }
 
+    /** This phone was the room at home as the phone left (item 308): home again, it is the room again. */
+    fun wasHere(c: Context): Boolean = wantHere || Store.leftOnThisPhone(c)
+
     fun goHome(c: Context, homeClient: com.musicd.mallard.client.ServerClient?) {
         val p = id
+        val ownList = LocalNow.on && LocalNow.away
+        // THIS PHONE WAS THE ROOM (owner, 14 Dec, item 308; core Handover.home): it stays the room, its player never said
+        // goodbye to — playing on, or Lyrion's at home again with its queue waiting for Play — never the room kept from before.
+        val step = com.musicd.mallard.client.Handover.home(wasHere(c), ownList)
+        Store.setLeftOnThisPhone(c, false)
+        if (step != com.musicd.mallard.client.Handover.Home.ROOM) {
+            wantHere = true
+            if (p != null) NativeShell.awayZone(p)
+            if (step == com.musicd.mallard.client.Handover.Home.ITS_QUEUE || p == null) { id = null; if (ownList) PhoneStreamService.stop(c); settleHere(c.applicationContext) }
+            AppLog.line("AWAY", "home: This phone stays the room" + if (step == com.musicd.mallard.client.Handover.Home.PLAYS_ON) ", playing on" else ", its queue waiting for Play")
+            return
+        }
         // the phone's own list stops too, even when Lyrion never started this phone's player (its hello failed)
-        if (p == null) { if (LocalNow.on && LocalNow.away) { PhoneStreamService.stop(c); AppLog.line("AWAY", "home: the phone's own list stopped") }; return }
+        if (p == null) { if (ownList) { PhoneStreamService.stop(c); AppLog.line("AWAY", "home: the phone's own list stopped") }; return }
         id = null
         PhoneStreamService.stop(c)
         NativeShell.awayZone(null)

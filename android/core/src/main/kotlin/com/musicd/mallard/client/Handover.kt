@@ -62,6 +62,25 @@ object Handover {
         }
     }
 
+    /** What coming home does with This phone (item 308, [home]). */
+    enum class Home { PLAYS_ON, ITS_QUEUE, ROOM }
+
+    /**
+     * COMING HOME TO THIS PHONE (owner, 14 Dec, item 308: "paused, turned off Wi-Fi, the queue completely disappeared…
+     * turned on Wi-Fi and still no queue"). This phone the room at home as the phone left ([wasHere]): it stays the room and
+     * its player is never said goodbye to — Lyrion's stream to it plays on (PLAYS_ON), or, the phone's own list playing
+     * away ([ownList]), that list ends (kept) and This phone is Lyrion's player at home again, its queue waiting for Play
+     * (ITS_QUEUE). Else the screens go back to the room kept for home and This phone's player stops (ROOM).
+     */
+    fun home(wasHere: Boolean, ownList: Boolean): Home = when { !wasHere -> Home.ROOM; ownList -> Home.ITS_QUEUE; else -> Home.PLAYS_ON }
+
+    /**
+     * Where the trip's list goes home (item 308): This phone's own queue always ("here", item 221), and a room as item 219
+     * sets it ("room") — not when This phone was the room at home ([wasHere]): it is the same zone, so its list comes back
+     * to it and to no room.
+     */
+    fun homeGives(wasHere: Boolean): List<String> = if (wasHere) listOf("here") else listOf("room", "here")
+
     /** [give]'s list for this phone's OWN player at home instead of a zone (item 221): given whatever the switches say. */
     fun here(give: JSONObject): JSONObject = JSONObject(give.toString()).put("here", true)
 

@@ -1953,6 +1953,27 @@ archives of 8 MB — was already in place on both the server and the plugin):
      keeps its own queue when it played last. CacheFirstTest (seen failing), phonefiles.t (4 more, seen failing). The
      handover by subnet (1.1.13's section 3) is not Mallard's: off the subnet with Lyrion still reached, This phone stays
      Lyrion's player (one zone, item 306), so nothing is handed over.
+308. **Home again, This phone's queue was gone** (owner, 14 Dec: "Playing music to phone zone, paused, turned off WiFi, the
+     queue completely disappeared. Turned on WiFi and still no queue" — seen on MusicD meets Material, checked here). Found:
+     Lyrion keeps This phone's queue throughout (a real Lyrion 9.1.2: taken as This phone's own, `taken` leaves it, a hello
+     again keeps it, even a goodbye keeps it), but coming home the app ended This phone: it said goodbye to its player and
+     put the screens back on the room kept from before This phone was chosen (choosing This phone never changes that
+     room), so This phone, its queue and its music were gone from the screens; a list played away also went to that room.
+     Done (in dev): This phone the room as the phone left (kept across a restart away, Store `left_on_this_phone`) stays
+     the room home again (core `Handover.home`, HandoverTest seen failing; PhoneZone.goHome): Lyrion's stream to it plays
+     on, or the phone's own list ends (kept) and This phone is Lyrion's player at home again, its queue waiting for Play —
+     never said goodbye to; the trip's list goes to This phone's queue alone, to no room (`Handover.homeGives`,
+     HomeAway.arrive). Another room the room: as before.
+309. **Mallard and MusicD meets Material on one phone undo each other** (owner, 14 Dec: "It could also be a conflict if mallard
+     and MusicD meets Material apps are on the same phone. I deleted mallard and the other app behaves better"). Found: each
+     app's phone is its own Lyrion player (Mallard "02:6d:…", MusicD meets Material "02:4d:…"), and Mallard's plugin counted
+     the other app's as a room like any other: MusicD meets Material playing made it the last zone that played, so Mallard
+     going away took THAT player's queue and, with Stop Transfer Zone Playing on, stopped and cleared it — the other app's
+     queue gone; coming home could give Mallard's list to it. Done (in dev): Transfer.pm `foreign` — another app's phone is
+     never a zone of Mallard's (not taken from, not stopped or cleared, not given to, nor the default home zone); while it
+     played last, leaving home takes nothing (phonehand.t, 5 cases seen failing; a real Lyrion: none, "Another app played
+     last"). MusicD meets Material's plugin has the same blind spot the other way (its Handover.pm leaves out only its own
+     "02:4d" phones, so it can take and clear Mallard's "02:6d" player): that is its repository's to change.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

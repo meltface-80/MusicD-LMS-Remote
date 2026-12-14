@@ -14,7 +14,7 @@ package Plugins::MallardHelper::ApiPhoneHand;
 #        (Lyrion's stream to the phone goes on: nothing is taken).
 #   POST /mallard/api/phone/taken {device_id, room} → {ok, stopped}: the phone holds the zone's list now: with Stop
 #        Transfer Zone Playing on, the zone is stopped and its queue cleared; off, it is left as it is. The phone's own
-#        player is never stopped or cleared (item 306: it is the same zone).
+#        player is never stopped or cleared (item 306: it is the same zone), nor another app's phone (item 309).
 #   POST /mallard/api/phone/give  {device_id, room, ids, index, ms} → {ok, count, start, room}: the phone's list on the
 #        default home zone (else the last that played, else [room]), at track [index], NOT PLAYING (item 166: nobody at
 #        home is played to unasked; Lyrion can't hold a place in a track it isn't playing, so Play starts that track from
@@ -57,6 +57,10 @@ sub _take {
 		});
 	}
 	return $done->(200, { none => \1, off => \1, why => 'Transfer Queue is off' }) unless Plugins::MallardHelper::Transfer::settings()->{out};
+	# another app's phone (item 309): never a zone of Mallard's, whether it played last or the phone names it
+	return $done->(200, { none => \1, why => 'Another app played last' })
+		if Plugins::MallardHelper::Transfer::foreign(Plugins::MallardHelper::Transfer::lastZone())
+		|| Plugins::MallardHelper::Transfer::foreign(_s($q->{room}));
 	my $client = Plugins::MallardHelper::Transfer::fromZone($q->{room}, $self) or return $done->(404, { error => 'No such room' });
 	_hand($client, $dev, 0, $done);
 }
@@ -110,7 +114,7 @@ sub _taken {
 	my $client = _room($q->{room}) or return $done->(404, { error => 'No such room' });
 	# the phone's own player is This phone itself (item 306): never stopped or cleared
 	return $done->(200, { ok => \1, stopped => \0 }) if !Plugins::MallardHelper::Transfer::settings()->{stopHome}
-		|| $client->id eq Plugins::MallardHelper::Phones::macFor($dev);
+		|| $client->id eq Plugins::MallardHelper::Phones::macFor($dev) || Plugins::MallardHelper::Transfer::foreign($client->id);
 	Plugins::MallardHelper::Ask::ask($client, ['stop'], sub {
 		Plugins::MallardHelper::Ask::ask($client, ['playlist', 'clear'], sub { $done->(200, { ok => \1, stopped => \1 }) });
 	});

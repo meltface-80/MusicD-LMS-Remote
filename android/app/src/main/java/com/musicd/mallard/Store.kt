@@ -108,6 +108,9 @@ object Store {
     fun setUsbDevice(context: Context, key: String?) { prefs(context).edit().apply { if (key.isNullOrBlank()) remove("usb_device") else putString("usb_device", key) }.apply() }
 
     fun setZone(context: Context, zoneId: String?) { prefs(context).edit().putString(KEY_ZONE, zoneId).apply() }
+    /** This phone was the room at home as the phone left (item 308, PhoneZone): kept across a restart away, cleared home again. */
+    fun leftOnThisPhone(context: Context): Boolean = prefs(context).getBoolean("left_on_this_phone", false)
+    fun setLeftOnThisPhone(context: Context, on: Boolean) { prefs(context).edit().putBoolean("left_on_this_phone", on).apply() }
 
     /** The screen settings as JSON (core ScreenPrefs). */
     fun homePrefs(context: Context): String? = prefs(context).getString("home_prefs", null)

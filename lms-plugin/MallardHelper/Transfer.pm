@@ -55,11 +55,18 @@ sub settings {
 	return { out => $flag->($t->{out}, 1), stopHome => $flag->($t->{stopHome}, 0), in => $flag->($t->{in}, 1), homeRoom => $room };
 }
 
-# A zone for the phone whose player is [self]: any but that one.
-sub _other { my ($id, $self) = @_; return defined $id && length $id && $id ne ($self // '') ? _client($id) : undef }
+# ANOTHER APP'S PHONE (owner, 14 Dec, item 309): MusicD meets Material's phone players ("02:4d:…", its Phones.pm) are never
+# a zone of Mallard's. On the same phone that player IS the other app's own queue: taken and, with Stop Transfer Zone
+# Playing on, stopped and cleared when Mallard left home, it was gone from the other app. While one played last, leaving
+# home takes nothing (no older room's queue either: what was playing was that app's).
+sub foreign { (shift // '') =~ /^02:4d:/i ? 1 : 0 }
 
-# The zone leaving home takes from: the last that played, else the one the phone asked for ([asked]); never [self].
-sub fromZone { my ($asked, $self) = @_; return _other(lastZone(), $self) || _other($asked, $self) }
+# A zone for the phone whose player is [self]: any but that one, and never another app's phone.
+sub _other { my ($id, $self) = @_; return defined $id && length $id && $id ne ($self // '') && !foreign($id) ? _client($id) : undef }
+
+# The zone leaving home takes from: the last that played, else the one the phone asked for ([asked]); never [self];
+# none while another app's phone played last.
+sub fromZone { my ($asked, $self) = @_; return undef if foreign(lastZone()); return _other(lastZone(), $self) || _other($asked, $self) }
 
 # The zone coming home gives to: the default home zone, else the last that played, else [asked]; never [self].
 sub homeZone {

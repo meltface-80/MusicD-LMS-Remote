@@ -72,7 +72,11 @@ internal object HomeAway {
         var reached: ServerClient? = null
         var handed = false
         var why: String? = null
-        for (client in listOfNotNull(Store.client(c), fallback)) {
+        val clients = listOfNotNull(Store.client(c), fallback)
+        // This phone was the room at home (item 308): the list comes back to This phone alone, to no room (Handover.homeGives)
+        val gives = Handover.homeGives(PhoneZone.wasHere(c))
+        for (client in clients) {
+            if ("room" !in gives) break
             val j = try { client.post(Handover.GIVE, body, 20_000) } catch (e: ServerClient.ServerException) {
                 reached = client; why = e.message; AppLog.line("PHONE", "home: no zone took the phone's list: ${e.message}"); break
             } catch (e: Exception) { AppLog.line("PHONE", "home: the phone's list couldn't be sent: ${e.message}"); continue }
@@ -81,11 +85,12 @@ internal object HomeAway {
             else { handed = true; AppLog.line("PHONE", "home: the phone's list (${items.size} track(s)) handed to ${j.optString("room")}, waiting for Play") }
             break
         }
-        reached?.let { client ->
+        for (client in reached?.let { listOf(it) } ?: clients.takeIf { "room" !in gives }.orEmpty()) {
             // the trip ends once This phone's queue at home is the list (item 306): until then the phone's own list stays newer
-            runCatching { client.post(Handover.GIVE, Handover.here(body), 20_000) }
+            val ok = runCatching { client.post(Handover.GIVE, Handover.here(body), 20_000) }
                 .onSuccess { OwnList.endTrip(); AppLog.line("PHONE", "home: the phone's list is This phone's queue at home") }
-                .onFailure { AppLog.line("PHONE", "home: This phone's queue at home wasn't set: ${it.message}") }
+                .onFailure { AppLog.line("PHONE", "home: This phone's queue at home wasn't set: ${it.message}") }.isSuccess
+            if (ok) break
         }
         if (!handed) why?.let { w -> Handler(Looper.getMainLooper()).post { Toast.makeText(c, Handover.stayed(w), Toast.LENGTH_LONG).show() } }
         return handed
