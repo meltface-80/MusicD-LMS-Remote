@@ -255,5 +255,38 @@ ok('it runs after it, once, as Lyrion\'s own', join('; ', grep { /^menus/ } @did
 @did = (); $look->(); steps(); Time::HiRes::sleep(0.06); due();
 ok('none due, none asked for: none run', !(grep { /^menus/ } @did));
 
+# BOOKMARKS BOTH WAYS (item 305): a bookmark that IS a Lyrion view is never made again as ours; a bookmark's view is kept
+# as Lyrion keeps its own (it outlives a restart); one Lyrion made at its start is changed where it is; one deleted in
+# Lyrion (Material's Delete) is never made again and its bookmark is named lost
+my %vlid;
+{ no warnings qw(once redefine);
+	*PrefsStandIn::set = sub { $vlid{ $_[1] } = $_[2] };
+	*Slim::Music::VirtualLibraries::getLibraries = sub { +{ map { ($_ => $libs{$_}) } keys %libs } };
+}
+my $linked = $V->can('plan')->($ix, [], [ { %{ $bms->[0] }, id => 'bm_L', lyrion => '0a1b2c3d' } ], $viewOf);
+ok('a bookmark that is one of Lyrion\'s own views is not made a view of ours', !@$linked);
+%libs = (); %vlid = ();
+$libs{'mallard-bookmark:bm_7'} = { id => 'mallard-bookmark:bm_7', name => 'Bookmark: Old name', sql => 'x' };   # made by Lyrion at its start
+$libs{'mallard-bookmark:bm_gone'} = { id => 'mallard-bookmark:bm_gone', name => 'Bookmark: Gone', sql => 'x' }; # kept, its bookmark deleted since
+$docs{tags} = [{ albums => [] }, 20];
+$docs{bookmarks} = [{ bookmarks => [ { %{ $bms->[0] }, id => 'bm_7', name => 'Jazz' }, { %{ $bms->[0] }, id => 'bm_8', name => 'Rock' } ] }, 21];
+@timers = (); @did = (); $look->(); steps();
+my $real = $V->can('realId');
+ok('one Lyrion made at its start is changed where it is, a new one registered, an old one kept by Lyrion taken away (' . join('; ', @did) . ')',
+	join('; ', grep { !/^(unregister mallard-tag|menus|browse)/ } @did) eq 'unregister mallard-bookmark:bm_gone; register mallard-bookmark:bm_8'
+	&& $libs{'mallard-bookmark:bm_7'}{name} eq 'Bookmark: Jazz');
+ok('each bookmark\'s view is kept as Lyrion keeps its own (made again at its start)',
+	$vlid{ 'vlid_' . $real->('mallard-bookmark:bm_7') }{name} eq 'Bookmark: Jazz' && $vlid{ 'vlid_' . $real->('mallard-bookmark:bm_8') }{sql} =~ /^INSERT OR IGNORE INTO library_track/
+	&& $vlid{ 'vlid_' . $real->('mallard-bookmark:bm_8') }{id} eq 'mallard-bookmark:bm_8');
+ok('a tag\'s view is not kept so (thousands of them: item 223)', !grep { $vlid{$_}{id} =~ /tag/ } keys %vlid);
+ok('nothing lost while all are there', !%{ $V->can('lost')->() });
+delete $libs{'mallard-bookmark:bm_8'};   # deleted in Material
+ok('one deleted in Lyrion: its bookmark named lost', join(',', sort keys %{ $V->can('lost')->() }) eq 'bm_8');
+$docs{bookmarks}[1] = 22; @did = (); $look->(); steps();
+ok('and never made again while its bookmark is still there (' . join('; ', @did) . ')', !grep { /bm_8/ } @did);
+$docs{bookmarks} = [{ bookmarks => [ $docs{bookmarks}[0]{bookmarks}[0] ] }, 23];   # its bookmark gone (BookmarkViews)
+@did = (); $look->(); steps();
+ok('once its bookmark is gone it is forgotten', !%{ $V->can('lost')->() } && !grep { /bm_8/ } @did);
+
 print "\n$pass/" . ($pass + $fail) . " passed\n";
 exit($fail ? 1 : 0);

@@ -44,6 +44,7 @@ sub _read {
 }
 
 sub current   { _read(); return $cur }
+sub forget    { $readAt = 0 }   # a view renamed or deleted from Mallard (item 305): read again at the next ask
 sub signature { _read(); return $sig }
 
 sub init { $Plugins::MallardHelper::Views::LIBS = \&current }

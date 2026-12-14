@@ -682,6 +682,11 @@ tags, no automatic releases, no cluttered history.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
+  BOTH WAYS (item 305, `BookmarkViews.pm`): a view the USER made (Lyrion keeps its definition, prefs virtualLibraries vlid_)
+  is a bookmark `{lib:[short id]}` carrying `lyrion` (Bookmarks.pm = lib/bookmarks.js keep it; LyrionViews never exports one);
+  ApiBookmarks renames/deletes the view after the store took the change. Bookmark views (never tags) are kept as vlid_ too,
+  so Lyrion makes them at its start: `_run` changes one that is there in place (a second register is refused); one
+  deleted in Lyrion is `lost()` and its bookmark goes.
   A fill runs Lyrion's loop: while a view job runs, Lyrion's menu refresh and Extended Browse Modes' initMenus timers are HELD
   and given back after it (`_shielded`, item 289: inside the next fill they failed "database table is locked" on a slow Pi).
   THE USER'S OWN VIEWS IN FOCUS (item 295, `LyrionLibraries.pm`): facet `lib` (FIRST in the facet table, LAST in every

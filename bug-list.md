@@ -1907,6 +1907,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      adding choice where the plugin's are as installed — once. Without it, everything is Mallard's own as before.
      smartlink.t (19, seen failing); on a real Lyrion with both plugins: settings, block, Tune and the picks through Mallard
      landed in the plugin's own store.
+305. **Bookmarks both ways with Lyrion's library views** (owner, 14 Dec: "Bookmarks should work both ways"; chosen: library
+     views — one made in Material or Lyrion is a Mallard bookmark, Mallard's rename and delete act on it, and Mallard's own
+     bookmarks stay Lyrion views that outlive a restart). Done (in dev): BookmarkViews.pm — once a minute, each view the user
+     MADE (Lyrion keeps its definition: the advanced search's "save as library view", Lyrion's or Material's) comes in as a
+     bookmark on Focus's Lyrion view, linked by its short id (`lyrion`, kept through every change, Bookmarks.pm =
+     lib/bookmarks.js); renamed there, the bookmark takes the name; deleted there (view and definition gone), it goes. A
+     plugin's views (lossless, audiobooks, Online Library) are not the user's and stay out. Renamed or deleted in Mallard,
+     the view is renamed (and its kept definition) or deleted in Lyrion in the same request, after the store took the
+     change. Mallard's own focused bookmarks (LyrionViews) are kept as Lyrion keeps its own views, so Lyrion makes them
+     again at its start (changed where they are, never registered twice); one deleted in Lyrion takes its bookmark with it
+     and is never made again. No race: one thread, the store's revision check on every write (a conflict looks again in
+     2 s). bookmarkviews.t (27) and lyrionviews.t (8 more), each seen failing; on a real Lyrion with Material: a view
+     saved from the advanced search came in, Mallard's rename and delete reached Lyrion and its prefs, a Mallard bookmark
+     was a view before and after a restart, Material's Delete took both kinds' bookmarks away.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
