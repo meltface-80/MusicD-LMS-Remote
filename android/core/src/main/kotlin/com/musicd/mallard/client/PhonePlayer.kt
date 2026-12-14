@@ -20,9 +20,10 @@ object PhoneStream {
     val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "opus128" to "Opus 128 kbps · 24-bit/48 kHz",
         "opus96" to "Opus 96 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
     const val DEFAULT = "opus"
-    const val NOTE = "Off your home network (not on the server's own subnet, whatever way you reach it), each track comes as Opus — 256 kbps, or 128 or 96 kbps to use less data — made from the file by " +
-        "Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
-        "and depth (for a USB DAC with USB direct on). At home it is always bit-perfect. Lyrion's volume levelling is applied on the " +
+    const val NOTE = "On Lyrion's own network (the same subnet) every track is bit-perfect. Anywhere else — Lyrion reached through a VPN " +
+        "or the Tailscale app included — each comes as chosen here: Opus at 256 kbps, or 128 or 96 kbps to use less data, made from the file " +
+        "by Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
+        "and depth (for a USB DAC with USB direct on). Leaving home, what is queued and kept ahead follows at once. Lyrion's volume levelling is applied on the " +
         "phone, and the volume is the phone's own: Lyrion has this player fixed at 100%."
     /** The setting as kept: one of [QUALITIES] — an older "flac" (no longer offered) is Opus 256. */
     fun quality(v: String?): String = if (QUALITIES.any { it.first == v }) v!! else DEFAULT

@@ -192,5 +192,22 @@ ok('made whole: all of it sent, and the answer ended', !@closed && $sent[-1][1] 
 	ok('…and ends', "@prepared" eq 'a1 b1 b2');
 }
 
+# ---- item 302: a phone's hello lets its earlier ask go, its form with it --------------------------------------------------
+{
+	my (@prepared, %held);
+	local *Plugins::MallardHelper::PhoneFiles::prepare = sub { my ($id, $opus, $done) = @_; push @prepared, "$id:$opus"; $held{$id} = $done };
+	local *Plugins::MallardHelper::PhoneFiles::_rows = sub { $_[2]->($_[0]{rows}) };
+	local *Plugins::MallardHelper::PhoneFiles::idsAhead = sub { [ map { $_->{id} } @{ $_[0] } ] };
+	local *Plugins::MallardHelper::PhoneFiles::namesAhead = sub { {} };
+	my $c = bless { id => 'ph2', rows => [ map { { id => $_ } } qw(h1 h2) ] }, 'Client';
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 2, 0, sub {});   # asked at home: the files
+	ok('asked as the files', "@prepared" eq 'h1:0');
+	Plugins::MallardHelper::PhoneFiles::letGo('ph2');              # hello again (gone away)
+	$held{h1}->();
+	ok('after hello the files are no longer made', "@prepared" eq 'h1:0');
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 2, 96, sub {});  # its next ask, away: Opus 96
+	ok('the next ask is made in its own form', "@prepared" eq 'h1:0 h1:96');
+}
+
 print "\n$pass/" . ($pass + $fail) . " phone-track tests passed.\n";
 exit($fail ? 1 : 0);

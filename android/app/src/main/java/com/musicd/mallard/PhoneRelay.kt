@@ -63,6 +63,7 @@ internal class PhoneRelay(
     private val startAt = HashMap<Int, Long>()
     /** The cache key a by-id item plays under ("t<id>:<form>", CachePlan.key), to let it go when it won't play. */
     private val keys = HashMap<Int, String>()
+    private val adds = HashMap<Int, RelayCommand>()   // each queued track's add: queued again when the form changes ([reform])
 
     // PLAYING ON FROM THE PHONE'S CACHE (owner, 2 Dec, item 107; core OfflineQueue): while Lyrion can't be reached its next track
     // never comes, so the phone plays on by itself, in Lyrion's queue order, tracks it holds whole — its own items, under
@@ -149,6 +150,7 @@ internal class PhoneRelay(
         // play/pause of this phone's own room: the phone acts first, Lyrion is told after (core ThisPhone.transport, item 108)
         com.musicd.mallard.client.ThisPhone.transport = { zone, cmd -> if (zone != playerId || LocalNow.on) null else transport(cmd) }
         main.postDelayed(ticker, 1000)
+        FormWatch.add(reform)
         reader = Thread({ listen() }, "relay-events").apply { isDaemon = true; start() }
         note("this phone plays Lyrion's tracks, one item each; phone volume ${ThisPhone.volume?.level()}, USB DAC ${if (UsbDriver.active) "on" else "off"}")
     }
@@ -157,7 +159,7 @@ internal class PhoneRelay(
         running = false
         runCatching { conn?.disconnect() }
         reader?.interrupt()
-        main.removeCallbacks(ticker)
+        main.removeCallbacks(ticker); FormWatch.remove(reform)
         player.removeListener(listener)
         if (PhoneNow.playerId == playerId) { PhoneNow.playerId = null; PhoneNow.own = null }
         com.musicd.mallard.client.ThisPhone.transport = null
@@ -199,10 +201,9 @@ internal class PhoneRelay(
         val cur = currentTrackId() ?: return
         val next = ahead.nextOffline(cur) ?: return
         val s = --ownSeq
-        trackIds[s] = next
+        trackIds[s] = next; gainDb[s] = null
         val asOpus = opus()
         val item = MediaItem.Builder().setUri(PhoneStream.filePath(next, asOpus)).setMediaId(s.toString()).apply { if (asOpus != null) setMimeType("audio/ogg") }.build()
-        gainDb[s] = null
         player.addMediaSource(files.createMediaSource(item))
         playedOwn = true
         note("no word from Lyrion: the next track of its queue from the phone's cache, $next")
@@ -215,7 +216,7 @@ internal class PhoneRelay(
         val was = channelUp
         channelUp = true
         if (was) return
-        val away = downSince > 0 && android.os.SystemClock.elapsedRealtime() - downSince > OUTAGE_MS
+        val away = downSince > 0 && android.os.SystemClock.elapsedRealtime() - downSince > OfflineQueue.OUTAGE_MS
         downSince = 0
         if (!playedOwn && !away) return
         playedOwn = false
@@ -250,6 +251,29 @@ internal class PhoneRelay(
         gains(); ahead.soon(); publish()
     }
 
+    /** Track [c] in form [asOpus], by its id (RelayCommand.byId) or the player's bytes, noted: (source, id when by id, held whole). */
+    private fun sourceOf(c: RelayCommand, asOpus: String?): Triple<MediaSource, String?, Boolean> {
+        val held = c.trackId?.let { kept(CachePlan.key(it, asOpus)) } == true
+        val byId = c.byId(held)
+        val path = byId?.let { PhoneStream.filePath(it, asOpus) } ?: PhoneStream.trackPath(playerId, c.seq, asOpus)
+        val item = MediaItem.Builder().setUri(path).setMediaId(c.seq.toString())
+            .apply { val m = if (asOpus != null) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
+        if (byId != null) fallback[c.seq] = bytes.createMediaSource(item.buildUpon().setUri(PhoneStream.trackPath(playerId, c.seq, asOpus)).build())
+        if (byId != null) keys[c.seq] = CachePlan.key(byId, asOpus) else keys.remove(c.seq)
+        forms[c.seq] = asOpus ?: "orig"; adds[c.seq] = c
+        (byId ?: c.trackId)?.let { trackIds[c.seq] = it }
+        if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
+        return Triple((if (byId != null) files else bytes).createMediaSource(item), byId, held)
+    }
+
+    /** Off or back on Lyrion's subnet (item 302, FormWatch): the tracks queued after the playing one queued again in the new form. */
+    private val reform = Runnable {
+        if (!running || LocalNow.on) return@Runnable
+        val asOpus = opus()
+        val n = FormWatch.requeue(player, asOpus, kept) { item -> item.mediaId.toIntOrNull()?.let { adds[it] }?.let { sourceOf(it, asOpus).first } }
+        if (n > 0) { note("the form changed: $n queued track(s) again ${asOpus?.let { "as $it" } ?: "as the files"}"); gains() }
+    }
+
     /** The track heard now and the one after it: their ReplayGain, for the decoders to take up as they move on. */
     private fun gains() {
         val i = player.currentMediaItemIndex
@@ -261,7 +285,7 @@ internal class PhoneRelay(
         val s = seq()
         if (s <= 0 || !started.add(s)) return
         base[s] = startAt[s] ?: player.currentPosition.coerceAtLeast(0)
-        fallback.keys.removeAll { it < s }; forms.keys.removeAll { it < s }; startAt.keys.removeAll { it < s }
+        fallback.keys.removeAll { it < s }; forms.keys.removeAll { it < s }; adds.keys.removeAll { it < s }; startAt.keys.removeAll { it < s }
         report("started", s, 0, true, forms[s])
     }
 
@@ -343,22 +367,12 @@ internal class PhoneRelay(
                 // else from Mallard in Lyrion as it is made — the player's bytes only with no id, or for a start part-way into
                 // a track not whole anywhere (core RelayCommand.byId; the Docker server's adds keep its by-id-when-held rule).
                 // Relative addresses: sent where the server is now (PhoneStreamService).
-                val held = c.trackId?.let { kept(CachePlan.key(it, asOpus)) } == true
-                val byId = c.byId(held)
+                val (source, byId, held) = sourceOf(c, asOpus)
                 note("add #${c.seq}: ${if (c.fresh) "fresh" else "next"}, ${if (c.play) "play" else "hold"}, " +
                     (if (byId != null) "track $byId " + (if (held) "from the phone's cache" else "from Lyrion's plugin") + (if (c.startMs > 0) " from ${c.startMs} ms" else "")
                     else "the player's bytes" + (c.trackId?.let { " (track $it" + (if (c.startMs > 0) ", from ${c.startMs} ms, not whole yet)" else ", not cached yet)") } ?: "")) +
                     (asOpus?.let { " as $it" } ?: "") + ", ${c.mime}, gain ${c.gainDb} dB")
-                val path = byId?.let { PhoneStream.filePath(it, asOpus) } ?: PhoneStream.trackPath(playerId, c.seq, asOpus)
-                val item = MediaItem.Builder().setUri(path).setMediaId(c.seq.toString())
-                    .apply { val m = if (asOpus != null) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
-                val source = (if (byId != null) files else bytes).createMediaSource(item)
-                if (byId != null) fallback[c.seq] = bytes.createMediaSource(item.buildUpon().setUri(PhoneStream.trackPath(playerId, c.seq, asOpus)).build())
-                if (byId != null) keys[c.seq] = CachePlan.key(byId, asOpus) else keys.remove(c.seq)
                 gainDb[c.seq] = c.gainDb
-                forms[c.seq] = asOpus ?: "orig"
-                (byId ?: c.trackId)?.let { trackIds[c.seq] = it }
-                if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
                 if (c.fresh) {
                     if (byId != null && c.startMs > 0) player.setMediaSource(source, c.startMs) else player.setMediaSource(source)
                     player.prepare()
@@ -375,26 +389,11 @@ internal class PhoneRelay(
             "drop" -> for (i in player.mediaItemCount - 1 downTo 0) {
                 if (i != player.currentMediaItemIndex && player.getMediaItemAt(i).mediaId == c.seq.toString()) player.removeMediaItem(i)
             }
-            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); trackIds.clear(); alias.clear(); TrackGain.reset(); publish() }
+            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); adds.clear(); trackIds.clear(); alias.clear(); TrackGain.reset(); publish() }
             "pause" -> player.pause()
             "resume" -> player.play()
             "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }
-            "volume", "limit" -> setVolume(c)
+            "volume", "limit" -> if (RelayVolume.set(c)) pos()
         }
-    }
-
-    /** Another device moved this phone's volume (item 260): Android's media volume, or the USB DAC's level, then said back. */
-    private fun setVolume(c: RelayCommand) {
-        val v = ThisPhone.volume ?: return
-        if (c.cmd == "limit") (v as? PhoneVolume)?.limit(c) else c.mute?.let { v.mute(it) }   // its maximum volume (item 267)
-        val to = c.level ?: v.level()?.let { if (c.delta != 0) it + c.delta else null }
-        if (to != null) v.set(to.coerceIn(0, 100))
-        if (c.cmd == "volume") AppLog.line("PHONE", "volume set from another device: ${c.level ?: (if (c.delta != 0) "%+d".format(c.delta) else "")}${c.mute?.let { if (it) " muted" else " unmuted" } ?: ""}")
-        pos()
-    }
-
-    private companion object {
-        /** A channel down this long: on its return Lyrion is told where the phone is, whatever it played (item 107). */
-        const val OUTAGE_MS = 20_000L
     }
 }

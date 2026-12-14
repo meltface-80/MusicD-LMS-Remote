@@ -32,6 +32,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - The last "MusicD LMS Remote" names are now Mallard, and the old "Switch to Docker" banner and Docker files are gone (item 4).
 - Changed - Mallard: unused code left over from its start is gone, and Settings pages open as you last saw them (item 12).
 - Fixed - Mallard: off your home network, tracks now always come as Opus at the bitrate you chose — also over a VPN, the Tailscale app, a public address or someone else's Wi-Fi, which before sent the files themselves over mobile data (item 301).
+- Fixed - Mallard: leaving home, the track queued next, the phone's own list and the tracks kept ahead switch to Opus at once — before, what was already queued or being fetched still came as the files (item 302).
 
 ## v1.6.71
 
