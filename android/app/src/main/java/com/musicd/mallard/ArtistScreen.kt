@@ -228,7 +228,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             if (tab != "about" && a != null && n == 0 && credited.isEmpty() && failed == null && shelf == null) Text("No albums found for \"$name\"", Modifier.parity("artist.empty").fillMaxWidth().padding(vertical = 48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 20.5.sp, textAlign = TextAlign.Center)
         }
         WallBack(onBack)
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks, client = client())
         // The page's ⋯, always (item 155): every album on it played, queued, tagged; Select albums on its Discography.
         else {
             val page = if (albums == null) PageMenu.of(null, null, emptyList(), name) else PageMenu.of(null, null, all.map { it.offset }, name)

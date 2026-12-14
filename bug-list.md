@@ -23,6 +23,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 6. **Mallard parity — Qobuz.** Qobuz in search, the Qobuz album page, tile marks.
 7. **Mallard parity — library management.** Merged albums (list, unmerge, rename), album edit and artwork rescue,
    Remove from Favourites in multi-select.
+   Done (in dev): Merged albums (MergesScreen: list, unmerge; a merged album renames through its page's Edit, which the
+   server sends to the merge), album edit and artwork rescue (AlbumEditSheet, core AlbumEdit) were there; now Remove
+   from Favourites in multi-select too: the ⋯ asks which picks are favourites as it opens and, every one being, offers
+   Remove (`/api/favourites/remove-multi`), as the page's allFav (WallSelect.kt; core FavouriteKey.allIn,
+   FavouriteSelectTest, seen failing).
 8. **Mallard parity — Labels.** The Labels browser and its settings; labels in search.
 9. **Mallard parity — small items.** Smart Picks queue, single-zone mute, radio icon, player rename, sample-rate badge,
    the LMS settings link, share import/export, the random filter sheet, themes.

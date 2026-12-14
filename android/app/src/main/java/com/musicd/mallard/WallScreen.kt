@@ -128,7 +128,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
         WallBack(onBack)
         // Top right: the ⋯ while albums are picked; Focus and Sort on the phone's wall; the random wall's (and a genre's) reshuffle otherwise (the bar's button).
         // …and the page's ⋯ beside it, always (item 155): the wall's albums played, queued, tagged or chosen.
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks, client = client())
         else if (kind == "phone") LibraryPills(local.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true })
         else Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (kind == "random" || kind == "genre") FilledIconButton(onClick = { wall.loaded = false; load(refresh = true) }, enabled = wall.loaded, colors = barDisc(),
