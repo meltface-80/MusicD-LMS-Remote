@@ -48,10 +48,27 @@ sub facetMatch {
 
 sub _num { my $v = shift; return defined $v && $v ne '' ? $v + 0 : undef }
 
+# Lyrion's own library views (LyrionLibraries.pm current, item 295): a sub answering { of => { album id => [view ids] },
+# names => { view id => name } } or undef; set by the plugin's start, by the parity harness per call.
+our $LIBS;
+
+# The views a record's albums are in (a merged set: any part's), each once, in id order.
+sub libsOf {
+	my ($libs, $r) = @_;
+	return [] unless $libs && ref $libs->{of} eq 'HASH';
+	my @ids = ref $r->{partIds} eq 'ARRAY' && @{ $r->{partIds} } ? @{ $r->{partIds} } : ($r->{id});
+	my %in;
+	for my $id (grep { defined $_ && !ref $_ } @ids) { $in{$_} = 1 for @{ $libs->{of}{"$id"} || [] } }
+	return [ sort keys %in ];
+}
+
 # The facet table: [id, label, values(r), sort, order, labels(v)].
 sub facetDefs {
 	my ($now, $labelName, $tagsOf) = @_;
+	my $libs = $LIBS ? $LIBS->() : undef;
 	return [
+		{ id => 'lib', label => 'Lyrion library view', values => sub { libsOf($libs, $_[0]) }, sort => 'count',   # first: Focus layers on it
+			labels => sub { ($libs && $libs->{names}{ $_[0] }) || $_[0] } },
 		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
 		{ id => 'style', label => 'Style', values => sub { ref $_[0]{styles} eq 'ARRAY' ? [ map { "$_" } @{ $_[0]{styles} } ] : [] }, sort => 'count' },   # Discogs' styles (OnlineGenres.pm, item 287)
 		{ id => 'tag', label => 'Tags', values => sub { $tagsOf ? [ map { "$_" } @{ $tagsOf->($_[0]) } ] : [] }, sort => 'count' },   # Mallard's own tags (item 83)
@@ -246,13 +263,15 @@ sub albumOut {
 
 # For the parity test: a page of the wall, and the facets, over [records].
 sub _wall {
-	my ($records, $q, $plays, $now, $labels, $tags) = @_;
+	my ($records, $q, $plays, $now, $labels, $tags, $libs) = @_;
+	local $LIBS = $libs ? sub { $libs } : undef;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
 	my $lab = $labels ? sub { $labels->{ $_[0]{offset} } } : undef;
 	return [ map { albumOut($_) } @{ libraryView($index, $q, $plays, $now, $lab, _tagsBy($tags)) } ];
 }
 sub _facets {
-	my ($records, $plays, $now, $labels, $tags) = @_;
+	my ($records, $plays, $now, $labels, $tags, $libs) = @_;
+	local $LIBS = $libs ? sub { $libs } : undef;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
 	return facets($index, $plays, $now, $labels ? sub { $labels->{ $_[0]{offset} } } : undef, _tagsBy($tags));
 }

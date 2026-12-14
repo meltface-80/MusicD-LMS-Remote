@@ -18,6 +18,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - An artist's Albums and Also appears on follow Lyrion's own roles, as Lyrion and Material file them: an album with two album artists is an album of both, and a guest on a few tracks sees it under Also appears on.
 - Changed - Recently played, Not played in 6 months, the play-count sorts and Smart Picks count Lyrion's own play history too, so music played on Squeezebox players, Jivelite or another skin counts.
 - Fixed - An artist's More on Qobuz / TIDAL no longer lists albums you have under another of their names or with another album artist; its singles and EPs wait behind a switch; and a long press says "I have this album" (undone from "albums you have" below it), in both apps.
+- Added - Focus can start from one of Lyrion's own library views (made in Lyrion or by a plugin) and narrow it with anything else in Focus, in both apps; a bookmarked Focus is already one of Lyrion's library views ("Bookmark: its name"), and Focus now says so.
 
 ## v1.6.71
 

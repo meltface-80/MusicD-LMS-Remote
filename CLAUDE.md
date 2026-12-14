@@ -684,6 +684,10 @@ tags, no automatic releases, no cluttered history.
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
   A fill runs Lyrion's loop: while a view job runs, Lyrion's menu refresh and Extended Browse Modes' initMenus timers are HELD
   and given back after it (`_shielded`, item 289: inside the next fill they failed "database table is locked" on a slow Pi).
+  THE USER'S OWN VIEWS IN FOCUS (item 295, `LyrionLibraries.pm`): facet `lib` (FIRST in the facet table, LAST in every
+  FACET_IDS list), values Lyrion's short view ids, labels their names, albums from library_album read once a minute;
+  Mallard's own `mallard-` views are left out. Views.pm reads it through `$Views::LIBS` (set at start), the server's twin
+  through `deps.libs` (none there); its signature is in Api.pm `_kept` and LyrionViews `_key`. lib/lyrionlibs.test.js.
 - **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
   `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
   is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],
