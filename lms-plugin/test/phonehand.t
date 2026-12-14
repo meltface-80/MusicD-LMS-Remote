@@ -30,7 +30,7 @@ package Slim::Player::Playlist; our @SHUF; sub shuffle { @SHUF ? 1 : 0 } sub shu
 package Slim::Schema; my %F = (11 => 'file:///m/1.flac', 12 => 'file:///m/2.flac', 31 => 'http://radio.example/s');
 	sub find { my (undef, undef, $id) = @_; $F{$id} ? bless({ url => $F{$id} }, 'T') : undef }
 package T; sub url { $_[0]{url} } sub replay_gain { undef } sub replay_peak { undef } sub album { undef }
-package Plugins::MallardHelper::Phones; our %AWAY; sub away { $AWAY{ $_[0] } ? 1 : 0 } sub macFor { '02:6d:aa:bb:cc:dd' } sub okDevice { (shift // '') =~ /^[A-Za-z0-9_.-]{4,80}$/ ? 1 : 0 }
+package Plugins::MallardHelper::Phones; our %AWAY; our %RELAY; sub relayOf { $RELAY{ $_[0] } } sub away { $AWAY{ $_[0] } ? 1 : 0 } sub macFor { '02:6d:aa:bb:cc:dd' } sub okDevice { (shift // '') =~ /^[A-Za-z0-9_.-]{4,80}$/ ? 1 : 0 }
 package Plugins::MallardHelper::Store; sub mirrored { 0 } sub doc { ($settings, 1) }
 package Plugins::MallardHelper::ApiSettings; sub _save { push @saved, $_[0]; $settings = JSON::PP->new->decode(JSON::PP->new->encode({ %{ $settings || {} }, %{ $_[0] } })); 1 }
 package Plugins::MallardHelper::ApiStreamingLib; sub player { undef }
@@ -119,9 +119,34 @@ ok('taking changes nothing in the zone', !grep { $_->[0] =~ /^(?:pause|stop|play
 $prefs{'plugin.mallardhelper:lastZone'} = $R2; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
 ok('the LAST ZONE THAT PLAYED is the one taken from, whichever the phone kept', $code == 200 && $a->{room} eq $R2 && $asked[0][0] eq 'status');
-$prefs{'plugin.mallardhelper:lastZone'} = '02:6d:aa:bb:cc:dd'; @asked = ();
+# THIS PHONE IS ONE ZONE, HOME OR AWAY (item 306): its own player's queue goes with it
+my $ME = '02:6d:aa:bb:cc:dd';
+$prefs{'plugin.mallardhelper:lastZone'} = $ME; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
-ok('the phone\'s OWN player as the last zone: never taken from, the room it asked for instead', $code == 200 && $a->{room} eq $R1);
+ok('the phone\'s OWN player as the last zone: ITS queue goes with it, said to be its own', $code == 200 && $a->{room} eq $ME && ${ $a->{own} }
+	&& join(',', map { $_->{id} } @{ $a->{items} }) eq '11,12,qobuz-777' && $a->{start} == 1 && $a->{ms} == 61250);
+$Slim::Player::Source::MODE{$ME} = 'play'; $status{mode} = 'play'; @asked = ();
+($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
+ok('its own player PLAYING (Lyrion\'s stream to the phone): it plays on, nothing taken', $code == 200 && ${ $a->{none} } && ${ $a->{plays} } && ${ $a->{own} }
+	&& !$a->{items} && @asked == 1);
+$status{mode} = 'pause'; $prefs{'plugin.mallardhelper:lastZone'} = $R2;
+$settings = { transfer => { out => $N } }; @asked = ();
+($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1, own => $Y });
+ok('OWN asked for, Transfer Queue off: This phone\'s own queue all the same (it is no other zone\'s)', $code == 200 && $a->{room} eq $ME && ${ $a->{own} } && @{ $a->{items} } == 3);
+$settings = undef;
+my $mine = delete $phone{$ME}; @timers = (); @asked = (); $Plugins::MallardHelper::Phones::RELAY{$ME} = 1;
+my @got; my %r = Plugins::MallardHelper::ApiPhoneHand::posts(); $r{'phone/take'}->({ device_id => 'phone-1', own => $Y }, sub { @got = @_ });
+ok('its own player not in Lyrion yet, its hello under way: waited for, nothing answered yet', !@got && @timers == 1 && !@asked);
+$phone{$ME} = $mine; my $t = shift @timers; $t->[0]->();
+ok('there a moment later: its queue', $got[0] == 200 && $got[1]{room} eq $ME && @{ $got[1]{items} } == 3);
+delete $phone{$ME}; @got = (); @timers = (); $Plugins::MallardHelper::Phones::RELAY{$ME} = 0;
+$r{'phone/take'}->({ device_id => 'phone-1', own => $Y }, sub { @got = @_ });
+ok('no hello under way: none, at once', $got[0] == 200 && ${ $got[1]{none} } && ${ $got[1]{own} } && !@timers);
+$phone{$ME} = $mine; delete $Slim::Player::Source::MODE{$ME};
+$settings = { transfer => { stopHome => $Y } }; @asked = ();
+($code, $a) = $post->('phone/taken', { device_id => 'phone-1', room => $ME });
+ok('its own list held, Stop Transfer Zone Playing on: This phone\'s own player is never stopped or cleared', $code == 200 && !${ $a->{stopped} } && !@asked);
+$settings = undef;
 $prefs{'plugin.mallardhelper:lastZone'} = 'gone:00'; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
 ok('a last zone Lyrion no longer has: the phone\'s room', $code == 200 && $a->{room} eq $R1);

@@ -752,6 +752,9 @@ tags, no automatic releases, no cluttered history.
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
   re-encodes WAV/ALAC. Player prefs `mp3StreamingMethod 1`, `powerOnResume`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
+  THIS PHONE IS ONE ZONE, HOME OR AWAY (item 306): going away carries This phone's OWN queue (phone/take `own`; core
+  Handover.away), plays on while its player plays, and keeps the phone's own list only while that is newer (`trip`, kept in
+  phone-queue.json, ended once This phone's queue at home holds it). phone/taken never stops or clears the phone's own player.
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
   go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a

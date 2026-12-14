@@ -1921,6 +1921,23 @@ archives of 8 MB — was already in place on both the server and the plugin):
      2 s). bookmarkviews.t (27) and lyrionviews.t (8 more), each seen failing; on a real Lyrion with Material: a view
      saved from the advanced search came in, Mallard's rename and delete reached Lyrion and its prefs, a Mallard bookmark
      was a view before and after a restart, Material's Delete took both kinds' bookmarks away.
+306. **This phone is one zone, home or away, on Lyrion's subnet or not** (owner, 14 Dec: "The phone on WiFi is not the
+     same zone when not on the same subnet. They're two different zones … The away from home zone must also be the same
+     zone whether on the same subnet or not"). Found: This phone had two queues. At home (the saved address answering) it
+     is Lyrion's player for the phone, with Lyrion's queue; away (Mallard's Tailscale: off Wi-Fi, or on a Wi-Fi of another
+     subnet that can't reach Lyrion) it plays the phone's own list (item 143). Going away never carried This phone's own
+     queue: the plugin's take left the phone's own player out (item 220's "never for the phone itself"), so when This phone
+     had played last, leaving home took the OTHER zone that played before it — stopping the phone's music for that zone's
+     queue — and with nothing taken (Transfer Queue off, the app opened already away) away showed the LAST TRIP's list.
+     Done (in dev): going away now carries This phone's own queue (core `Handover.away` decides, HandoverTest seen failing;
+     HomeAway.leave): when This phone played last, its OWN queue goes with it (phone/take, ApiPhoneHand.pm: the phone's own
+     player, waited for while the hello starts it, `own`); This phone's player playing plays on (`plays`: Lyrion's stream to
+     it goes on through the tunnel, nothing taken); a zone's queue still comes as item 219 sets it; with nothing taken, This
+     phone's own queue at home becomes the phone's list — unless that list is NEWER (taken or played away and not yet given
+     home: kept with the list in phone-queue.json, so a restart or a Wi-Fi that came and went keeps it; the trip ends only
+     once This phone's queue at home holds it, and a trip's list not taken up since a restart goes home too). The phone's
+     own player is never stopped or cleared by phone/taken. phonehand.t (7 more, seen failing), nested.t; on a real Lyrion
+     9.1.2: a phone's own queue taken (2 tracks, `own`), "plays on" while it played, taken left it alone.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

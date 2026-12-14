@@ -60,10 +60,13 @@ internal object OwnList : OwnPlayer {
     @Volatile private var pending: Pair<PhoneList, String>? = null
     /** A zone's list taken on going away (item 144): where in it to start, and the zone to tell once the phone holds it. */
     @Volatile private var handed: Pair<Handover.Taken, String>? = null
-    /** The list was taken or played on this trip away (item 219): only then does it go home (Handover.handsBack). */
+    /**
+     * The list was taken or played on this trip away (item 219): only then does it go home (Handover.handsBack), and until
+     * it has, it is NEWER than This phone's queue at home (item 306, [newer]). Kept with the list, so a restart keeps it.
+     */
     @Volatile private var trip = false
 
-    private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode)
+    private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode, val trip: Boolean = false)
     @Volatile private var saved: Saved? = null
     @Volatile private var loaded = false
     private val lock = Any()
@@ -192,11 +195,21 @@ internal object OwnList : OwnPlayer {
 
     /** Home again: the own list (tracks, current one, how far in) if taken or played on this trip, playing or not (item 219). */
     fun handBack(): Triple<List<PhoneItem>, Int, Long>? = onMain {
+        val s = ctx()?.let(::savedNow)   // the trip as kept (a restart away, the list not taken up since: item 306)
         val p = player
-        if (p != null && active && Handover.handsBack(trip, p.mediaItemCount)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null
+        if (p != null && active) { if (Handover.handsBack(trip, p.mediaItemCount)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null }
+        else if (s != null && Handover.handsBack(trip, s.items.size)) Triple(s.items, s.index.coerceIn(0, s.items.size - 1), s.ms) else null
     }
 
-    fun endTrip() { trip = false }   // home again: the next list to go home is the next trip's
+    /** Home again, the list given to This phone's queue at home: the next list to go home is the next trip's. */
+    fun endTrip() {
+        trip = false
+        val c = ctx() ?: return
+        synchronized(lock) { saved?.takeIf { it.trip }?.let { s -> saved = Saved(s.items, s.index, s.ms, s.repeat, s.shuffle, s.gain); io.execute { write(c, saved ?: return@execute) } } }
+    }
+
+    /** The phone's own list is newer than This phone's queue at home (item 306): taken or played away, not yet given home. */
+    fun newer(c: Context): Boolean { savedNow(c); return trip }
 
     // ---- the player's side (main thread) -------------------------------------------------------------------------
 
@@ -208,7 +221,7 @@ internal object OwnList : OwnPlayer {
         pending = null
         val hand = handed?.takeIf { it.first.list === list }
         handed = null
-        trip = true
+        if (hand == null || hand.second != ThisPhone.playerId(Store.deviceId(c))) trip = true   // This phone's own queue carried on (item 306) is no newer
         if (hand != null) shuffle = 0   // in the room's own play order, shuffled already if it was
         val place = OwnPlay.place(kind, active && p.mediaItemCount > 0)
         var items = list.items
@@ -356,15 +369,15 @@ internal object OwnList : OwnPlayer {
         val p = player ?: return
         val c = ctx() ?: return
         if (!active) return
-        val s = Saved(items(p), p.currentMediaItemIndex, p.currentPosition, repeatOf(p), shuffle, gain)
+        val s = Saved(items(p), p.currentMediaItemIndex, p.currentPosition, repeatOf(p), shuffle, gain, trip)
         saved = s; loaded = true
-        io.execute {
-            runCatching {
-                queueFile(c).writeText(JSONObject().put("items", JSONArray(s.items.map { it.json() })).put("index", s.index).put("ms", s.ms)
-                    .put("repeat", s.repeat).put("shuffle", s.shuffle).put("gain", s.gain.json()).toString())
-            }.onFailure { AppLog.line("PHONE", "couldn't keep the phone's list: ${it.message}") }
-        }
+        io.execute { write(c, s) }
     }
+
+    private fun write(c: Context, s: Saved) = runCatching {
+        queueFile(c).writeText(JSONObject().put("items", JSONArray(s.items.map { it.json() })).put("index", s.index).put("ms", s.ms)
+            .put("repeat", s.repeat).put("shuffle", s.shuffle).put("gain", s.gain.json()).put("trip", s.trip).toString())
+    }.onFailure { AppLog.line("PHONE", "couldn't keep the phone's list: ${it.message}") }
 
     private fun savedNow(c: Context): Saved? = synchronized(lock) {
         if (!loaded) {
@@ -373,8 +386,9 @@ internal object OwnList : OwnPlayer {
                 val j = JSONObject(queueFile(c).readText())
                 val a = j.optJSONArray("items") ?: JSONArray()
                 Saved((0 until a.length()).mapNotNull { PhoneItem.parse(a.optJSONObject(it)) }, j.optInt("index", 0), j.optLong("ms", 0),
-                    j.optInt("repeat", 0), j.optInt("shuffle", 0), GainMode.parse(j.optJSONObject("gain")))
+                    j.optInt("repeat", 0), j.optInt("shuffle", 0), GainMode.parse(j.optJSONObject("gain")), j.optBoolean("trip", false))
             }.getOrNull()?.takeIf { it.items.isNotEmpty() }
+            if (saved?.trip == true) trip = true
         }
         saved
     }

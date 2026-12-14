@@ -48,7 +48,7 @@ my @guarded = (
 	['LaterCovers.pm', '_pass'], ['LaterCovers.pm', '$next'], ['Backup.pm', '_tick'], ['Leftovers.pm', '$step'],
 	['FileTags.pm', 'look'], ['FileTags.pm', '$step'], ['Phones.pm', '_sweep'],
 	['LyrionViews.pm', '_step'], ['LyrionViews.pm', '_look'], ['IndexJob.pm', '$look'], ['StreamGenres.pm', '$next'], ['OnlineGenres.pm', '$next'],
-	['ArtStore.pm', '$next'], ['BookmarkViews.pm', 'pass'],
+	['ArtStore.pm', '$next'], ['BookmarkViews.pm', 'pass'], ['ApiPhoneHand.pm', '$look'],
 );
 my $dir = "$FindBin::Bin/../MallardHelper";
 for my $g (@guarded) {
