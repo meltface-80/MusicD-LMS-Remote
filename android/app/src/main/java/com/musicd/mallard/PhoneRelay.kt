@@ -36,8 +36,7 @@ import java.util.concurrent.Executors
  */
 internal class PhoneRelay(
     private val player: ExoPlayer, private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> String?,
-    private val files: MediaSource.Factory, private val bytes: MediaSource.Factory, private val ahead: PhoneAhead,
-    private val kept: (String) -> Boolean,
+    private val files: MediaSource.Factory, private val bytes: MediaSource.Factory, private val ahead: PhoneAhead, private val kept: (String) -> Boolean,
     /** A kept track let go (StreamCache.remove): one that wouldn't play by its id isn't tried from the phone's cache again. */
     private val drop: (String) -> Unit = {},
     /** The server's words for the person (`say`: Lyrion sent no audio, and why), shown by the service. */
@@ -114,6 +113,7 @@ internal class PhoneRelay(
         override fun onPlayerError(error: PlaybackException) {
             if (LocalNow.on) return
             val s = seq()
+            if (com.musicd.mallard.client.PausedLoss.keep(error.errorCode, player.playWhenReady)) { note("track #$s lost its connection while paused (${error.errorCodeName}: ${error.cause?.message}); loaded again at Play", true); return }   // the network changed (item 307)
             val i = player.currentMediaItemIndex
             val fb = fallback.remove(s)
             if (fb != null && i >= 0) {
@@ -200,10 +200,10 @@ internal class PhoneRelay(
         if (channelUp || LocalNow.on || !player.playWhenReady || player.mediaItemCount == 0 || player.hasNextMediaItem()) return
         val cur = currentTrackId() ?: return
         val next = ahead.nextOffline(cur) ?: return
+        val k = CachePlan.heldKey(next, opus(), kept) ?: return   // in whichever form it is held (item 307)
         val s = --ownSeq
         trackIds[s] = next; gainDb[s] = null
-        val asOpus = opus()
-        val item = MediaItem.Builder().setUri(PhoneStream.filePath(next, asOpus)).setMediaId(s.toString()).apply { if (asOpus != null) setMimeType("audio/ogg") }.build()
+        val item = MediaItem.Builder().setUri(PhoneStream.filePath(next, CachePlan.formOf(k))).setMediaId(s.toString()).apply { if (CachePlan.formOf(k) != null) setMimeType("audio/ogg") }.build()
         player.addMediaSource(files.createMediaSource(item))
         playedOwn = true
         note("no word from Lyrion: the next track of its queue from the phone's cache, $next")
@@ -253,17 +253,18 @@ internal class PhoneRelay(
 
     /** Track [c] in form [asOpus], by its id (RelayCommand.byId) or the player's bytes, noted: (source, id when by id, held whole). */
     private fun sourceOf(c: RelayCommand, asOpus: String?): Triple<MediaSource, String?, Boolean> {
-        val held = c.trackId?.let { kept(CachePlan.key(it, asOpus)) } == true
-        val byId = c.byId(held)
-        val path = byId?.let { PhoneStream.filePath(it, asOpus) } ?: PhoneStream.trackPath(playerId, c.seq, asOpus)
+        val hk = c.trackId?.let { CachePlan.heldKey(it, asOpus, kept) }   // the cache first: away any form held, home the file (item 307)
+        val byId = c.byId(hk != null)
+        val f = if (byId != null && hk != null) CachePlan.formOf(hk) else asOpus
+        val path = byId?.let { PhoneStream.filePath(it, f) } ?: PhoneStream.trackPath(playerId, c.seq, asOpus)
         val item = MediaItem.Builder().setUri(path).setMediaId(c.seq.toString())
-            .apply { val m = if (asOpus != null) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
+            .apply { val m = if (f != null) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
         if (byId != null) fallback[c.seq] = bytes.createMediaSource(item.buildUpon().setUri(PhoneStream.trackPath(playerId, c.seq, asOpus)).build())
-        if (byId != null) keys[c.seq] = CachePlan.key(byId, asOpus) else keys.remove(c.seq)
-        forms[c.seq] = asOpus ?: "orig"; adds[c.seq] = c
+        if (byId != null) keys[c.seq] = CachePlan.key(byId, f) else keys.remove(c.seq)
+        forms[c.seq] = f ?: "orig"; adds[c.seq] = c
         (byId ?: c.trackId)?.let { trackIds[c.seq] = it }
         if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
-        return Triple((if (byId != null) files else bytes).createMediaSource(item), byId, held)
+        return Triple((if (byId != null) files else bytes).createMediaSource(item), byId, hk != null)
     }
 
     /** Off or back on Lyrion's subnet (item 302, FormWatch): the tracks queued after the playing one queued again in the new form. */
@@ -371,7 +372,7 @@ internal class PhoneRelay(
                 note("add #${c.seq}: ${if (c.fresh) "fresh" else "next"}, ${if (c.play) "play" else "hold"}, " +
                     (if (byId != null) "track $byId " + (if (held) "from the phone's cache" else "from Lyrion's plugin") + (if (c.startMs > 0) " from ${c.startMs} ms" else "")
                     else "the player's bytes" + (c.trackId?.let { " (track $it" + (if (c.startMs > 0) ", from ${c.startMs} ms, not whole yet)" else ", not cached yet)") } ?: "")) +
-                    (asOpus?.let { " as $it" } ?: "") + ", ${c.mime}, gain ${c.gainDb} dB")
+                    (forms[c.seq]?.takeIf { it != "orig" }?.let { " as $it" } ?: "") + ", ${c.mime}, gain ${c.gainDb} dB")
                 gainDb[c.seq] = c.gainDb
                 if (c.fresh) {
                     if (byId != null && c.startMs > 0) player.setMediaSource(source, c.startMs) else player.setMediaSource(source)
@@ -391,7 +392,7 @@ internal class PhoneRelay(
             }
             "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); adds.clear(); trackIds.clear(); alias.clear(); TrackGain.reset(); publish() }
             "pause" -> player.pause()
-            "resume" -> player.play()
+            "resume" -> { if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) { note("#${seq()} loaded again, over the network the phone has now"); player.prepare() }; player.play() }
             "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }
             "volume", "limit" -> if (RelayVolume.set(c)) pos()
         }

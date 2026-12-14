@@ -172,8 +172,8 @@ data class AheadTrack(val id: String, val title: String = "", val artist: String
  * (Mallard in Lyrion 1.5.33 on), for its cache ahead. [opus]: the Opus form the phone keeps them in (null: the file) — Mallard
  * in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
  */
-fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null): List<AheadTrack> {
-    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks") ?: return emptyList()
+fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null, have: Collection<String> = emptyList()): List<AheadTrack> {
+    val a = getJson(aheadPath(playerId, count, opus, have), 15_000).optJSONArray("tracks") ?: return emptyList()
     return (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val id = o.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
@@ -189,6 +189,10 @@ fun ServerClient.phoneAt(playerId: String, trackId: String, ms: Long, playing: B
     post("/api/phone/at", JSONObject().put("player_id", playerId).put("track_id", trackId).put("ms", ms).put("playing", playing), 15_000)
 }
 
-/** The ahead request: the player, how many, and the form when it is Opus. */
-fun aheadPath(playerId: String, count: Int, opus: String?): String =
-    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + PhoneStream.query(opus)
+/**
+ * The ahead request: the player, how many, the form when it is Opus, and the tracks the phone already holds in a form it
+ * plays ([have], item 307): Mallard in Lyrion makes nothing for those.
+ */
+fun aheadPath(playerId: String, count: Int, opus: String?, have: Collection<String> = emptyList()): String =
+    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + PhoneStream.query(opus) +
+        (if (have.isEmpty()) "" else "&have=" + java.net.URLEncoder.encode(have.joinToString(","), "UTF-8"))

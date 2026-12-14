@@ -26,7 +26,7 @@
     "home": "Default Home Zone",
     "home.note": "If that zone is playing, the queue stays on This phone.",
     "last": "Last playing zone",
-    "info": "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them.",
+    "info": "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play; when This phone played last, its own queue simply goes on with it. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them.",
   };
 
   /** @param {string} s */

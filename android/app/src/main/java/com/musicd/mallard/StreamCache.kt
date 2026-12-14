@@ -26,6 +26,8 @@ object StreamCache {
 
     @Volatile private var cache: SimpleCache? = null
     private val evictor = LruEvictor()
+    /** The ids of the track playing and the tracks ahead (PhoneAhead): let go last when space is needed (item 307). */
+    @Volatile var ahead: Set<String> = emptySet()
 
     @Synchronized
     fun get(c: Context): SimpleCache {
@@ -41,6 +43,9 @@ object StreamCache {
         evictor.maxBytes = gb * GB
         runCatching { evictor.trim(get(c)) }
     }
+
+    /** The key track [id] plays from now, held whole (CachePlan.heldKey: away any form, at home the file), or null. */
+    fun heldKey(c: Context, id: String, want: String?): String? = com.musicd.mallard.client.CachePlan.heldKey(id, want) { complete(c, it) }
 
     /** A track wholly on the phone under [key]. */
     fun complete(c: Context, key: String): Boolean = runCatching {
@@ -62,7 +67,7 @@ object StreamCache {
 
     /**
      * Least recently used first, like Media3's own, but with a limit that can
-     * change while the cache is open (Settings).
+     * change while the cache is open (Settings), and the tracks ahead let go last (CachePlan.evictFirst).
      */
     private class LruEvictor : CacheEvictor {
         @Volatile var maxBytes = 2 * GB
@@ -94,10 +99,11 @@ object StreamCache {
 
         @Synchronized private fun evict(cache: Cache, needed: Long) {
             while (size + needed > maxBytes && spans.isNotEmpty()) {
-                val oldest = spans.first()
+                val order = spans.toList()
+                val oldest = order[com.musicd.mallard.client.CachePlan.evictFirst(order.map { it.key }, StreamCache.ahead).coerceAtLeast(0)]
                 runCatching { cache.removeSpan(oldest) }
                 // Not taken out (already gone from the cache): forget it, or this never ends.
-                if (spans.isNotEmpty() && spans.first() === oldest && spans.remove(oldest)) size -= oldest.length
+                if (spans.remove(oldest)) size -= oldest.length
             }
         }
 

@@ -1938,6 +1938,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
      once This phone's queue at home holds it, and a trip's list not taken up since a restart goes home too). The phone's
      own player is never stopped or cleared by phone/taken. phonehand.t (7 more, seen failing), nested.t; on a real Lyrion
      9.1.2: a phone's own queue taken (2 tracks, `own`), "plays on" while it played, taken left it alone.
+307. **The cache first away, and Play after the network changed while paused** (owner, 14 Dec: the MusicD meets Material
+     1.1.13 report, its changes brought to Mallard where Mallard lacked them). Found: away, a track the phone held only as
+     its FILE (kept ahead at home) was fetched again as Opus over mobile data and made by Lyrion, because the cache was
+     looked up in the away form alone; the cache's LRU could let the coming tracks go first to make room; home again, an Opus
+     kept away still played (home is bit-perfect); paused, a track whose connection the network change dropped was SKIPPED
+     (or, failing later, Play did nothing on the idle player); the phone's own list's failures never reached the app's log.
+     Done (in dev): core `CachePlan.heldKey` — away any form held plays, best first (the file, Opus 256, 128, 96), at home
+     only the file — used by PhoneRelay (by id), its offline carry-on, OwnList and PhoneAhead (never fetched again); the
+     phone tells the plugin which it holds (`/phone/ahead …&have=`, PhoneFiles `_keep` makes nothing for them; `/phone/keep`
+     is sent only the rest); `CachePlan.evictFirst` keeps the playing and coming tracks (StreamCache); `FormChange.again`
+     queues an Opus again as the file at home; `PausedLoss`: a network failure while paused waits, and Lyrion's resume
+     prepares an idle player again; OwnList's failures are written in the app's log. Settings' queue words say This phone
+     keeps its own queue when it played last. CacheFirstTest (seen failing), phonefiles.t (4 more, seen failing). The
+     handover by subnet (1.1.13's section 3) is not Mallard's: off the subnet with Lyrion still reached, This phone stays
+     Lyrion's player (one zone, item 306), so nothing is handed over.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

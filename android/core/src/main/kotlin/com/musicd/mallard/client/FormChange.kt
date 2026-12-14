@@ -17,11 +17,13 @@ object FormChange {
 
     /**
      * Whether a track queued at [path] is to be queued again now that tracks come in [form] (null: the file): it asks for
-     * another form, and isn't played from the phone's cache ([held]: a cache key held whole).
+     * another form, and isn't played from the phone's cache ([held]: a cache key held whole). At home only the file plays
+     * (item 307: home stays bit-perfect), so an Opus queued away is queued again as the file even when held.
      */
     fun again(path: String, form: String?, held: (String) -> Boolean): Boolean {
         val was = of(path) ?: return false
         if (was == (form ?: "orig")) return false
+        if (form == null) return true
         val key = PhoneStream.cacheKey(path)
         return key == null || !held(key)
     }
