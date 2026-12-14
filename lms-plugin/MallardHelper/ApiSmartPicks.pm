@@ -16,6 +16,8 @@ package Plugins::MallardHelper::ApiSmartPicks;
 #                                              (a token), another service's as the engine's row ({ app })
 # Each card's action finds the pick again on its own service (SmartSources.pm): by its id through the helper first.
 # While a server mirrors the store it builds the picks and keeps the settings: the plugin's writes are refused then.
+# With the Smart Picks plugin in Lyrion (item 304, SmartLink.pm) the picks, Why, the Tune, "Not for me" and the settings are
+# that plugin's, through its commands: one set of picks in Material, its app and Mallard.
 
 use strict;
 use utf8;
@@ -24,6 +26,7 @@ use Time::HiRes ();
 use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::SmartBuild;
+use Plugins::MallardHelper::SmartLink;
 use Plugins::MallardHelper::SmartSources;
 use Plugins::MallardHelper::SmartStore;
 
@@ -105,7 +108,7 @@ sub _block {
 	return $done->(400, { error => 'artist required' }) unless length $artist;
 	my $canon = Plugins::MallardHelper::Search::artistKey($artist);
 	return $done->(400, { error => 'unrecognisable artist name' }) unless defined $canon && length $canon;
-	my $removed = Plugins::MallardHelper::SmartBuild::changePicks(sub { Plugins::MallardHelper::SmartStore::block($_[0], $canon, $artist, $_[1]); Plugins::MallardHelper::SmartStore::deleteByCanon($_[0], $canon, $_[1]) });
+	my $removed = Plugins::MallardHelper::SmartLink::on() ? Plugins::MallardHelper::SmartLink::block($artist) : Plugins::MallardHelper::SmartBuild::changePicks(sub { Plugins::MallardHelper::SmartStore::block($_[0], $canon, $artist, $_[1]); Plugins::MallardHelper::SmartStore::deleteByCanon($_[0], $canon, $_[1]) });
 	return $done->(409, { error => 'The Mallard server keeps your Smart Picks while it runs: do this there', server => \1 }) unless defined $removed;
 	$done->(200, { ok => \1, artist => $artist, removed => 0 + $removed });
 }
@@ -136,13 +139,18 @@ sub _setSettings {
 	if (defined $at && !ref $at && grep { $_ eq $at } qw(off library later)) { $patch{smartPicksAddTo} = $at }
 	elsif (exists $q->{auto_add}) { $patch{smartPicksAddTo} = Plugins::MallardHelper::JS::truthy($q->{auto_add}) ? 'library' : 'off' }
 	$patch{smartPicks} = Plugins::MallardHelper::JS::truthy($q->{enabled}) ? \1 : \0 if exists $q->{enabled};
+	if (%patch && Plugins::MallardHelper::SmartLink::on()) {   # the plugin's own settings
+		Plugins::MallardHelper::SmartLink::setSettings(enabled => (exists $patch{smartPicks} ? (${ $patch{smartPicks} } ? 1 : 0) : undef), hour => $patch{smartPicksHour}, addTo => $patch{smartPicksAddTo})
+			or return $done->(502, { error => "Smart Picks didn\x{2019}t answer" });
+		%patch = ();
+	}
 	if (%patch) { Plugins::MallardHelper::ApiSettings::_save(\%patch, $done) or return }
 	$done->(200, { ok => \1, _settingsOut() });
 }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 
-sub _why { my ($q, $done) = @_; my ($hit, $why) = Plugins::MallardHelper::SmartBuild::cacheGet('why'); $done->(200, { why => ($hit ? $why : undef) }, { 'Cache-Control' => 'no-store' }) }
+sub _why { my ($q, $done) = @_; my ($hit, $why) = Plugins::MallardHelper::SmartLink::on() ? (1, Plugins::MallardHelper::SmartLink::why()) : Plugins::MallardHelper::SmartBuild::cacheGet('why'); $done->(200, { why => ($hit ? $why : undef) }, { 'Cache-Control' => 'no-store' }) }
 
 # What the Tune sheet shows, to [cb]: the Tune, each of [names]' More/Never, the listening's genres and decades, the labels.
 sub _view {
@@ -179,9 +187,15 @@ sub _tune {
 # Saved, then today's picks rebuilt — a Tune change adds nothing.
 sub _apply {
 	my ($t, $names, $done) = @_;
-	Plugins::MallardHelper::ApiSettings::_save({ smartPicksTune => $t }, $done) or return;
-	my $r = Plugins::MallardHelper::SmartBuild::rebuild(1);
-	my $b = ${ $r->{building} };
+	my $b;
+	if (Plugins::MallardHelper::SmartLink::on()) {   # the plugin keeps it and rebuilds
+		my $r = Plugins::MallardHelper::SmartLink::setTune($t) or return $done->(502, { error => "Smart Picks didn\x{2019}t answer" });
+		$b = ${ $r->{rebuilding} };
+	}
+	else {
+		Plugins::MallardHelper::ApiSettings::_save({ smartPicksTune => $t }, $done) or return;
+		$b = ${ Plugins::MallardHelper::SmartBuild::rebuild(1)->{building} };
+	}
 	_view($names, sub { $done->(200, { %{ shift() }, ok => \1, rebuilding => ($b ? \1 : \0), note => ($b ? undef : "Saved. Smart Picks is switched off, so nothing is rebuilt until it is on.") }) });
 }
 sub _tuneErr { my $e = shift; ref $e eq 'HASH' ? $e->{message} : "$e" }
