@@ -1288,6 +1288,8 @@ tags, no automatic releases, no cluttered history.
   / 5000 rows, so "Most played" / "Last played" are approximations over recent
   history, NOT all-time, and two albums sharing a title share a bucket. The
   Library sort notes say so — keep any new UI equally honest.
+  IN THE PLUGIN every reader of the log goes through `LyrionHistory::plays($ix)` (item 291): the log, then a row per album
+  for the plays LYRION counted past it (`lyrion:1, n`; playStats counts n, SmartListen takes n >= 4 as an album play).
 - STREAMING ALBUMS' GENRES (item 283, `StreamGenres.pm`, plugin only): Lyrion's TIDAL import files every track under
   "TIDAL", Qobuz's under its genre tree's last step only, and Lyrion's next online import deletes the genres MAI added in a
   rescan. The plugin keeps Lyrion's real ones per extid, asks MAI's own API (its importer's way) for albums with none, drops

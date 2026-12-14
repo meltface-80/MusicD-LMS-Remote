@@ -16,6 +16,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - An artist's Overview on an iPad or phone was empty for any artist with more than one album (the page read the artist's name with the sort button's words on the end).
 - Changed - Apps & radio in the web app is a full screen on every device, with larger words, icons and covers, instead of a narrow card.
 - Fixed - An artist's Albums and Also appears on follow Lyrion's own roles, as Lyrion and Material file them: an album with two album artists is an album of both, and a guest on a few tracks sees it under Also appears on.
+- Changed - Recently played, Not played in 6 months, the play-count sorts and Smart Picks count Lyrion's own play history too, so music played on Squeezebox players, Jivelite or another skin counts.
 
 ## v1.6.71
 

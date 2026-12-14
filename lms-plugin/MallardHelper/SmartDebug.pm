@@ -8,6 +8,7 @@ package Plugins::MallardHelper::SmartDebug;
 
 use strict;
 use utf8;
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::SmartAlgo;
 use Plugins::MallardHelper::SmartListen;
@@ -39,7 +40,7 @@ sub _debug {
 					!_t($c) ? 'unnamed' : $sets->{library}{$c} ? 'already owned' : $sets->{hubs}{$c} ? 'world-famous' : $sets->{blocked}{$c} ? 'blocked' : $sets->{seen}{$c} ? 'shown recently' : undef;
 				};
 				my $tune = Plugins::MallardHelper::SmartBuild::tune();
-				my ($plays) = Plugins::MallardHelper::Store::doc('plays');
+				my $plays = Plugins::MallardHelper::LyrionHistory::plays($ix);   # with Lyrion's own plays (item 291)
 				my $seeds = Plugins::MallardHelper::SmartListen::seeds($ix->{records}, ref $plays eq 'ARRAY' ? $plays : [], $hubs,
 					Plugins::MallardHelper::SmartBuild::_now(), $tune, Plugins::MallardHelper::SmartAlgo::SEED_COUNT)->{seeds};
 				my (@seedMbids, %seedName);

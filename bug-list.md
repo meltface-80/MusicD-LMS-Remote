@@ -1659,6 +1659,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Lyrion keeps playCount and lastPlayed per track in tracks_persistent, bumped when a stream opens (Song.pm:656-657, the
      gapless pre-open included). Facts.pm already reads SUM(playcount) and MAX(lastplayed), and Rows::stampFacts drops them.
      To do: use Lyrion's numbers per album, either beside Mallard's log or in its place (to choose), and read them by album id, not title.
+     Done (in dev), BESIDE the log (chosen: the log keeps what Lyrion can't count, a service's tracks while the plugin watches):
+     LyrionHistory.pm reads Lyrion's plays per ALBUM ID (SUM playcount, MAX lastplayed, once a minute) and every reader of the log
+     gets, after it, one row per album for the plays Lyrion counted past the log's own for that title (Mallard's plays are in
+     both, so the larger count wins), dated Lyrion's last play. The play sorts count it n times; Smart Picks counts an album
+     with 4 track plays or more in Lyrion as one album play at its last (Lyrion keeps no sittings). lyrionhistory.t,
+     lib/lyrionplays.test.js (Views/SmartListen twins). On a real Lyrion, plays written straight into tracks_persistent (as a
+     Squeezebox's would be): the two albums appeared in Recently played, led the plays sort and left Not played in 6 months;
+     with the rows taken out, Recently played was empty and every album read as unplayed.
 292. **The artist page's Overview is empty on an iPad** (same feedback: tabs Overview / Discography / About, Overview always
      empty; a Mac shows the biography and linked groups, then the albums). Confirmed: artist-page.js reads the artist's name
      from the count bar (`N albums · Name`), and the sort pill ("Newest first ▾") is appended into that same bar, so for an

@@ -9,6 +9,7 @@ package Plugins::MallardHelper::ApiLive;
 # Kept in the store's "live-playlists"; changes refused while a server mirrors the store.
 
 use strict;
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::LivePlaylists;
 use Plugins::MallardHelper::Store;
@@ -21,14 +22,14 @@ sub _id { 'lp_' . _b36(int(time() * 1000)) . join('', map { (0 .. 9, 'a' .. 'z')
 sub _b36 { my $n = shift; my $s = ''; do { $s = (0 .. 9, 'a' .. 'z')[ $n % 36 ] . $s; $n = int($n / 36) } while $n; $s }
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _int { my ($v, $d) = @_; my ($n) = ('' . ($v // '')) =~ /^\s*([-+]?\d+)/; defined $n && $n ? 0 + $n : $d }   # parseInt(v) || d
-sub _plays { my ($p) = Plugins::MallardHelper::Store::doc('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log with Lyrion's own plays (item 291)
 
 sub rows { my ($d, $rev) = Plugins::MallardHelper::Store::doc('live-playlists'); (Plugins::MallardHelper::LivePlaylists::rowsOf($d, \&_id, int(time() * 1000)), $rev) }
 
 # [rec]'s albums in its own order, through the Library's view.
 sub albumsOf {
 	my ($ix, $rec) = @_;
-	my $view = eval { Plugins::MallardHelper::Views::libraryView($ix, $rec->{view}, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) } || [];
+	my $view = eval { Plugins::MallardHelper::Views::libraryView($ix, $rec->{view}, _plays($ix), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) } || [];
 	return Plugins::MallardHelper::LivePlaylists::ordered($view, $rec);
 }
 

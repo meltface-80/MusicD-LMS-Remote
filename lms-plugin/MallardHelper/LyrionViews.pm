@@ -20,6 +20,7 @@ package Plugins::MallardHelper::LyrionViews;
 use strict;
 use Time::HiRes ();
 use Digest::MD5 ();
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Nested;
@@ -191,7 +192,7 @@ sub _key {
 
 sub _viewOf {
 	my $ix = shift;
-	my ($plays) = Plugins::MallardHelper::Store::view('plays');
+	my $plays = Plugins::MallardHelper::LyrionHistory::plays($ix);   # with Lyrion's own plays (item 291)
 	my $tagsFor = Plugins::MallardHelper::ApiTags::tagsFor();
 	return sub {
 		my $v = shift;
