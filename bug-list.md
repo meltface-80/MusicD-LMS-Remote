@@ -1705,6 +1705,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      notification` to the skin's page (a forward showed each twice, on both skins). On a real Lyrion with stock Material,
      with the fork and with none: Listen Later's home row listed and filled, 36 action sections, a plugin's message shown
      once on each skin, no console errors. frommaterial.t (23), lib/skinnames.test.js (10).
+     Step 3: Mallard's look as the skin's default — themes "Mallard" (dark, public/style.css's hifi tokens) and "Mallard
+     (Light)" (Brass light), first in Material's theme list (Automatic follows the system between them), the brass colour
+     "mallard" (dark brass under any light theme, chosen at the root by the theme stylesheet in use), Manrope everywhere
+     Material says Roboto and Young Serif ready for titles (the web app's own font files), and Lyrion's settings and help
+     pages inside the skin in the same theme, ground and fonts. Material's own themes and colours all stay. On a real
+     Lyrion: a fresh browser opens in Mallard dark; light and dark, phone and desktop, settings pages, no console errors.
+     lib/skinnames.test.js (11).
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
