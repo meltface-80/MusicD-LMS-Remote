@@ -9,6 +9,8 @@ package Plugins::MallardHelper::SmartBuild;
 # not building, the day not tried unless forced — and NO SERVER MIRRORING THE STORE (then the server builds; the plugin
 # writes nothing it keeps). A rebuild asked for mid-build is done when it ends (smartAgain). The clock: every 10 minutes
 # once the hour (smartPicksHour, 4 by default) is reached; no player or no library defers without marking the day.
+# WITH THE SMART PICKS PLUGIN (item 304, SmartLink.pm) the picks, the Tune and the settings are that plugin's: this builds
+# nothing, and what it is asked for comes from there.
 
 use strict;
 use Plugins::MallardHelper::LyrionHistory;
@@ -26,6 +28,7 @@ use Plugins::MallardHelper::Settings;
 use Plugins::MallardHelper::SmartAlgo;
 use Plugins::MallardHelper::SmartCache;
 use Plugins::MallardHelper::SmartFetch;
+use Plugins::MallardHelper::SmartLink;
 use Plugins::MallardHelper::SmartListen;
 use Plugins::MallardHelper::SmartSources;
 use Plugins::MallardHelper::SmartStore;
@@ -45,20 +48,25 @@ my (%mbids, $cache, $saveDue);
 sub _now { int(Time::HiRes::time() * 1000) }
 sub _note { $log->info("mallard smart picks: " . shift) if $log }
 sub _settings { my ($s) = Plugins::MallardHelper::Store::doc('settings'); ref $s eq 'HASH' ? $s : {} }
-sub enabled { Plugins::MallardHelper::Settings::enabled(_settings(), 'smartPicks') }
-sub hour { my $h = _settings()->{smartPicksHour}; my $c = $h; my $n = defined $c && !ref $c && "$c" =~ /^\s*([+-]?[0-9]+)/ ? 0 + $1 : undef; defined $n && $n >= 0 && $n <= 23 ? $n : HOUR_DEFAULT }   # parseInt
-sub addTo { Plugins::MallardHelper::SmartSources::addToOf(_settings()) }
-sub tune { Plugins::MallardHelper::SmartTune::load(_settings()->{smartPicksTune}) }
+sub _linked { Plugins::MallardHelper::SmartLink::on() ? Plugins::MallardHelper::SmartLink::settings() || {} : undef }
+sub enabled { my $l = _linked(); return $l->{enabled} ? 1 : 0 if $l; Plugins::MallardHelper::Settings::enabled(_settings(), 'smartPicks') }
+sub hour { my $l = _linked(); my $h = $l ? $l->{hour} : _settings()->{smartPicksHour}; my $c = $h; my $n = defined $c && !ref $c && "$c" =~ /^\s*([+-]?[0-9]+)/ ? 0 + $1 : undef; defined $n && $n >= 0 && $n <= 23 ? $n : HOUR_DEFAULT }   # parseInt
+sub addTo { my $l = _linked(); Plugins::MallardHelper::SmartSources::addToOf($l ? { smartPicksAddTo => $l->{addTo} } : _settings()) }
+sub tune { Plugins::MallardHelper::SmartTune::load(Plugins::MallardHelper::SmartLink::on() ? Plugins::MallardHelper::SmartLink::tune() : _settings()->{smartPicksTune}) }
 sub building { $building ? 1 : 0 }
 sub dayKey { my @t = localtime(shift // time()); sprintf '%04d-%02d-%02d', $t[5] + 1900, $t[4] + 1, $t[3] }
 sub _player { my ($c) = grep { $_ } Slim::Player::Client::clients(); $c ? $c->id : '' }
 
 # --- the store's picks (a change only while no server mirrors it) ---
-sub picksDoc { my ($d, $rev) = Plugins::MallardHelper::Store::doc('smart-picks'); (Plugins::MallardHelper::SmartStore::load($d), $rev) }
+sub picksDoc {
+	return (Plugins::MallardHelper::SmartStore::load(Plugins::MallardHelper::SmartLink::picks()), 0) if Plugins::MallardHelper::SmartLink::on();
+	my ($d, $rev) = Plugins::MallardHelper::Store::doc('smart-picks');
+	(Plugins::MallardHelper::SmartStore::load($d), $rev);
+}
 # [change] made to the picks document, kept: its answer (undef when a server mirrors, or a newer copy met three times).
 sub changePicks {
 	my $change = shift;
-	return undef if Plugins::MallardHelper::Store::mirrored();
+	return undef if Plugins::MallardHelper::Store::mirrored() || Plugins::MallardHelper::SmartLink::on();   # the plugin's store is changed by its commands
 	for (1 .. 3) {
 		my ($all, $rev) = picksDoc();
 		my $r = $change->($all, _now());
@@ -175,6 +183,7 @@ sub resolveAlbum {
 # ONE gate: on, no server mirroring, not building, the day not tried unless [force]. True when a build started.
 sub kick {
 	my ($day, $force) = @_;
+	return Plugins::MallardHelper::SmartLink::kick() if Plugins::MallardHelper::SmartLink::on();
 	return 0 unless enabled() && !Plugins::MallardHelper::Store::mirrored();
 	$day ||= dayKey();
 	return 0 if $building;
@@ -186,6 +195,7 @@ sub kick {
 # Today's set discarded and built again; while a build runs, once it ends.
 sub rebuild {
 	my $t = shift;
+	return Plugins::MallardHelper::SmartLink::rebuild($t) if Plugins::MallardHelper::SmartLink::on();
 	return { ok => \1, building => \0 } unless enabled();
 	if ($building) { $again = $t || $again eq 'tuned' ? 'tuned' : 'again'; return { ok => \1, building => \1 } }
 	my $day = dayKey();
@@ -324,6 +334,7 @@ sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time(
 sub _tick {
 	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick);
+	return if Plugins::MallardHelper::SmartLink::on();   # the plugin builds on its own clock
 	return unless enabled() && length _player();
 	return if (localtime)[2] < hour();
 	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; kick(dayKey(), 0) if $ix && @{ $ix->{records} || [] } });

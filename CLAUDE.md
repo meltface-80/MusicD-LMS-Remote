@@ -2027,6 +2027,9 @@ tags, no automatic releases, no cluttered history.
   (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
   build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
   Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).
+  WITH THE OWNER'S SMART PICKS PLUGIN (meltface-80/Smart-Picks; item 304, `SmartLink.pm`): while Lyrion runs it (`smartpicks api`
+  set 1+) the picks, Why, Tune, "Not for me" and settings are ITS, through its commands; the plugin builds nothing then. Its
+  commands are the contract: change them there (a new set number), never read its files.
 - "Already owned" means the WHOLE collection, not `index.records` (v1.0.66,
   owner decision). `smartLibraryArtists()` folds in the streaming service's own
   favourites and this app's favourites, because an album favourited in Qobuz

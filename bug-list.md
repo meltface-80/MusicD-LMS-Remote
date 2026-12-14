@@ -1896,6 +1896,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      changes nothing, and taking a heart off deletes EVERY entry in Lyrion's Favorites that is that album, by its own text
      (Lyrion's match is exact). Never inside Lyrion's work (Nested), never while a server mirrors the store. favsync.t (34,
      seen failing); on a real Lyrion: added and removed with Lyrion's own commands, Mallard's heart on and off, no echo.
+304. **Smart Picks as one with the Smart Picks plugin** (owner, 14 Dec: "if a user installs my smart picks plugin which is
+     available separately then they should work together as one"; chosen: commands added to that plugin, Mallard uses
+     them whenever it is there). Done (in dev): the Smart Picks plugin's `smartpicks api|picks|kick|rebuild|block|why|tune|
+     settings|import` (meltface-80/Smart-Picks, t/70-cli.t); SmartLink.pm — while Lyrion runs it (set 1 or newer, looked at
+     once a minute) Mallard builds nothing of its own (SmartBuild kick and the clock), and the cards, Why these picks, the
+     Tune, "Not for me" and the settings (and the feature switch the apps read) are the plugin's, so Material's Home list,
+     its app and Mallard show one set of picks. Play, add and Listen Later stay Mallard's. The first time, Mallard's "Not
+     for me" list and what it showed lately join the plugin's, with its Tune where the plugin keeps none and its hour and
+     adding choice where the plugin's are as installed — once. Without it, everything is Mallard's own as before.
+     smartlink.t (19, seen failing); on a real Lyrion with both plugins: settings, block, Tune and the picks through Mallard
+     landed in the plugin's own store.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
