@@ -124,6 +124,8 @@
   [data-palette="hifi"] .home-unheard-tile:hover .unheard-art { background: var(--accent-soft); }
   [data-palette="hifi"] .home-unheard-tile:hover .unheard-glyph { color: var(--accent-text); }
 }
+[data-palette="hifi"] .home-tm-tile.is-on .unheard-art { background: var(--accent-soft); border-style: solid; }
+[data-palette="hifi"] .home-tm-tile.is-on .unheard-glyph { color: var(--accent-text); }
 
 /* Smart Picks on Home: the same flat tile. */
 [data-palette="hifi"] .home-carousel .pick-card { width: calc(144px * var(--ui-tile, 1)); }   /* the carousel's column, as its other tiles (item 207) */

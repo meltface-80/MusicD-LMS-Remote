@@ -25,6 +25,8 @@ import com.musicd.mallard.client.bookmarks
 import com.musicd.mallard.client.markTiles
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.TimeMachine
+import com.musicd.mallard.client.timeMachine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,6 +80,8 @@ internal object HomeKept {
     /** Its New Releases (this week's, item 39), and that list's token. */
     val lbNew = mutableStateListOf<AppRow>()
     var lbNewPage by mutableStateOf<String?>(null)
+    /** Audio Time-Machine's ways to play for this room (item 311, HomeTimeMachine.kt): none while Lyrion hasn't the plugin. */
+    var timeMachine by mutableStateOf(TimeMachine.NONE)
     /** The plugins' pages added to Home (item 270: a long press on a Qobuz tab), as named, and each one's albums and their page's token. */
     val apps = mutableStateListOf<com.musicd.mallard.client.HomeApp>()
     val appRows = androidx.compose.runtime.mutableStateMapOf<String, List<AppRow>>()
@@ -103,9 +107,15 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); bookmarks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null; appRows.clear(); appPages.clear()
+        picks.clear(); bookmarks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null; appRows.clear(); appPages.clear(); timeMachine = TimeMachine.NONE
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
+    }
+
+    /** Audio Time-Machine read for [zone]'s player and kept; null (what was shown stays) when it can't be. */
+    suspend fun timeMachineRead(client: ServerClient, zone: String): TimeMachine? {
+        if (zone.isEmpty()) return null
+        return withContext(Dispatchers.IO) { runCatching { client.timeMachine(zone) }.getOrNull() }?.also { timeMachine = it }
     }
 
     /** Not played read again on the next visit (Settings → Home Screen → Singles on Home moved: item 286). */
@@ -181,6 +191,8 @@ internal object HomeKept {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbFeed("lbnew", NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
                 if (got != null) { same(lbNew, got.rows); lbNewPage = got.page }
             }
+            // Audio Time-Machine (item 311): for this room's player; kept as it was when the server can't say (an old one: no row)
+            scope.launch { timeMachineRead(client, NativeShell.zone) }
             // Each plugin's page added to Home (item 270), read after the layout names them
             scope.launch { layoutRead.await(); for (a in apps.toList()) scope.launch { appRow(client, a.id) } }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
