@@ -1653,6 +1653,43 @@ archives of 8 MB — was already in place on both the server and the plugin):
      and a miss rests a week, then a month, then three months (ArtStore `missN` beside `misses`; an older index's miss counts
      as one). The first sweep still asks once per coverless album, at most one every 3 s. artsweep.t (+17; the old module
      fails), nested.t (+1); on a real Lyrion with a MAI stand-in, 8 albums asked 3.0 s apart, then resting.
+291. **Plays from Lyrion's own history** (owner, 14 Dec, a user's feedback PDF: "use Lyrion's play data, not only Mallard's",
+     plays on Squeezebox hardware and Jivelite must count). Smart Picks, Not played in 6 months, Recently played and the play
+     sorts read only Mallard's own `plays` document (Plays.pm, a 2.5 s poll; nothing while a server mirrors; matched by title).
+     Lyrion keeps playCount and lastPlayed per track in tracks_persistent, bumped when a stream opens (Song.pm:656-657, the
+     gapless pre-open included). Facts.pm already reads SUM(playcount) and MAX(lastplayed), and Rows::stampFacts drops them.
+     To do: use Lyrion's numbers per album, either beside Mallard's log or in its place (to choose), and read them by album id, not title.
+292. **The artist page's Overview is empty on an iPad** (same feedback: tabs Overview / Discography / About, Overview always
+     empty; a Mac shows the biography and linked groups, then the albums). Confirmed: artist-page.js reads the artist's name
+     from the count bar (`N albums · Name`), and the sort pill ("Newest first ▾") is appended into that same bar, so for an
+     artist with more than one album the name read is "NameNewest first ▾" and nothing is found. page-menu.js parses it
+     the same way. To do: pass the name, or read `.count-text` alone, in both places.
+293. **Albums and Appearances by Lyrion's roles** (same feedback: an album with ALBUMARTIST "Pat Metheny; Brad Mehldau" is an
+     Album for both in Material and an Appearance for Larry Grenadier; Mallard makes it Metheny's album and Mehldau's
+     Appearance). Mallard decides from the `artist` string split; Lyrion files each contributor's roles per album
+     (contributor_album) and groups them in Releases.pm: ALBUMARTIST, or ARTIST with no album artist, → Albums;
+     TRACKARTIST → Appearances; COMPOSER → Compositions. To do: read the roles (`albums artist_id: … tags:…` with role ids,
+     or the plugin's own query) and group as Releases.pm does, in both apps.
+294. **More from Qobuz repeats the library's albums** (same feedback; the user doesn't use Online Music Integration). The owned
+     check is an exact artist-and-title key (Discography.pm keyOf/missing), so an edition or a differently spelled artist
+     comes back as "missing". Asked for: a filter for singles (and EPs), and a manual match ("this is that album"), as in
+     Soundsquatch.
+295. **Lyrion's library views in Focus** (same feedback). Mallard writes its own Tag:/Bookmark: views (LyrionViews.pm) and
+     reads none of the user's. Asked for: choose one of Lyrion's views in Focus, layer Focus's choices on top of it, and save
+     a Focus as a Lyrion library view. (Lyrion: `libraries` lists them; `library_id:` filters every library query; a
+     player's view is `playerpref libraryId`.)
+296. **The Apps sheet is squeezed, and some apps don't work** (same feedback). The sheet is a 720px card with 15px rows.
+     To do: give it the full screen on a phone, as Mallard's own screens, and find which apps fail (the PDF doesn't name them).
+297. **Random Mix, Don't Stop The Music and Dynamic Playlists** (same feedback: support the plugins that aren't apps, and show
+     the user's existing Dynamic Playlists). Lyrion: `randomplay tracks|albums|contributors|year|works|disable`
+     (+ genres), `playerpref plugin.dontstopthemusic:provider` per player, `dynamicplaylist playlists` /
+     `playlist play playlistid: …` (Dynamic Playlist Creator has no commands of its own; its lists appear in Dynamic
+     Playlists'). Mallard's own radio hides while DSTM is enabled (Radio.pm).
+298. **A Mallard skin for Lyrion: Material's functions, Mallard's look** (owner, 14 Dec). A second skin beside stock
+     Material: upstream Material's source renamed by a script (folder, modules, commands, prefs, URLs, browser storage),
+     Mallard's tokens, fonts and component styles on Material's own components, every Material function kept, nothing
+     stored of its own, other plugins' Material integrations read from whichever Material is installed. Audit done
+     (sent 14 Dec); waiting on the owner's decisions D1–D5 before any code.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
