@@ -688,6 +688,12 @@ tags, no automatic releases, no cluttered history.
   FACET_IDS list), values Lyrion's short view ids, labels their names, albums from library_album read once a minute;
   Mallard's own `mallard-` views are left out. Views.pm reads it through `$Views::LIBS` (set at start), the server's twin
   through `deps.libs` (none there); its signature is in Api.pm `_kept` and LyrionViews `_key`. lib/lyrionlibs.test.js.
+- **Lyrion's own mixes** (item 297; plugin `Mixes.pm` + `ApiMixes.pm`, GET/POST /api/lms/player/<id>/mixes): Random Mix
+  (`randomplay track|contributor|album|year|disable`, `randomplayisactive`) and the Dynamic Playlists plugin
+  (`dynamicplaylist playlists|isactive`, `playlist play playlistid:|stop`; one with parameters is left to Lyrion), at the
+  top of the Dynamic Playlists screen: web `lyrion-mixes.js` (watches #lp-body), Mallard `LyrionMixes.kt` + core `Mixes.kt`,
+  the same words (lib/lyrionmixes.test.js = MixesTest). Each command is asked `can` first: Lyrion closes on one it can't
+  dispatch. Don't Stop The Music is each player's setting (ApiPlayers dstm), not here.
 - **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
   `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
   is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],

@@ -1724,6 +1724,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (+ genres), `playerpref plugin.dontstopthemusic:provider` per player, `dynamicplaylist playlists` /
      `playlist play playlistid: …` (Dynamic Playlist Creator has no commands of its own; its lists appear in Dynamic
      Playlists'). Mallard's own radio hides while DSTM is enabled (Radio.pm).
+     Done (in dev): the Dynamic Playlists screen opens with "From Lyrion" in both apps: Random Mix's four modes (Songs,
+     Artists, Albums, Years) and the Dynamic Playlists plugin's lists by category, each started on the chosen room, the one
+     playing marked, with Stop. A list that asks for choices (a genre, a year) is counted and left to Lyrion. Nothing shows
+     for a plugin Lyrion hasn't got. The plugin: Mixes.pm + ApiMixes.pm (GET/POST /api/lms/player/<id>/mixes); web
+     lyrion-mixes.js; Mallard LyrionMixes.kt + core Mixes.kt. Don't Stop The Music was already in each player's settings
+     (both apps). mixes.t, lib/lyrionmixes.test.js, MixesTest.
 298. **A Mallard skin for Lyrion: Material's functions, Mallard's look** (owner, 14 Dec). A second skin beside stock
      Material: upstream Material's source renamed by a script (folder, modules, commands, prefs, URLs, browser storage),
      Mallard's tokens, fonts and component styles on Material's own components, every Material function kept, nothing
