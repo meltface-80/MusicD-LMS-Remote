@@ -9,6 +9,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 - Changed - Test builds now lead to plugin v1.6.72 and Mallard app v0.7.11.
 - Added - The Mallard skin's first step: Lyrion's Material skin (6.5.2) built into the plugin under names of its own, so it runs beside Material, or your own Material, without touching it, its settings or what it keeps in the browser. Hidden from Lyrion's skin list while it is built (at /xmallard/), and still Material's look.
+- Added - The Mallard skin shows what other plugins add to Material (Listen Later's home row and actions, and any other plugin's rows, actions and page additions), read from whichever Material you have installed, stock or your own, and nothing when there is none.
 
 ## v1.6.71
 

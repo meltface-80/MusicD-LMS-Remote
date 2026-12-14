@@ -11,7 +11,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui, interactive-widget=resizes-content">
   <link href="html/font/font.css?r=202512" rel="stylesheet">
-  <link href="html/css/lib.min.css?r=6.5.2-2138b022" rel="stylesheet">
+  <link href="html/css/lib.min.css?r=6.5.2-28dd1b6a" rel="stylesheet">
   [% PERL %]
   my $version=Plugins::MallardHelper::Skin::Plugin->getPluginVersion();
   my $windowTitle=Plugins::MallardHelper::Skin::Plugin->getWindowTitle();
@@ -219,7 +219,7 @@
   print("const LMS_3RDPARTY_HOME_EXTRA=$homeExtra;");
   print("</script>\n");
   [% END %]
-  <script src="html/js/material.min.js?r=6.5.2-2138b022"></script>
+  <script src="html/js/material.min.js?r=6.5.2-28dd1b6a"></script>
   [% PERL %]
   my $ua=$stash->get("userAgent");
   my $query=$stash->get("url_query");
@@ -236,10 +236,10 @@
   <script type="text/javascript">
    function loadOtherFiles() {
      var script = document.createElement("script");
-     script.src = "html/js/material-deferred.min.js?r=6.5.2-2138b022";
+     script.src = "html/js/material-deferred.min.js?r=6.5.2-28dd1b6a";
      document.body.appendChild(script);
      var link = document.createElement("link");
-     link.href = "html/css/lib-deferred.min.css?r=6.5.2-2138b022";
+     link.href = "html/css/lib-deferred.min.css?r=6.5.2-28dd1b6a";
      link.rel = "stylesheet";
      document.body.appendChild(link);
    }

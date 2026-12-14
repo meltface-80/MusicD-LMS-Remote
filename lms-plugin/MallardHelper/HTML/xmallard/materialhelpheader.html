@@ -4,13 +4,13 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=[% LOCALE %]"/>
   <link rel="stylesheet" type="text/css" href="[% webroot %]html/font/font.css?r=49"/>
-  <link rel="stylesheet" type="text/css" href="[% webroot %]skin.css?r=6.5.2-2138b022" />
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022"/>
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]skin.css?r=6.5.2-28dd1b6a" />
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/themes/dark.min.css?r=6.5.2-28dd1b6a"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.min.css?r=6.5.2-28dd1b6a"/>
   [% IF mobileBrowser %]
 	<meta name="viewport" content="width=device-width">
   [% ELSE %]
-  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/classic-skin/scrollbars.min.css?r=6.5.2-2138b022"/>
+  <link rel="stylesheet" type="text/css" href="[% webroot %]html/css/classic-skin/scrollbars.min.css?r=6.5.2-28dd1b6a"/>
   [% END %]
   <script src="[% webroot %]html/lib/mousetrap.min.js?r=a4098"></script>
   <script>
@@ -26,24 +26,24 @@
   let themeName = t.join('-');
 
   if (undefined!=theme && (theme.startsWith('light') || theme.indexOf("/light/")>=0)) {
-    document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/themes/light.min.css?r=6.5.2-2138b022";
+    document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-28dd1b6a']").href = "[% webroot %]html/css/themes/light.min.css?r=6.5.2-28dd1b6a";
   } else if (undefined!=themeName && themeName!='dark') {
     if (themeName.startsWith("user:")) {
-      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "/xmallard/usertheme/" + themeName.substring(5) + "?r=6.5.2-2138b022";
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-28dd1b6a']").href = "/xmallard/usertheme/" + themeName.substring(5) + "?r=6.5.2-28dd1b6a";
     } else {
-      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/themes/"+themeName+".min.css?r=6.5.2-2138b022";
+      document.querySelector("link[href='[% webroot %]html/css/themes/dark.min.css?r=6.5.2-28dd1b6a']").href = "[% webroot %]html/css/themes/"+themeName+".min.css?r=6.5.2-28dd1b6a";
     }
   }
 
   let col = window.localStorage.getItem("lms-mallard::color");
   if ('blue'!=col && undefined!=col) {
     if (col.startsWith("user:")) {
-      document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022']").href = "/xmallard/usercolor/" + col.substring(5) + "?r=6.5.2-2138b022";
+      document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-28dd1b6a']").href = "/xmallard/usercolor/" + col.substring(5) + "?r=6.5.2-28dd1b6a";
     } else {
      if (col=='from-cover') {
       col='bluegrey';
      }
-     document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-2138b022']").href = "[% webroot %]html/css/colors/"+col+".min.css?r=6.5.2-2138b022";
+     document.querySelector("link[href='[% webroot %]html/css/colors/blue.min.css?r=6.5.2-28dd1b6a']").href = "[% webroot %]html/css/colors/"+col+".min.css?r=6.5.2-28dd1b6a";
     }
   }
   Mousetrap.bind('esc', function() { document.bus.$emit('esc') });
