@@ -63,7 +63,7 @@ sub artistAlbums {
 	};
 	my $isCredited = sub { my $al = shift; my $said = $lyrion->($al);
 		(defined $said && $said == 0) || (grep { _keyOf($_) eq $key } @{ $al->{artistNames} || [] })
-		|| (length $norm && index(Plugins::MallardHelper::Search::normalize($al->{subtitle} // ''), $norm) >= 0) };
+		|| (length $norm && index(' ' . Plugins::MallardHelper::Search::normalize($al->{subtitle} // '') . ' ', " $norm ") >= 0) };   # whole words: "Black Sabbath" holds "abba"
 	my (@primary, %primary, @featured, %featured);   # offsets in the order first set, as a JavaScript Map
 	my $set = sub { my ($list, $has, $rec) = @_; push @$list, $rec->{offset} unless exists $has->{ $rec->{offset} }; $has->{ $rec->{offset} } = $rec };
 	for my $al (@{ _shown($index) }) {
