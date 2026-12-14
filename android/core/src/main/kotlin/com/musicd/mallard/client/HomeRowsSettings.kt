@@ -18,7 +18,9 @@ object HomeRowsSettings {
     val TITLES: Map<String, String> = linkedMapOf(
         "bookmarks" to "Bookmarks",   // the Library's bookmarks (item 183), the first switch, hidden while there are none
         "unplayed" to "Not played in 6 months", "history" to "Recently played", "favourites" to "Favourites", "phone" to "Music on Phone", "downloads" to "Downloads", "picks" to "Smart Picks",
-        "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
+        "random" to "Random albums",
+        "timemachine" to "Audio Time-Machine",   // Audio Time-Machine's ways to play (its LMS plugin, item 311), hidden without it
+        "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
         "later" to "Listen Later", "wishlist" to "Wish List",   // Listen Later's (its LMS plugin), hidden while empty
         "lbforyou" to "ListenBrainz For You",   // ListenBrainz Fresh Releases' For You (its LMS plugin), hidden while empty
         "lbnew" to "ListenBrainz New Releases")   // the same plugin's This Week (bug-list item 39), hidden while empty; named apart from Qobuz's New Releases (item 274)

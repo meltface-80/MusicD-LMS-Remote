@@ -1993,6 +1993,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (resumesInPlace), never restarting the track (away, a wait for its Opus). phoneplay.t (25; each rule broken once
      fails); a real Lyrion: paused, the channel gone, Play from Lyrion, a new channel told "resume", the track not
      restarted; reported playing, the next channel told nothing.
+311. **Audio Time-Machine on Home** (owner, 14 Dec: "I see mallards integrated Audio Time machine has been removed (iirc). I
+     added the separate ATM plugin, but the UI is missing from the home screen of mallard"). Mallard never had it built in
+     (nothing in the code or its history): Audio Time-Machine has always been the owner's own Lyrion plugin, reachable in
+     Mallard's Apps, never on Home. Done (in dev): a Home row, "Audio Time-Machine" (after Random albums, its own switch in
+     Settings → Home Screen, left out there while Lyrion hasn't the plugin: Settings.pm %ROW_PLUGIN), of its ways to play —
+     On This Day, Time-Travel Drift, its five era stations, a random chart — each a tile with the Random Album's brass disc,
+     the one playing lit and a Stop after them while it plays; a tap starts it on the room through the plugin's own commands
+     (`audiotimemachine otd_play|drift_play|station|random|stop|status`; TimeMachine.pm + ApiTimeMachine.pm, GET/POST
+     /mallard/api/lms/player/<id>/timemachine, asked `can` first), and a way that found nothing in the library is said.
+     Web home-timemachine.js, Mallard HomeTimeMachine.kt + core TimeMachine.kt (the same words: lib/timemachine.test.js,
+     TimeMachineTest). timemachine.t (26); a real Lyrion with Audio Time-Machine 0.0.4: 2000s Radio queued 24 tracks and lit,
+     On This Day (nothing dated today in the sandbox's library) said so, Stop ended it.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

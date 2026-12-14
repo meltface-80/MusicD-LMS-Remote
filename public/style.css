@@ -4071,6 +4071,11 @@ body.show-quality .album-quality.hidden { display: none; }
 .home-unheard-tile:hover .unheard-glyph { color: var(--on-accent); }
 .home-unheard-tile.spinning .unheard-glyph { animation: unheard-spin 1s linear infinite; }
 @keyframes unheard-spin { to { transform: rotate(360deg); } }
+/* Audio Time-Machine's ways to play (item 311, home-timemachine.js): the Random Album tile's disc, the one playing lit. */
+.home-tm-tile.is-on .unheard-art { background: var(--accent); }
+.home-tm-tile.is-on .unheard-glyph { color: var(--on-accent); animation: unheard-spin 4s linear infinite; }
+.home-tm-tile .album-artist { color: var(--text-dim); }
+.home-tm-note { margin: -4px 0 10px; font-size: .85rem; color: var(--text-dim); }
 
 /* Rows on the Merged albums screen. */
 .merged-row {

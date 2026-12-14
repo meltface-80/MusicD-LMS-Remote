@@ -135,17 +135,25 @@ internal class DiscSpin {
 
 /** The Random Album tile (the page's buildUnheardTile, .unheard-art): the dashed brass sleeve with the disc turning in it, its name under it in brass. */
 @Composable
-internal fun RandomAlbumTile(prefs: WallPrefs, spin: DiscSpin, onTap: () -> Unit) {
+internal fun RandomAlbumTile(prefs: WallPrefs, spin: DiscSpin, onTap: () -> Unit) =
+    DiscTile(Modifier.parity("home.random-album", Contract.label("home.random-album")).width((144 * prefs.tile).dp), prefs, spin.angle, "Random Album", onTap = onTap)
+
+/**
+ * A tile ([modifier] gives its width) wearing the Random Album's disc (the page's .unheard-art): the dashed brass sleeve with the disc at [angle], [title]
+ * under it in brass and [subtitle] under that; [lit], a solid edge and a brass wash (Audio Time-Machine's way playing, item 311).
+ */
+@Composable
+internal fun DiscTile(modifier: Modifier, prefs: WallPrefs, angle: Float, title: String, subtitle: String? = null, lit: Boolean = false, onTap: () -> Unit) {
     val brass = MaterialTheme.colorScheme.primary
     val edge = brass.copy(alpha = 0.6f)
-    val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
-    Column(Modifier.parity("home.random-album", Contract.label("home.random-album")).width((144 * prefs.tile).dp).clickable(onClick = onTap)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).drawBehind {
+    val fs = (12 * prefs.text).sp; val line = (15 * prefs.text).sp
+    Column(modifier.clickable(onClick = onTap)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(if (lit) brass.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant).drawBehind {
             val w = 1.dp.toPx(); val dash = 3.dp.toPx()
-            drawRoundRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(12.dp.toPx()), Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
+            drawRoundRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(12.dp.toPx()), Stroke(w, pathEffect = if (lit) null else PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
         }, contentAlignment = Alignment.Center) {
             // The page's disc: a 24-unit drawing, its rings and two short arcs, at 52% of the sleeve.
-            Canvas(Modifier.fillMaxSize(0.52f).graphicsLayer { rotationZ = spin.angle }) {
+            Canvas(Modifier.fillMaxSize(0.52f).graphicsLayer { rotationZ = angle }) {
                 val u = size.width / 24f
                 val stroke = Stroke(1.6f * u, cap = StrokeCap.Round)
                 val c = Offset(12 * u, 12 * u)
@@ -158,7 +166,8 @@ internal fun RandomAlbumTile(prefs: WallPrefs, spin: DiscSpin, onTap: () -> Unit
                 drawArc(brass, 33.7f, 33.2f, false, at, arc, style = stroke)
             }
         }
-        Text("Random Album", Modifier.padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.secondary, fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.padding(top = 11.dp).lineBox(fs, line), color = MaterialTheme.colorScheme.secondary, fontSize = fs, lineHeight = line, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (subtitle != null) Text(subtitle, Modifier.lineBox(fs, line), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = fs, lineHeight = line, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

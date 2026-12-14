@@ -699,6 +699,9 @@ tags, no automatic releases, no cluttered history.
   top of the Dynamic Playlists screen: web `lyrion-mixes.js` (watches #lp-body), Mallard `LyrionMixes.kt` + core `Mixes.kt`,
   the same words (lib/lyrionmixes.test.js = MixesTest). Each command is asked `can` first: Lyrion closes on one it can't
   dispatch. Don't Stop The Music is each player's setting (ApiPlayers dstm), not here.
+- **Audio Time-Machine on Home** (item 311; the owner's own plugin, never touched): `TimeMachine.pm` + `ApiTimeMachine.pm`
+  (GET/POST /api/lms/player/<id>/timemachine, its commands asked `can` first), Home row `timemachine` (%ROW_PLUGIN); web
+  `home-timemachine.js`, Mallard `HomeTimeMachine.kt` + core `TimeMachine.kt` (the same words: lib/timemachine.test.js).
 - **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
   `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
   is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],

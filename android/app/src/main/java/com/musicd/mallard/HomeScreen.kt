@@ -40,6 +40,7 @@ import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavItem
 import com.musicd.mallard.client.NavList
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.TimeMachine
 import com.musicd.mallard.client.WallPrefs
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -99,6 +100,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // The server's albums moved while Home is on screen (item 232, LibraryLive): the Library row read again at once.
     val movesSeen = remember { LibraryLive.moves }
     LaunchedEffect(LibraryLive.moves) { if (LibraryLive.moves != movesSeen && !offline) HomeKept.libraryRow(scope, client(), NativeShell.libraryView) }
+    // Another room chosen: Audio Time-Machine's row says what plays there (item 311)
+    LaunchedEffect(zone, offline) { if (!offline) client()?.let { HomeKept.timeMachineRead(it, zone) } }
     LaunchedEffect(HomeKept.toTop) { if (HomeKept.toTop) { HomeKept.list.scrollToItem(0); HomeKept.toTop = false } }
     // Random Album (the page's playUnheard): the disc turns fast for two seconds, then the album chosen is offered.
     fun randomAlbum() {
@@ -165,6 +168,10 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             AppCarousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), prefs, coverPx, client, ::openRow)
                             Spacer(Modifier.height(ROW_GAP))
                         }
+                    }
+                    // Audio Time-Machine's ways to play (item 311), while Lyrion has the plugin
+                    "timemachine" -> if (HomeKept.timeMachine.shown) item(row.id) {
+                        HomeTimeMachine(prefs, zone, ROW_GAP, client, scope, { SectionTitle(Modifier.parity("home.timemachine-title"), TimeMachine.HEAD, false) }, ::toast)
                     }
                     // The Library's bookmarks (item 183): a tile opens the Library as it was saved, the title the Bookmarks screen
                     "bookmarks" -> if (HomeKept.bookmarks.isNotEmpty()) item(row.id) {

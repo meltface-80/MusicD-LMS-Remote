@@ -316,7 +316,7 @@ window.__qualityBadge = function (a) {
     bookmarks: "Bookmarks", unplayed: "Not played in 6 months",   // bookmarks: home-bookmarks.js (item 183)
     history:  "Recently played", favourites: "Favourites",   // favourites: home-later.js
     picks:    "Smart Picks",
-    random:   "Random albums",
+    random:   "Random albums", timemachine: "Audio Time-Machine",   // timemachine: home-timemachine.js (item 311)
     library:  "Library",
     lotw:     "Label of the week",
     genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "ListenBrainz New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
@@ -333,7 +333,7 @@ window.__qualityBadge = function (a) {
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
+  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew" || id === "timemachine";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {

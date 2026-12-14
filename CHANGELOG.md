@@ -42,6 +42,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - With MusicD meets Material on the same phone, Mallard going away no longer takes, stops or clears that app's own queue, and coming home never gives Mallard's list to it: another app's phone is never one of Mallard's rooms (item 309).
 - Fixed - A Play or Pause pressed on another remote while the phone was switching from Wi-Fi to Tailscale was lost, so the phone stayed paused or kept playing: it now reaches the phone as soon as it has reconnected, and the track goes on where it paused (item 310).
 - Fixed - Qobuz's settings page fits a phone in both apps: the sign-in reads down the screen with nothing off its edge, each setting is a row of its own, Lyrion's settings chooser no longer sits on top, long pages scroll by finger, and in Mallard the page never opens blank (item 21).
+- New - Audio Time-Machine on Home, in both apps: with the Audio Time-Machine plugin in Lyrion, a row of its ways to play (On This Day, Time-Travel Drift, its era stations, a random chart) starts one on the room with a tap, shows the one playing and stops it (item 311).
 
 ## v1.6.71
 

@@ -12,7 +12,7 @@ use strict;
 use Plugins::MallardHelper::JS;
 
 our @FEATURE_IDS = qw(labels smartPicks shelf diagnostics);
-our @HOME_ROW_IDS = qw(bookmarks unplayed history favourites phone downloads picks random library lotw genres later wishlist lbforyou lbnew);
+our @HOME_ROW_IDS = qw(bookmarks unplayed history favourites phone downloads picks random timemachine library lotw genres later wishlist lbforyou lbnew);
 
 # A JSON false (JavaScript's === false), or the plugin's own \0 (item 271: a row repaired once, read again, was "SCALAR(…)":
 # true, so every answer to a save switched the off rows back on).
@@ -74,7 +74,7 @@ sub repairHomeRows {
 }
 
 # The Home rows a plugin brings, by the plugin's command tag (item 274; the MPP knows it by the same tag).
-our %ROW_PLUGIN = (lbforyou => 'listenbrainzfreshreleases', lbnew => 'listenbrainzfreshreleases');
+our %ROW_PLUGIN = (lbforyou => 'listenbrainzfreshreleases', lbnew => 'listenbrainzfreshreleases', timemachine => 'audiotimemachine');   # timemachine: Audio Time-Machine (item 311)
 
 # The rows whose plugin Lyrion lacks, in the layout's order: [has] answers a tag 1 (there), 0 (not) or undef (can't say,
 # which hides nothing); no [has], none.
