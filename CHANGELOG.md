@@ -13,6 +13,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - The Mallard skin wears Mallard's colours and type: its dark theme (the default) and its light Brass theme, Mallard's brass, Manrope and Young Serif, on its own pages and on Lyrion's settings pages inside it. Material's own themes and colours are still there to choose.
 - Added - The Mallard skin looks as Mallard does: Home opens with the date and a greeting, titles in Mallard's serif, Home's rows under small brass headings, rounder covers, a brass play button and Mallard's menus and dialogs, on a flat ground (Material's backdrop pictures and cover tint start off, and can be turned on in Interface).
 - Changed - The Mallard skin is ready: choose "Mallard" in Lyrion's skin list (Settings → Interface), or open /mallard. The previous Mallard web page moved to /mallard-app while its own screens (Smart Picks, the Shelf, Tags, Dynamic Playlists) come to the skin.
+- Fixed - An artist's Overview on an iPad or phone was empty for any artist with more than one album (the page read the artist's name with the sort button's words on the end).
 
 ## v1.6.71
 
