@@ -1,0 +1,32 @@
+/*
+ * apps-screen.css — Apps & radio as a SCREEN, not a card (bug-list item 296: "everything there is squeezed rather small
+ * for my bad eyes"). On every device the sheet fills the window, as Mallard's own Apps screen does, and its contents
+ * sit in one readable column (at most 960px) with larger words, icons and covers. Only #apps-overlay; the other sheets
+ * are as they were. The pinned head keeps its own inset (style.css .qobuz-sheet .qobuz-pin); nothing here adds one.
+ */
+#apps-overlay .settings-sheet {
+  max-width: none;
+  border-top: 0;
+  box-shadow: none;
+  padding-left: max(20px, calc((100% - 960px) / 2));
+  padding-right: max(20px, calc((100% - 960px) / 2));
+}
+#apps-overlay .settings-grip { display: none; }
+#apps-overlay .qobuz-pin { padding-top: calc(14px + env(safe-area-inset-top)); }
+#apps-overlay .qb-head h2 { font-size: 26px; }
+#apps-overlay .apps-tabs button { padding: 11px 14px; font-size: 16px; }
+#apps-overlay .qb-nodes { gap: 8px; }
+#apps-overlay .qb-node { padding: 16px; font-size: 17px; min-height: 64px; }
+#apps-overlay .app-ico,
+#apps-overlay .app-sym,
+#apps-overlay .app-glyph { width: 48px; height: 48px; }
+#apps-overlay .app-sym svg { width: 28px; height: 28px; }
+#apps-overlay .app-sub { font-size: 14px; }
+#apps-overlay .app-btn { width: 44px; height: 44px; }
+#apps-overlay .qb-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; }
+#apps-overlay .app-tile-t { font-size: 15px; }
+#apps-overlay .qb-loading,
+#apps-overlay .qb-empty { font-size: 16px; }
+@media (max-width: 640px) {
+  #apps-overlay .qb-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+}

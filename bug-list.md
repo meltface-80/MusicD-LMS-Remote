@@ -1682,6 +1682,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      player's view is `playerpref libraryId`.)
 296. **The Apps sheet is squeezed, and some apps don't work** (same feedback). The sheet is a 720px card with 15px rows.
      To do: give it the full screen on a phone, as Mallard's own screens, and find which apps fail (the PDF doesn't name them).
+     Done (in dev): on a phone the sheet already filled the screen; on an iPad and a desktop it was a 720px card. It is now a
+     full screen on every device (public/apps-screen.css, #apps-overlay only), its contents one column of at most 960px, rows
+     17px and at least 64px high, icons 48px, ▶ and ⋯ 44px, covers from 170px; lib/appsscreen.test.js. Which apps fail is
+     still open: every app this sandbox's Lyrion has (Listen Later, Sounds & Effects) opens its menus; the user is to name
+     theirs. (The Mallard skin at /mallard is Material's own Apps, for any plugin Material supports.)
 297. **Random Mix, Don't Stop The Music and Dynamic Playlists** (same feedback: support the plugins that aren't apps, and show
      the user's existing Dynamic Playlists). Lyrion: `randomplay tracks|albums|contributors|year|works|disable`
      (+ genres), `playerpref plugin.dontstopthemusic:provider` per player, `dynamicplaylist playlists` /
