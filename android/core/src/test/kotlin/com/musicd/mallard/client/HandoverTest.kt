@@ -1,5 +1,6 @@
 package com.musicd.mallard.client
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +78,24 @@ class HandoverTest {
         val here = Handover.here(give)
         assertTrue(here.getBoolean("here")); assertEquals("aa:01", here.getString("room")); assertTrue(!give.has("here"))
         assertEquals("DietPi-Squeezelite is playing, so your queue stayed on This phone.", Handover.stayed("DietPi-Squeezelite is playing"))
+    }
+
+    @Test fun `this phone is one zone home or away - its own queue goes with it`() {
+        val list = JSONObject().put("items", JSONArray().put(JSONObject().put("id", "11").put("title", "A"))).put("start", 0)
+        val own = JSONObject(list.toString()).put("own", true).put("room", "02:6d:aa")
+        assertTrue(Handover.own(Handover.ask("dev-1", "02:6d:aa")).getBoolean("own"))
+        // its own player playing (Lyrion's stream to the phone): plays on, whatever else
+        assertEquals(Handover.Away.PLAYS_ON, Handover.away(JSONObject().put("none", true).put("plays", true).put("own", true), true))
+        // a zone's list (item 219) is held, even over a newer own list; This phone's own queue only when the phone's isn't newer
+        assertEquals(Handover.Away.HOLD, Handover.away(list, true))
+        assertEquals(Handover.Away.HOLD, Handover.away(own, false))
+        assertEquals(Handover.Away.KEEP, Handover.away(own, true))
+        // nothing given (not leaving, Transfer Queue off, an empty zone): the newer list kept, else This phone's own asked for
+        assertEquals(Handover.Away.KEEP, Handover.away(null, true))
+        assertEquals(Handover.Away.ASK_OWN, Handover.away(null, false))
+        assertEquals(Handover.Away.ASK_OWN, Handover.away(JSONObject().put("none", true).put("off", true), false))
+        // an answer about its own player already: never asked twice
+        assertEquals(Handover.Away.NOTHING, Handover.away(JSONObject().put("none", true).put("own", true), false))
     }
 
     @Test fun `each note one line on a phone`() {

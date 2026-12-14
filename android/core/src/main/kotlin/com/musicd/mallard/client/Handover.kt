@@ -37,6 +37,31 @@ object Handover {
     fun give(deviceId: String, room: String, items: List<PhoneItem>, index: Int, ms: Long): JSONObject =
         ask(deviceId, room).put("ids", JSONArray(items.map { it.id })).put("index", index).put("ms", ms.coerceAtLeast(0))
 
+    /** [TAKE] for THIS PHONE's own queue (item 306): This phone is one zone, home or away, whatever the switches say. */
+    fun own(ask: JSONObject): JSONObject = JSONObject(ask.toString()).put("own", true)
+
+    /** What going away does with This phone's queue (item 306, [away]). */
+    enum class Away { HOLD, PLAYS_ON, KEEP, ASK_OWN, NOTHING }
+
+    /**
+     * THIS PHONE IS ONE ZONE, HOME OR AWAY, ON THE SERVER'S SUBNET OR NOT (owner, 14 Dec, item 306). Going away, after
+     * [TAKE]'s answer [j] (null: not leaving home, or no answer): This phone's own player PLAYING (Lyrion's stream to it)
+     * plays on — PLAYS_ON, nothing taken; a list given is held (HOLD) — unless it is This phone's own queue and the phone's
+     * own list is [newer] (taken or played away and not yet given home: a Wi-Fi that came and went, the app restarted
+     * away), which is then kept (KEEP); with nothing given, the newer list is kept too, else This phone's own queue is
+     * asked for (ASK_OWN) — never twice (an answer about This phone's own player says `own`: NOTHING).
+     */
+    fun away(j: JSONObject?, newer: Boolean): Away {
+        val own = j?.optBoolean("own", false) == true
+        return when {
+            j?.optBoolean("plays", false) == true -> Away.PLAYS_ON
+            j != null && taken(j) != null && !(own && newer) -> Away.HOLD
+            newer -> Away.KEEP
+            own -> Away.NOTHING
+            else -> Away.ASK_OWN
+        }
+    }
+
     /** [give]'s list for this phone's OWN player at home instead of a zone (item 221): given whatever the switches say. */
     fun here(give: JSONObject): JSONObject = JSONObject(give.toString()).put("here", true)
 
