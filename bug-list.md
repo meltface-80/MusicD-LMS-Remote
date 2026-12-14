@@ -1775,6 +1775,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Later's home row and actions fill on both, a plugin message shows once; Next pressed in either is followed by the other
      and by Lyrion; Mallard chosen as Lyrion's default skin opens at "/" and Material's prefs are untouched.
      lib/skinnames.test.js (13), lms-plugin/test/webapp.t.
+299. **Black Sabbath under ABBA's Appears on** (owner, 14 Dec, a user's screenshot on Lyrion's forum: ABBA's artist page
+     listed Paranoid, Black Sabbath and Master of Reality under Appears on). An album Lyrion says nothing of for the artist
+     was credited when the artist's name was anywhere INSIDE its artist line, letters and all: "black sabbath" holds "abba".
+     Done (in dev): the name counts only as whole words of the line (lib/browse.js artistAlbums = Browse.pm, the twin);
+     lib/artistroles.test.js holds both. On a real Lyrion, artist "Eta": before, Beta Group's, Theta's and Zeta's albums
+     were its Appearances; after, only its own album.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
