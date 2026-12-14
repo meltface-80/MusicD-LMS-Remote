@@ -108,12 +108,23 @@ sub _answer {
 	});
 }
 
-# A Qobuz album's facts by its names alone, to [cb]: the facts, or undef (owner, 3 Dec, item 141: Now playing's and the
-# share card's release date for a streamed album the library hasn't). Found as the album page's are, kept as they are.
+# A streamed album's facts by its names alone, to [cb]: the facts, or undef (owner, 3 Dec, item 141: Now playing's and the
+# share card's release date for a streamed album the library hasn't). Qobuz first, found as the album page's are, kept as
+# they are; then TIDAL (item 141's second half), whose search rows carry the day: the same names, the same choice
+# (StreamingLib::qobuzIdOf reads any service's rows), kept as long.
 sub byNames {
 	my ($title, $artist, $cb) = @_;
 	return $cb->(undef) unless length($title // '') && length($artist // '');
 	my $client = Plugins::MallardHelper::ApiStreamingLib::player() or return $cb->(undef);
+	_qobuzByNames($title, $artist, $client, sub {
+		my $f = shift;
+		return $cb->($f) if $f && length($f->{released} // '');
+		_tidalByNames($title, $artist, $client, sub { $cb->(shift || $f) });
+	});
+}
+
+sub _qobuzByNames {
+	my ($title, $artist, $client, $cb) = @_;
 	my $a = { service => 'qobuz', title => $title, artist => $artist };
 	Plugins::MallardHelper::ApiStreamingLib::findId($a, $client, sub {
 		return $cb->(undef) unless defined $a->{id};
@@ -126,6 +137,23 @@ sub byNames {
 			$cb->($al ? facts($a, $al, undef) : undef);
 		}, 25);
 	}, 1);
+}
+
+sub _tidalByNames {
+	my ($title, $artist, $client, $cb) = @_;
+	my $term = Plugins::MallardHelper::StreamingLib::qobuzTerm($title, $artist);
+	my $k = 'tidal-names:' . lc($term) . '|' . lc(Plugins::MallardHelper::JS::trim($title));
+	my $out = sub { my $row = shift; $row ? facts({ service => 'tidal', id => $row->{id}, title => $title, artist => $artist }, $row, undef) : undef };
+	return $cb->($out->($kept{$k}{album})) if $kept{$k} && time() - $kept{$k}{at} < KEEP;
+	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:tidal', "term:$term", 'count:20'], sub {
+		my $r = shift;
+		return $cb->(undef) unless $r && defined $r->{count};   # TIDAL couldn't say: not kept
+		my $rows = ref $r->{albums_loop} eq 'ARRAY' ? $r->{albums_loop} : [];
+		my $id = Plugins::MallardHelper::StreamingLib::qobuzIdOf($rows, $title, $artist);
+		my ($row) = defined $id ? grep { Plugins::MallardHelper::JS::str($_->{id} // '') eq $id } @$rows : ();
+		$kept{$k} = { at => time(), album => $row };
+		$cb->($out->($row));
+	});
 }
 
 # For the parity-free unit test (lms-plugin/test/streamingalbum.t).

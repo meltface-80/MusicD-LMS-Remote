@@ -21,6 +21,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Focus can start from one of Lyrion's own library views (made in Lyrion or by a plugin) and narrow it with anything else in Focus, in both apps; a bookmarked Focus is already one of Lyrion's library views ("Bookmark: its name"), and Focus now says so.
 - Added - The Dynamic Playlists screen starts Lyrion's own mixes on the chosen room, in both apps: Random Mix (songs, artists, albums or years) and the lists of the Dynamic Playlists plugin, each with Stop while it plays. (Don't Stop The Music stays in each player's settings.)
 - Fixed - An artist page no longer lists another artist's albums under Appears on because their name hides inside the other's (Black Sabbath's on ABBA's page).
+- Fixed - Now playing and the share card show the release date of a streamed TIDAL album the library hasn't, as they already did for Qobuz.
 
 ## v1.6.71
 
