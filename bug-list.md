@@ -1495,7 +1495,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 
 141. **No release date on Now playing or the share card for a streamed Qobuz album** (owner, 3 Dec). album/extras took
     the date only from a library album. When the library has no album of that name it now asks Qobuz by name
-    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most). TIDAL by name is not done.
+    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most).
+    Done (in dev), TIDAL by name: when Qobuz has none of that name (or no plugin, or no date), byNames asks TIDAL through
+    the helper's `mallard search service:tidal`, whose rows carry the day, and picks the row as Qobuz's are picked
+    (StreamingLib::qobuzIdOf); kept half an hour, a TIDAL that couldn't say not kept. streamingalbum.t (+5).
 
 142. **Away from home: the plugin as This phone's music server, step 1 of 3** (owner, 3 Dec: with mobile data off, skip
     stopped working; with it back, the old track played on for about 15 s after a skip. "Once it has tracks cached …
