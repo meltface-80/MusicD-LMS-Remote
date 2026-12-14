@@ -22,7 +22,8 @@
 <main class="wrap page">
 <h1>This phone and away from home <span class="badge">New — help test it</span></h1>
   <p class="lead">The Mallard App can be a Lyrion player itself, named after the phone. At home it is one of your rooms; away from home it is
-     the only one, and the app switches to it on its own when you leave and back to your rooms when you return. Lyrion
+     the only one, and every screen follows it there with nothing to choose. It is the same player — the same zone — at
+     home and away. Lyrion
      keeps its queue and settings like any other player's. Mallard, inside Lyrion, sends each track to the phone: the file
      itself, or Opus made from it.</p>
   <h2 id="tailscale">Away from home: Tailscale, built in</h2>
@@ -39,11 +40,25 @@
   </ol>
   <p>Only your own devices are let in — those signed in with the same Tailscale account — and only to the app's own pages:
      Lyrion's web pages, its settings and the web app stay at home.</p>
+  <h2 id="handover">Your queue, leaving and coming home</h2>
+  <ul class="plain">
+    <li><b>Leaving home</b> — if This phone is playing, it simply plays on. If not, Mallard takes the queue of the zone
+        that played last onto the phone, where it waits for you to press Play (<b>Transfer Queue (last playing
+        zone)</b>, on unless you switch it off). That zone plays on and keeps its queue unless you switch on <b>Stop
+        Transfer Zone Playing</b>.</li>
+    <li><b>Coming home</b> — if This phone was your room when you left, it stays your room and keeps playing. If not,
+        the phone's queue goes to the <b>Default Home Zone</b> (the zone that played last, unless you choose one) and
+        waits for Play there; if that zone is playing, the queue stays on This phone (<b>Away from Home Transfer
+        Queue</b>, on unless you switch it off).</li>
+    <li>Another app's phone players in Lyrion are never taken from or given to.</li>
+  </ul>
+  <p>Settings → Audio Devices. The choices are kept by Mallard in Lyrion, so the web page and every phone share them.</p>
   <h2 id="quality">The sound</h2>
   <ul class="plain">
     <li><b>At home, always the file itself</b> — bit-perfect, at its own rate and depth.</li>
     <li><b>Away, Opus 256 kbps at 24-bit/48 kHz</b> (the default) — made from the file by Mallard inside Lyrion with its own encoder, resampled to
-        48 kHz from 32-bit float with 3 dB of headroom (given back on playback, so loud peaks aren't clipped), and decoded by the app's own libopus to 24-bit at 48 kHz. Under a fifth of a CD's data.</li>
+        48 kHz from 32-bit float with 3 dB of headroom (given back on playback, so loud peaks aren't clipped; not when
+        Lyrion runs on Windows), and decoded by the app's own libopus to 24-bit at 48 kHz. Under a fifth of a CD's data.</li>
     <li><b>Or away, Opus 128 or 96 kbps</b> — the same at 24-bit/48 kHz, for less data on a mobile plan.</li>
     <li><b>Or away, Bit-perfect (untouched)</b> — the file itself, for a USB DAC or a good connection.</li>
     <li><b>Gapless</b>, and Lyrion's volume levelling (ReplayGain) applied on the phone.</li>
@@ -53,8 +68,11 @@
      applied when it is on.</p>
   <p>Choose in Settings → Audio Devices → This phone → Stream away as.</p>
   <h2 id="volume">Volume</h2>
-  <p>This phone's volume is the phone's own: its buttons, the lock screen, or the slider in the app. Lyrion keeps this
-     player fixed at 100%, so nothing is lost before the phone.</p>
+  <p>This phone's volume is the phone's own: its buttons, the lock screen, or the slider in the app (or the USB DAC's
+     own level). Mallard never changes the player's volume control setting in Lyrion: set to <b>Variable</b>, Lyrion's
+     volume for this player is the phone's, both ways — any remote's change reaches the phone and the phone's level
+     shows in Lyrion; set to <b>Fixed</b>, Lyrion leaves the phone's level alone. A <b>Max volume</b> (Settings → Audio
+     Devices) holds the phone's level under it, as it does every player's.</p>
   <h2 id="usb">A USB DAC</h2>
   <p>With a DAC on the phone's USB port, Settings → Away from home → USB DAC → USB direct sends the sound to it through
      the app's own USB audio driver, past Android's mixer: each sample as it is in the file, at the track's own rate.
@@ -62,7 +80,8 @@
   <h2 id="ahead">Tracks kept ahead</h2>
   <p>The app keeps the next tracks of the queue on the phone, so they play through a dead spot, or on mobile data without
      using any: 20 on Wi-Fi and 10 on mobile data unless you choose otherwise, in a cache of 2 GB, and a track played again
-     is already there. Settings → Audio Devices → This phone shows what it holds, and Clear.</p>
+     is already there. Away, a track the cache holds in any form plays from it (the file first, then the best Opus);
+     at home, only the file itself. Settings → Audio Devices → This phone shows what it holds, and Clear.</p>
   <div class="note"><b>Which tracks.</b> Your own music files, and Qobuz and TIDAL tracks, fetched by Mallard through their
      own Lyrion plugins: at full quality at home, as Opus away (or bit-perfect, as you choose). Away from home, the playing track is also
      held whole as soon as the network allows (up to 30 minutes).</div>
@@ -84,7 +103,9 @@
   <p>In the car, Random albums and Smart Picks to choose from; a tap plays the album on the phone, through the car, with
      the car's own play, pause and skip.</p>
   <h2 id="network">Changing networks</h2>
-  <p>Moving between Wi-Fi, mobile data and the VPN never starts the music by itself: if it was paused, it stays paused.</p>
+  <p>Moving between Wi-Fi, mobile data and the VPN never starts the music by itself: if it was paused, it stays paused.
+     A pause or play that Lyrion never heard because the connection had just gone is told again when the phone is back.
+     With no connection, the phone plays on through the tracks it already holds whole, then tells Lyrion where it got to.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="plugins.html">Next: Plugins, radio and streaming →</a></nav>
 </main>
 

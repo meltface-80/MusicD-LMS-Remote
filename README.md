@@ -20,19 +20,20 @@
 | **Mallard App (Android)** | [mallard.apk](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk) |
 
 Mallard is a new interface for [Lyrion Music Server](https://lyrion.org). It adds what Lyrion doesn't have: Album of
-the Day, Label of the Week, Smart Picks, a record-shop Shelf, tags, merged box sets, Dynamic Playlists, and your phone
-as a Lyrion player at home and away. It is a Lyrion plugin: Lyrion installs it, runs it and
-keeps it up to date. You use it in three places:
+the Day, Label of the Week, Smart Picks, a record-shop Shelf, tags, merged box sets, Dynamic Playlists made from Focus
+views, and your phone as a Lyrion player at home and away. It is a Lyrion plugin: Lyrion installs it, runs it and
+keeps it up to date. You use it in four places:
 
 - **Mallard App** — every screen, lock-screen and notification controls, a widget, your phone as a
   Lyrion player of its own, music on the phone itself, and Android Auto.
-- **The Mallard skin**, in any browser, at `http://<your Lyrion>:9000/mallard`: Lyrion's Material interface (every
-  screen and setting Material has, and what other plugins add to it) in Mallard's look, dark or light. It is in
-  Lyrion's own skin list too (Settings → Interface → Web skin → Mallard), and runs beside Material — stock or your own —
-  without touching it or its settings. On an iPhone, add it to the Home Screen.
+- **The Mallard skin**, in any browser, at `http://<your Lyrion>:9000/mallard`: a copy of Lyrion's Material skin
+  (version 6.5.2) built into the plugin, in Mallard's look, dark or light. It is in Lyrion's own skin list too
+  (Settings → Interface → Web skin → Mallard), and runs beside Material — stock or your own — without touching it or
+  its settings. On an iPhone, add it to the Home Screen. What it is and isn't: [below](#what-it-doesnt-do).
 - **The web app**, with Mallard's own screens (Smart Picks, the Shelf, Tags, Dynamic Playlists and the rest), at
-  `http://<your Lyrion>:9000/mallard-app` while they come to the skin.
-- **The wall display**, a TV or tablet as a now-playing screen, at `http://<your Lyrion>:9000/display`.
+  `http://<your Lyrion>:9000/mallard-app`. The skin doesn't have these screens.
+- **The wall display**, a TV or tablet as a now-playing screen, at `http://<your Lyrion>:9000/display` (switched on in
+  Settings).
 
 Away from home, the Android app plays on the phone itself — Opus at 24-bit/48 kHz (256, 128 or 96 kbps) or bit-perfect, with a USB DAC
 if you like — over Tailscale, which Mallard fetches for Lyrion's own system when you switch it on. Your music files are
@@ -67,44 +68,85 @@ has every step.
 
 ## What it does
 
-- **Discovery** — a Home that changes every day: Random Album, Album of the Day, Label of the Week, albums not played in
-  six months, recently played, new releases, and any plugin's page (Qobuz's New Releases, say) as a row of its own. Smart Picks: six albums a day by artists you don't own, each with its
-  reason. Random album radio: whole albums when a queue runs out (hidden while Lyrion's Don't Stop The Music is on).
+- **Discovery** — a Home that changes every day: Random Album, Album of the Day, recently played, albums you played
+  before but not in the last six months (hidden until there are some — Lyrion's own play counts count), Label of the
+  Week and Smart Picks (both off until you switch them on), rows from the Listen Later, ListenBrainz Fresh Releases and
+  Audio Time-Machine plugins while Lyrion has them, and any plugin's page (Qobuz's New Releases, say) as a row of its
+  own. Smart Picks: six albums a day by artists you don't own, each with its reason — or, with the separate Smart Picks
+  plugin in Lyrion, that plugin's picks. Random album radio: whole albums when a queue runs out (hidden while Lyrion's
+  Don't Stop The Music is on).
 - **The Library** — the whole collection, sorted by release date, year, date added, plays and more (by several at
   once: artist, then release date), and narrowed by
-  genre (every genre an album has, Qobuz and TIDAL albums too), your own tags, decade, label, format, sample rate, bit depth, channels or listening
-  history. Save a view as a bookmark, or as a Dynamic Playlist that keeps itself up to date.
-- **The Shelf** — the library as a record shop's racks, in both apps and on the wall.
+  Lyrion's own library views, genre (every genre an album has, Qobuz and TIDAL albums too), style, your own tags,
+  source, decade, year, label, release type, format, sample rate, bit depth, channels or listening history. Save a view
+  as a bookmark, or as a Dynamic Playlist that keeps itself up to date; Lyrion's Random Mix and the Dynamic Playlists
+  plugin's lists start from the same screen.
+- **The Shelf** — the library as a record shop's racks, in both apps and on the wall (off until you switch it on).
 - **Albums and artists** — large artwork, full credits, reviews and biographies from Lyrion's Music & Artist Information
   plugin, Pitchfork scores, an album's other versions and an artist's albums on Qobuz and TIDAL; a Discs tab for a set of
-  discs, and sets Lyrion lists one disc at a time merged by themselves; edit an album or rescue its artwork, kept by
-  Mallard, never in your files.
+  discs, and sets Lyrion lists one disc at a time merged by themselves; a classical album's works grouped; edit an
+  album or rescue its artwork, kept by Mallard, never in your files.
 - **One search for everything** — your library and every app in Lyrion, Qobuz and TIDAL included.
 - **Now playing** — the track's own quality in every room ("FLAC 24/96", "Opus 256 kbps · 24/48 · from FLAC 16/44.1" on the phone away),
   and the volume levelling applied when it is on.
 - **This phone** — each phone a Lyrion player of its own: Mallard fetches each track (your file, or Qobuz's or TIDAL's),
-  makes it Opus or keeps it bit-perfect, sends it to the phone and keeps the next ones ready. Leaving home, the phone
-  takes the queue of the zone that played last; coming home, the Default Home Zone gets the phone's queue. Neither
-  plays until you press Play.
+  makes it Opus or keeps it bit-perfect, sends it to the phone and keeps the next ones ready; a track already in the
+  phone's cache plays from it. The phone is one zone, at home and away: if it is playing when you leave, it plays on;
+  otherwise it takes the queue of the zone that played last (switch that off if you like). Coming home, if This phone
+  was your room it stays your room; otherwise the Default Home Zone (the zone that played last, unless you choose one)
+  gets the phone's queue — or, if that zone is playing, the queue stays on the phone. A queue that moves waits for Play.
+- **Downloads** (Android) — a library album's files, as they are or as Opus, kept on the phone with your own music
+  folder.
 - **Audio Devices** — every Lyrion player, its power, name, maximum volume and Lyrion's settings for it (and random
   album radio, hidden while Lyrion's Don't Stop The Music is on), and the queue's handover between home and away.
 - **Split Screen Mode** — on a tablet held sideways, an opened fold or a computer, browsing on the left and Now playing
   with its Queue on the right.
 - **Plugins** — every Lyrion plugin's menus in the app (the side menu's Apps), Listen Later,
-  Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the app's own screens, and installing,
-  updating and removing plugins. Listen Later is built into the Mallard Plugin, with a cover for every saved album.
+  Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the app's own screens, Audio Time-Machine on
+  Home, and installing, updating and removing plugins. Listen Later is built into the Mallard Plugin (it stands aside
+  while the original plugin is enabled), with a cover for every saved album.
 - **Your Qobuz and TIDAL albums** beside your own files, through Lyrion's Online Music Library, and added to or removed
   from each service's library on the album page.
 - **Tags**, as Roon has them — on albums, artists and tracks, read from your files' Roon tags too, shown as pills on
   album and artist pages, and in Lyrion as its own library views.
 - **Artists** — every artist in your library from the bottom bar, sorted, found, tagged and chosen.
-- **Playlists, favourites, bookmarks, share cards**, and five themes.
+- **Favourites, both ways** — a heart in Mallard is in Lyrion's Favorites, and an album favourited in Lyrion (Material,
+  its own pages, a Squeezebox) is a Mallard favourite. **Bookmarks**, both ways too: Lyrion's library views you made are
+  bookmarks, and a bookmark with Focus is a library view in Lyrion.
+- **The queue** — drag to reorder, play next, move to the end, remove, or clear what's coming; one track or several.
+- **Playlists** — Lyrion's saved playlists: play, create, rename, delete, add albums or tracks to one, and share one as
+  text, or import one shared with you. **Share cards** for albums.
+- **Mallard's look** — graphite and brass, in the web app and the Android app; the skin dark or light.
 - **Backup and restore** of everything Mallard keeps, by hand or on a schedule.
 - **A diagnostic log**, off unless you switch it on: Mallard's, the Android app's and Lyrion's own logs in one file,
   without your passwords, keys or addresses.
 
 The [features page](https://meltface-80.github.io/MusicD-LMS-Remote/features.html) has the detail, and
 [This phone and away from home](https://meltface-80.github.io/MusicD-LMS-Remote/this-phone.html) how the phone plays.
+
+## What it doesn't do
+
+Mallard is not a one-for-one replacement for Material (or Lyrion's own web pages). Where it stops, from the code:
+
+- **The Mallard skin is Material 6.5.2, copied and renamed.** It moves to a newer Material only when a new Mallard
+  plugin ships one; it never follows Material's own releases.
+- **The skin keeps its own settings.** Its preferences, themes, custom files and browser storage are its own, so
+  Material's settings don't carry over. It only reads Material's shared custom actions when Material is installed.
+- **Other plugins' Material add-ons** (Home rows, custom actions, CSS and scripts) appear in the skin only while
+  Material itself is installed. A plugin that looks for Material by name doesn't see the skin.
+- **The skin doesn't have Mallard's own screens** (Smart Picks, the Shelf, Tags, Dynamic Playlists, This phone). Tags
+  and bookmarks reach it only as Lyrion library views.
+- **The web app and the Android app aren't complete Lyrion front ends.** They have:
+  - no alarms and no sleep timer;
+  - only a fixed list of player settings — Lyrion's other settings, server and player, are Lyrion's own pages shown as
+    they are;
+  - no editing of a saved playlist track by track (no removing or reordering inside it, no saving the queue as one);
+  - radio, podcasts and other services only through their plugins' own menus (Apps).
+- **Some things are left to Lyrion:** a Dynamic Playlists plugin's list that asks for parameters.
+- **Away from home is the Android app only.** The web app has no away settings, and the iPhone has no app (it uses the
+  skin or the web app).
+
+Keep Material, or Lyrion's own pages, for those.
 
 ## For developers
 
@@ -114,7 +156,10 @@ lms-plugin/test/    its tests (Perl, run by npm test)
 public/             the web app, the Shelf and the wall display — no build step; the plugin serves it as web/
 android/            Mallard App: :core (pure Kotlin, tested on the JVM) and :app (Compose)
 musicdnet/          the Tailscale engine (Go, tsnet), built per platform by musicdnet-lyrion.yml
+lms-plugin/MallardHelper/Skin, HTML/   the Mallard skin, GENERATED from Material by tools/skin (npm run skin:build)
+lms-plugin/MallardHelper/ListenLater/  the built-in copy of Listen Later (MIT)
 index.js, lib/      the Mallard server (Node): the plugin's reference, and the Docker server until v1.0.90
+tools/              quality gates, the skin build, the plugin's packing, icon generation
 docs/               the website (GitHub Pages), with the plugin's repository in docs/helper/
 ```
 
