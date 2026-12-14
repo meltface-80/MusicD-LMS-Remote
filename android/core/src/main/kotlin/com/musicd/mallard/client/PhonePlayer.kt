@@ -163,20 +163,14 @@ fun ServerClient.phoneNote(playerId: String, text: String) {
     post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", "note").put("text", text.take(400)), 10_000)
 }
 
-/**
- * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the Opus form
- * the phone keeps them in (null: the file) — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
- */
-fun ServerClient.phoneAhead(playerId: String, count: Int, opus: String? = null): List<String> {
-    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks")
-        ?: return emptyList()
-    return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
-}
-
 /** A track of the queue ahead, with what Now playing says of it while the phone plays it on its own (item 107). */
 data class AheadTrack(val id: String, val title: String = "", val artist: String = "", val album: String = "")
 
-/** As [phoneAhead], each track with its names where the server gives them (Mallard in Lyrion 1.5.33 on). */
+/**
+ * The next [count] tracks of this phone's queue after the one playing, by LMS id, with their names where the server gives them
+ * (Mallard in Lyrion 1.5.33 on), for its cache ahead. [opus]: the Opus form the phone keeps them in (null: the file) — Mallard
+ * in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
+ */
 fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null): List<AheadTrack> {
     val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks") ?: return emptyList()
     return (0 until a.length()).mapNotNull { i ->

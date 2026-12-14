@@ -60,6 +60,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    tile opened the dialog, Play next put the album in Lyrion's queue and closed it, Escape closes.
 11. **Plugins phases 3–5.** Context menus, plugin settings, Material-only extras gated on detecting Material.
 12. **Mallard: remove the Mandarin code that is no longer reached.**
+   Done (in dev): a sweep of both modules for what nothing calls. Gone: the booklet button and routes, the range track,
+   the service-browser route, zoneOf, the mini player's edge colour, Listen Later's album rows, saveLmsConnection,
+   playUnheard, recentlyPlayed/notPlayed, prefsWith, volumeStep, phoneAhead (phoneAheadTracks is the one used),
+   waitingForLms, keepNote, hasVolume, sheetsClosed, LANE_MOST, menuKept, AppLog's net and snapshots, PhoneDownloads.of,
+   Handover.PREFS and twelve drawables no screen draws. TWO HALF-PORTED THINGS WERE FINISHED rather than deleted:
+   SettingsKept (Settings opening as last seen: six panes asked it, nothing fed it) — the client now keeps Settings' reads
+   (in memory; forgotten when the server changes), SettingsKeptTest; and the palette's token maps, "for the test that
+   holds the two together", which had gone — PaletteTest holds them to style.css again (bg-veil left out: Mallard's
+   sheets are .88 on purpose). The baseline profile named Mandarin's package (com/musicd/server): it names Mallard's now.
+   Kept: the USB driver's JNI externals, the vendored Media3 Opus code, and what the core tests use.
 13. **Shelf** (owner request): Mandarin's full-screen record-shop browser of the whole library (spines in 3D, choices
     by genre/artist/decade/format/favourites, its own player bar), in the web app and Mallard, behind a Settings switch
     that defaults off. Port from the Roon build's Node version (`lib/shelf.js`, `public/shelf*`) and Mandarin's Kotlin.

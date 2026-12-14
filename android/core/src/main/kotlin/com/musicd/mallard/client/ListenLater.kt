@@ -44,11 +44,6 @@ fun ServerClient.listenLaterAddAlbum(row: AppRow, list: String): String {
     return post("/api/listenlater/add-album", body).optString("said", "Added")
 }
 
-/**
- * The albums on Listen Later's [list] ("later" or "wishlist") that the library holds, for Home's rows of the same names
- * (GET /api/listenlater/albums; the web's home-later.js): none while LMS has no plugin.
- */
-fun ServerClient.listenLaterAlbums(list: String): List<AlbumSummary> = listenLaterRow(list).albums
 
 /**
  * A Listen Later list for Home: its saved albums in the plugin's order, and its page in Apps ("title\ntoken", for the

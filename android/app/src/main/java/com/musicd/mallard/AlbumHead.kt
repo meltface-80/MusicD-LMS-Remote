@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Album
 import com.musicd.mallard.client.AlbumWorks
-import com.musicd.mallard.client.Booklet
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.NavList
 import com.musicd.mallard.client.Palette
@@ -99,22 +98,6 @@ internal fun HeadNotes(a: Album, onDisc: (NavList) -> Unit) {
                             .padding(horizontal = 11.dp, vertical = 5.dp))
                 }
             }
-        }
-    }
-}
-
-/** The book on the cover (bottom right), as the page's: a brass disc; one booklet opens at once ([onOpen]), several are chosen from a list. */
-@Composable
-internal fun BookletButton(booklets: List<Booklet>, colors: IconButtonColors, modifier: Modifier = Modifier, onOpen: (Booklet) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier.padding(8.dp)) {
-        FilledIconButton(onClick = { if (booklets.size == 1) onOpen(booklets[0]) else open = true }, colors = colors, shape = CircleShape,
-            modifier = Modifier.parity("album.booklet", Contract.label("album.booklet", if (booklets.size == 1) 0 else 1, booklets.size.toString())).size(38.dp)) {
-            Icon(painterResource(R.drawable.np_booklet), contentDescription = null, modifier = Modifier.size(20.dp))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for (b in booklets) DropdownMenuItem(text = { Text(b.text) }, onClick = { open = false; onOpen(b) },
-                modifier = Modifier.parity("album.booklet-pick", Contract.label("album.booklet-pick", 0, b.text)))
         }
     }
 }

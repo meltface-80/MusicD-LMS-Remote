@@ -69,9 +69,6 @@ data class NowPlayingView(
     /** The format as the mini player's kicker reads it, after the room: the format alone, "FLAC 24/96", "Opus 256" (no kbps). */
     val formatWord: String? get() = formatText?.substringBefore(" \u00b7 ")?.replace(Regex("\\s*kbps$", RegexOption.IGNORE_CASE), "")?.trim()?.ifEmpty { null }
 
-    /** A volume a step up ([direction] 1) or down (-1) from where it is, within its scale. */
-    fun volumeStep(direction: Int): Double? = volume?.stepped(direction)
-
     /** Where the track is at [nowMs]: moved on by the clock while it plays. */
     fun position(nowMs: Long): Double {
         val p = if (playing) seekSeconds + (nowMs - answeredAtMs).coerceAtLeast(0) / 1000.0 else seekSeconds
