@@ -1,6 +1,5 @@
 package com.musicd.mallard.client
 
-import java.net.URLDecoder
 import java.net.URLEncoder
 
 /*
@@ -83,12 +82,6 @@ object ShellRoute {
     const val SEARCH = "search?$Q={$Q}&$ZONE={$ZONE}"
     fun search(q: String, zoneId: String): String = "search?$Q=" + enc(q) + "&$ZONE=" + enc(zoneId)
 
-    const val SERVICE = "service"
-    const val ARTIST_ID = "artistId"
-    /** A service's browser (item 73): Qobuz or Tidal, opened on its first tab, or straight on one of its artists ([ARTIST_ID] and [NAME]), or a search ([Q]). */
-    const val SERVICE_BROWSER = "service/{$SERVICE}?$ARTIST_ID={$ARTIST_ID}&name={name}&q={q}&$ZONE={$ZONE}"
-    fun serviceBrowser(service: String, zoneId: String, artistId: String = "", artistName: String = "", q: String = ""): String =
-        "service/" + enc(service) + "?$ARTIST_ID=" + enc(artistId) + "&name=" + enc(artistName) + "&q=" + enc(q) + "&$ZONE=" + enc(zoneId)
 
     const val PANE = "pane"
     /** Settings (item 76): its list ("home"), Setup's ("setup"), or one of its pages the app draws ("account"). */
@@ -113,17 +106,7 @@ object ShellRoute {
     const val ARTIST = "artist?name={name}&$ZONE={$ZONE}"
     fun artist(name: String, zoneId: String): String = "artist?name=" + enc(name) + "&$ZONE=" + enc(zoneId)
 
-    const val BOOKLET_ID = "booklet"
-    const val NAME = "name"
-    const val PAGES = "pages"
-    /** An album's booklet, its pages one under another (the album page's book). */
-    const val BOOKLET = "booklet/{$OFFSET}/{$BOOKLET_ID}?$NAME={$NAME}&$PAGES={$PAGES}"
 
-    /** The route to booklet [id] of album [offset]: [name] its title, [pages] how many. */
-    fun booklet(offset: Long, id: String, name: String, pages: Int): String = "booklet/$offset/" + enc(id) + "?$NAME=" + enc(name) + "&$PAGES=$pages"
-
-    /** The room a `nowplaying` route's own text names (Navigation hands its argument over decoded already). */
-    fun zoneOf(arg: String?): String = URLDecoder.decode(arg.orEmpty(), "UTF-8")
 
     // One argument, as an address writes it: a space as %20, which Navigation reads back as one ("+" it leaves).
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
@@ -150,8 +133,6 @@ object Palette {
     const val MT_BG = 0xF71F2226L
     /** The level meter's unlit segments (`--meter-off`, rgba(236,235,230,.12)). */
     const val METER_OFF = 0x1FECEBE6L
-    /** The mini player's edge: the brass at .24 (style.css, `.mini-transport` in the hifi palette). */
-    const val MT_EDGE = 0x3DC9A45CL
     /** A lit mode button's ground (`--accent-soft`, the brass at .15). */
     const val ACCENT_SOFT = 0x26C9A45CL
     /** The album view's and Now playing's text: white, not the cream (style.css, `.modal { --text: #ffffff }` in the hifi palette). */
@@ -177,6 +158,7 @@ object Palette {
         "text-faint" to TEXT_FAINT, "accent" to ACCENT, "accent-text" to ACCENT_TEXT, "on-accent" to ON_ACCENT, "danger" to DANGER
     )
 
-    /** The translucent ones, by token name: the page writes these as rgba(r,g,b,a). */
-    val rgbaTokens: Map<String, Long> = mapOf("mt-bg" to MT_BG, "meter-off" to METER_OFF, "accent-soft" to ACCENT_SOFT, "bg-veil" to BG_VEIL, "glass-edge" to GLASS_EDGE, "panel-hairline" to PANEL_HAIRLINE)
+    /** The translucent ones, by token name: the page writes these as rgba(r,g,b,a). Not [BG_VEIL]: Mallard's sheets are a
+     *  little denser (.88) than the page's veil (.84), on purpose. */
+    val rgbaTokens: Map<String, Long> = mapOf("mt-bg" to MT_BG, "meter-off" to METER_OFF, "accent-soft" to ACCENT_SOFT, "glass-edge" to GLASS_EDGE, "panel-hairline" to PANEL_HAIRLINE)
 }

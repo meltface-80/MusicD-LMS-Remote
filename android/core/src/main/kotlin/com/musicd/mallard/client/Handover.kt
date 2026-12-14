@@ -57,9 +57,6 @@ object Handover {
     /** Home again: the phone's list goes home only when it was taken or played on this trip ([trip]) and holds tracks. */
     fun handsBack(trip: Boolean, count: Int): Boolean = trip && count > 0
 
-    /** The switches' address (GET, POST { out?, stopHome?, in?, homeRoom? }). */
-    const val PREFS = "/api/settings/transfer"
-
     /** The owner's switches (item 219): [homeRoom] "" is the last zone that played. */
     data class Prefs(val out: Boolean = true, val stopHome: Boolean = false, val back: Boolean = true, val homeRoom: String = "") {
         companion object {

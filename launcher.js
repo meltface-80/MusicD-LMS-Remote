@@ -90,5 +90,5 @@ function start() {
   process.on("SIGTERM", () => forward("SIGTERM"));
 }
 
-console.log("[launcher] starting MusicD LMS Remote (auto-update enabled)");
+console.log("[launcher] starting the Mallard server (auto-update enabled)");
 boot().catch((e) => { say("boot:", e.message); start(); });

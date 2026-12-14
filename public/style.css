@@ -2636,32 +2636,6 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 .settings-token-status { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
 
 /* ------------------------------------------------------------------ */
-/*  Docker migration banner                                            */
-/* ------------------------------------------------------------------ */
-/* Inside <main> as of v1.0.84 — see .update-toast above for why, and why it
-   takes a radius now that it no longer reaches the screen edges. */
-.docker-banner {
-  background: #7c5500; color: #fff; padding: 16px 20px;
-  font-size: 14px; line-height: 1.6;
-  border-radius: 14px; margin-bottom: 14px;
-}
-.docker-banner.hidden { display: none; }
-.docker-banner-body { max-width: 900px; margin: 0 auto; }
-.docker-banner-body strong { font-weight: 700; }
-.docker-banner-pre {
-  margin: 12px 0; padding: 12px 14px;
-  background: rgba(0,0,0,0.35); border-radius: 8px;
-  font-family: monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all;
-  color: #e8e8e8;
-}
-.docker-banner-dismiss {
-  margin-top: 10px; padding: 7px 18px; border-radius: 8px; border: none;
-  background: rgba(255,255,255,0.2); color: #fff; font-size: 13px; font-weight: 600;
-  cursor: pointer; transition: background .15s ease;
-}
-.docker-banner-dismiss:hover { background: rgba(255,255,255,0.3); }
-
-/* ------------------------------------------------------------------ */
 /*  Confirm dialog                                                     */
 /* ------------------------------------------------------------------ */
 .confirm-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 24px; }

@@ -21,12 +21,10 @@ private val READS = SharedReads<JSONObject>()
 class ServerClient(
     val address: ServerAddress,
     private val timeoutMs: Int = 8000,
-    private val transport: Transport = HttpTransport(address.baseUrl)
+    private val transport: Transport = KeptTransport(HttpTransport(address.baseUrl))
 ) {
 
     class ServerException(val status: Int, message: String) : IOException(message) {
-        /** The server is up but can't reach its Lyrion Music Server (503 "Not connected"). */
-        val waitingForLms get() = status == 503
         /** An offset or queue place that has moved on (the library was re-indexed, the queue changed). */
         val stale get() = status == 404 || status == 409
         /** A plugin menu's token that has expired (they last 30 minutes): open the menu again. */
@@ -201,9 +199,6 @@ class ServerClient(
     fun playOffsets(offsets: List<Long>, zoneId: String, kind: String): JSONObject =
         post("/api/play-multi", JSONObject().put("offsets", JSONArray(offsets)).put("zone_or_output_id", zoneId).put("kind", kind), 60_000)
 
-    /** A random album not played in six months, played now in [zoneId]: its title and artist. */
-    fun playUnheard(zoneId: String): JSONObject = post("/api/play-unheard", JSONObject().put("zone", zoneId), 20_000)
-
     /**
      * A random album played now in the player [zoneId] (or, with none, the server's own choice). The server's shortcut
      * names the room by its NAME, as a home-automation request would, so the id is looked up first. Its title.
@@ -321,8 +316,6 @@ class ServerClient(
 
     /** The server's link to LMS: host, port, connected, the LMS server's name and players. */
     fun lmsConnection(): JSONObject = getJson("/api/lms/connection")
-    fun saveLmsConnection(host: String, port: Int): JSONObject =
-        post("/api/lms/connection", JSONObject().put("host", host).put("port", port), 30_000)
 
     /** A player's own settings (name, power, modes, DSTM, sync group), as Settings → Players shows them. */
     fun playerSettings(zoneId: String): JSONObject = getJson("/api/lms/player/" + enc(zoneId) + "/settings")

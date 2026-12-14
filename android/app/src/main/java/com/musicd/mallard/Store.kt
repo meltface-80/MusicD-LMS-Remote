@@ -57,6 +57,8 @@ object Store {
             // Another server's players are not this one's: the player chosen there is forgotten.
             if (before != null && before != address) remove(KEY_ZONE)
         }.apply()
+        // Another server's settings are not this one's either (SettingsKept: what Settings last showed).
+        if (before != null && before != address) com.musicd.mallard.client.SettingsKept.forget()
     }
 
     fun lastPort(context: Context): Int = prefs(context).getInt(KEY_PORT, ServerAddress.DEFAULT_PORT)
@@ -117,9 +119,6 @@ object Store {
     fun labelMin(context: Context): Int = prefs(context).getInt("label_min", 1).coerceAtLeast(1)
     fun setLabelMin(context: Context, min: Int) { prefs(context).edit().putInt("label_min", min).apply() }
 
-    /** The side menu's rows as the owner arranged them. */
-    fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
-    fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }
     /** The side menu's service rows last known (Qobuz's and TIDAL's names, Listening History): drawn at once after a restart (item 57). */
     fun menuServices(context: Context): String? = prefs(context).getString("menu_services", null)
     fun setMenuServices(context: Context, kept: String) { prefs(context).edit().putString("menu_services", kept).apply() }

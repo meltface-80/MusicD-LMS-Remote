@@ -2,19 +2,14 @@ package com.musicd.mallard
 
 import android.content.Context
 import android.os.Build
-import android.os.SystemClock
 import android.util.Log
 import com.musicd.mallard.client.LogSend
-import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.diagnostics
 import com.musicd.mallard.client.sendLog
-import com.musicd.mallard.client.Transport
 import com.musicd.mallard.client.UiTrace
-import org.json.JSONObject
 
 /**
- * Mallard's own log: what the screens did and when (UiTrace's findings marked WARN), each request to the server with how
- * long it took, and a crash. MusicD LMS Remote has no route that takes an app's log, so the lines go to Android's log
+ * Mallard's own log: what the screens did and when (UiTrace's findings marked WARN), and a crash. The lines go to Android's log
  * (tag "Mallard", readable with `adb logcat -s Mallard`) and the newest 2,000 wait in memory for the crash report.
  */
 internal object AppLog {
@@ -93,31 +88,4 @@ internal object AppLog {
         }
     }
     @Volatile private var lastFound: UiTrace.Finding? = null
-
-    /** [t]'s requests and answers, each logged with how long it took; a slow answer (2 s or more) and an error marked. */
-    fun net(t: Transport, who: String): Transport = object : Transport {
-        override fun json(method: String, path: String, body: JSONObject?, timeout: Int): JSONObject = timed("$method $path", timeout) { t.json(method, path, body, timeout) }
-        override fun bytes(path: String, timeout: Int): ByteArray = timed("GET $path", timeout) { t.bytes(path, timeout) }
-        private fun <T> timed(what: String, timeout: Int, ask: () -> T): T {
-            if (!on) return ask()
-            val t0 = SystemClock.elapsedRealtime()
-            val shown = what.take(200)
-            try {
-                val r = ask()
-                val ms = SystemClock.elapsedRealtime() - t0
-                val size = when (r) { is ByteArray -> " ${r.size} B"; else -> "" }
-                line("NET", "$who $shown → ok in $ms ms$size", anomaly = UiTrace.slowAnswer(what, ms))
-                return r
-            } catch (e: Exception) {
-                val ms = SystemClock.elapsedRealtime() - t0
-                val why = (e as? ServerClient.ServerException)?.let { "HTTP ${it.status} ${it.message}" } ?: "${e.javaClass.simpleName}: ${e.message}"
-                if (UiTrace.slept(ms, timeout)) line("NET", "$who $shown → $why after $ms ms (the phone slept meanwhile)")
-                else line("NET", "$who $shown → $why after $ms ms", anomaly = true)
-                throw e
-            }
-        }
-    }
-
-    /** Kept for the callers that start and stop snapshots with the screen: Mallard takes none. */
-    fun snapshots(c: Context, on: Boolean) = Unit
 }

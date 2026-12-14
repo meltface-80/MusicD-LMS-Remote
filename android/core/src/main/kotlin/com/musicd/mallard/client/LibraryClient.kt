@@ -45,12 +45,6 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** Home's rows in the owner's order, each on or off. */
     fun homeRows(): List<HomeRow> = HomeRows.parse(get("/api/settings/home-rows"))
 
-    /** Recently played: the albums played in the last 30 days, the latest first. */
-    fun recentlyPlayed(): AlbumRow = AlbumRow.parse(get("/api/home/history?count=24"))
-
-    /** Not played: a random handful of the albums not played for six months. */
-    fun notPlayed(): AlbumRow = AlbumRow.parse(get("/api/home/unplayed?months=6&count=30"))
-
     /** The Focus sheet's facets. */
     fun facets(): Facets = Facets.parse(get("/api/library/facets"))
 
