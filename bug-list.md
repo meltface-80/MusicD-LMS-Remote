@@ -35,6 +35,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    SearchResults.labels, SearchTest (seen failing), SearchScreen + ShellRoutes handOver "label".
 9. **Mallard parity — small items.** Smart Picks queue, single-zone mute, radio icon, player rename, sample-rate badge,
    the LMS settings link, share import/export, the random filter sheet, themes.
+   Done (in dev): the Smart Picks queue, player rename, the sample-rate badge, the LMS settings link and share import
+   were there; themes went by design (Mallard's look is the only one, as the page's). Now the rest: single-zone MUTE
+   (the volume sheet's speaker mutes and unmutes this room); the RADIO ICON on Now playing between Play on and the
+   volume, hidden while Lyrion's Don't Stop The Music is there (zone-state `dstm`), as the page's #np-radio; SHARE on a
+   playlist's page (/api/share/encode by its id, Android's share sheet, the page's warnings); and the random wall's
+   FILTER (RandomFilterSheet: All albums, a genre or a decade from /api/filters/genres|decades, opening that wall).
+   Core ParityNineTest (dstm, decades, the share's words; seen failing). Real Lyrion 9.2: mute set and cleared Lyrion's
+   muting, the radio refused while DSTM is there, a decade's random albums all of it, a playlist's share made (2 tracks).
 10. **Web app parity.** Apps/Radio browser, Play next, power and grouping from Now playing, artist Play all,
     More by / Appears on, Random Album dialog, previous/next album, size settings.
 11. **Plugins phases 3–5.** Context menus, plugin settings, Material-only extras gated on detecting Material.

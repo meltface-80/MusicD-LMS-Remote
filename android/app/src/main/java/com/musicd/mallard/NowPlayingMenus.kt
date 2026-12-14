@@ -3,6 +3,7 @@ package com.musicd.mallard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -156,7 +158,7 @@ internal class SheetAt(private val above: Boolean, private val inset: Int) : Pop
  */
 @Composable
 internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, volume: VolumeScale?, act: ((ServerClient) -> Unit) -> Unit,
-                         above: Boolean, inset: Dp = 0.dp) {
+                         above: Boolean, inset: Dp = 0.dp, muted: Boolean = false) {
     if (!open) return
     val insetPx = with(LocalDensity.current) { inset.roundToPx() }
     val at = remember(above, insetPx) { SheetAt(above, insetPx) }
@@ -177,9 +179,10 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
             }
             val (s, send) = heldVolume(zoneId, room, act)
             var dragging by remember { mutableStateOf<Double?>(null) }
-            // The speaker and the level, in the brass.
+            // The speaker and the level, in the brass; the speaker mutes this room alone, and unmutes it (item 9, the page's double tap).
             Row(Modifier.parity("now-playing.volume-level mini-player.volume-level"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = brass, modifier = Modifier.size(26.dp))
+                Icon(painterResource(if (muted) R.drawable.np_mute else R.drawable.np_volume), contentDescription = if (muted) "Unmute" else "Mute", tint = brass,
+                    modifier = Modifier.size(36.dp).clip(CircleShape).clickable { act { it.mute(zoneId, !muted) } }.padding(5.dp))
                 Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.widthIn(min = 42.dp), fontSize = 26.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             }
             // The slider (ZoneVolume.kt, shared with the zone picker's), then a step down and up.

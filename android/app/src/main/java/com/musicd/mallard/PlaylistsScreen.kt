@@ -1,5 +1,6 @@
 package com.musicd.mallard
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ import com.musicd.mallard.client.playPlaylist
 import com.musicd.mallard.client.playPlaylistFrom
 import com.musicd.mallard.client.playlistTracks
 import com.musicd.mallard.client.playlists
+import com.musicd.mallard.client.shareEncode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +100,7 @@ internal fun PlaylistsScreen(zoneId: String, client: () -> ServerClient?, nav: C
 internal fun PlaylistScreen(id: String, title: String, own: Boolean, zoneId: String, client: () -> ServerClient?, nav: CollectionNav) {
     val scope = rememberCoroutineScope()
     val toast = rememberToast()
+    val context = LocalContext.current
     var tracks by remember { mutableStateOf<List<PlaylistTrack>?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf(false) }
@@ -118,6 +122,19 @@ internal fun PlaylistScreen(id: String, title: String, own: Boolean, zoneId: Str
                 Row(Modifier.padding(top = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActPill("Play now", true, enabled = !list.isNullOrEmpty()) { run("Playing $title") { it.playPlaylist(id, zone, "play_now") } }
                     ActPill("Add to queue", false, enabled = !list.isNullOrEmpty()) { run("Added $title to the queue") { it.playPlaylist(id, zone, "queue") } }
+                    // Share (item 9, the page's __sharePlaylist): the server makes the MDRP1 text, Android's share sheet sends it.
+                    ActPill("Share", false, enabled = !list.isNullOrEmpty()) {
+                        val c = client() ?: return@ActPill
+                        scope.launch {
+                            withContext(Dispatchers.IO) { runCatching { c.shareEncode(title, id) } }.fold({ out ->
+                                out.warnings().firstOrNull()?.let { toast(it) }
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                                        .putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, out.blob), "Share $title"))
+                                }
+                            }, { toast(Failure.said(it, "Couldn't make the share")) })
+                        }
+                    }
                     if (own) ActPill("Delete", false) { asking = true }
                 }
             }

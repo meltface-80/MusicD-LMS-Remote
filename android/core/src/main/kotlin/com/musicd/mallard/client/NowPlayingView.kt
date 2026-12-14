@@ -40,6 +40,8 @@ data class NowPlayingView(
     val shuffleMode: Int = 0,
     /** Random album radio is on for this room. */
     val radio: Boolean = false,
+    /** Lyrion's Don't Stop The Music is there: the radio button is hidden (item 9). */
+    val dstm: Boolean = false,
     /** The track's signal path (item 180): its lines under the album, its steps a tap away. */
     val signal: Signal? = null,
     /** The service the track streams from ("qobuz", "tidal"), whose mark the cover wears (items 201/202); null for a file. */
@@ -92,7 +94,7 @@ data class NowPlayingView(
                 canNext = z.nextAllowed, canPrevious = z.previousAllowed, answeredAtMs = answeredAtMs,
                 shuffle = z.shuffle, loop = z.loop, format = np.format,
                 volume = z.outputs.firstNotNullOfOrNull { it.scale }, muted = z.outputs.any { it.muted }, artists = np.artists, trackId = np.trackId,
-                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio, signal = np.signal, source = np.source
+                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio, dstm = z.dstm, signal = np.signal, source = np.source
             )
         }
 

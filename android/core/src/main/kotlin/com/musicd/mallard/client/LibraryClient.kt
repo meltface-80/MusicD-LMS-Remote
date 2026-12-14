@@ -116,6 +116,7 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** Home's other rows: today's Smart Picks; the genres, as the Browse by genre cards. */
     fun smartPicks(): SmartPicks = SmartPicks.parse(get("/api/smart-picks"))
     fun genres(): List<Genre> = Genre.list(get("/api/filters/genres"))
+    fun decades(): List<Genre> = Genre.decades(get("/api/filters/decades"))
     fun genreGroups(): GenreGroups = GenreGroups.parse(get("/api/home/genre-groups"))
     fun genreCards(): List<GenreCard> = GenreCard.build(genres(), genreGroups())
 

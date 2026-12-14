@@ -102,7 +102,9 @@ data class Zone(
     /** LMS's own shuffle mode as it reports it: 0 off, 1 by track, 2 by album. */
     val shuffleMode: Int = 0,
     /** Random album radio (the server's, per player) is on for this room. */
-    val radio: Boolean = false
+    val radio: Boolean = false,
+    /** Lyrion's Don't Stop The Music is there: Mallard's radio button stands down (item 9, the page's). */
+    val dstm: Boolean = false
 ) {
     val isPlaying: Boolean get() = state == "playing" || state == "loading"
 
@@ -188,7 +190,8 @@ data class ZoneState(val revision: Long, val zone: Zone?) {
                     shuffle = z.optInt("shuffle", 0) != 0,
                     loop = when (z.optInt("repeat", 0)) { 1 -> "loop_one"; 2 -> "loop"; else -> "disabled" },
                     shuffleMode = z.optInt("shuffle", 0),
-                    radio = z.optBoolean("radio", false)
+                    radio = z.optBoolean("radio", false),
+                    dstm = z.optBoolean("dstm", false)
                 )
             )
         }
