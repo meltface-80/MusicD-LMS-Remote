@@ -111,6 +111,7 @@ sub hello {
 	my $name = $h->{name} // ''; $name =~ s/^\s+|\s+$//g; $name = substr($name, 0, 60); $name = 'Mallard phone' unless length $name;
 	my $rate = int($h->{maxRate} || 0) || 192000; $rate = 44100 if $rate < 44100; $rate = 768000 if $rate > 768000;
 	my $p = $phones{$id} ||= { id => $id, name => $name, ip => undef, seen => 0, maxRate => $rate, events => {} };
+	Plugins::MallardHelper::PhoneFiles::letGo($id);   # the form it asked for before is forgotten (item 302)
 	$p->{leaving} = 0;   # back before its bye finished (the network flapping at the door): kept, as it was
 	$p->{seen} = time(); $p->{ip} = $h->{ip}; $p->{name} = $names{$id} = $name;
 	if ($p->{maxRate} != $rate) { _halt($p); $p->{maxRate} = $rate }

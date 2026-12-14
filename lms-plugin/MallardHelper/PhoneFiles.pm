@@ -218,6 +218,10 @@ sub ahead {
 
 sub _rows { my ($client, $n, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, ['status', '-', $n, 'tags:ual'], sub { my $r = shift; $cb->($r && ref $r->{playlist_loop} eq 'ARRAY' ? $r->{playlist_loop} : []) }) }
 
+# A phone said hello (Phones.pm): what it asked before is let go, its form too (item 302: asked at home as the files, kept
+# six hours, a phone gone away was still told its tracks were ready as the files). Its next ask says the form it wants now.
+sub letGo { my $player = shift // return; delete $want{$player} }
+
 # Lyrion moved on (or the queue changed) for a phone that asked: its tracks ahead made ready again, once the burst of
 # events has settled (the owner's "always stays N ahead").
 sub _moved {

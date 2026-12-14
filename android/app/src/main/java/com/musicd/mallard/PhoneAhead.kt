@@ -67,7 +67,11 @@ internal class PhoneAhead(
     /** The queue moved on, or a track was added: looked at again in a moment (once, however often asked). */
     fun soon() { if (running) { main.removeCallbacks(go); main.postDelayed(go, 2_000) } }
 
-    fun stop() { running = false; gen++; writer?.cancel(); main.removeCallbacks(go); main.removeCallbacks(watch); fetcher.shutdownNow() }
+    fun stop() { running = false; FormWatch.remove(reform); gen++; writer?.cancel(); main.removeCallbacks(go); main.removeCallbacks(watch); fetcher.shutdownNow() }
+
+    /** The form changed (item 302): the fetch in the old form given up, and the tracks ahead asked again at once in the new. */
+    private val reform = Runnable { if (running) { main.removeCallbacks(go); go.run() } }
+    init { FormWatch.add(reform) }
 
     private fun metered() = runCatching { c.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(true)
 
@@ -96,6 +100,7 @@ internal class PhoneAhead(
                 val id = key.removePrefix("t").substringBefore(':')
                 while (waits) { if (g != gen || !running) return@execute; try { Thread.sleep(500) } catch (e: InterruptedException) { return@execute } }
                 if (g != gen || !running) return@execute
+                if (opus() != asOpus) { main.post { soon() }; return@execute }   // the form changed meanwhile (item 302)
                 val w = CacheWriter(cache.createDataSource(), DataSpec.Builder().setUri(Uri.parse(PhoneStream.filePath(id, asOpus))).setKey(key).build(), null, null)
                 writer = w
                 // One track that won't come (its making failed in Lyrion) doesn't hold back the ones after it: each is tried,

@@ -1872,6 +1872,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      the cache ahead all read; Lyrion's own stream to the phone (/phone/track) honours the same q=opus. Bit-perfect
      (Settings → Audio Devices) stays the owner's choice. HomeSubnetTest (seen failing with the old rule); Lyrion 9.1.2's
      status answer carries lan.
+302. **The form changing under the queue** (owner, 14 Dec: the other build's report of the same 500 MB — its cause 1 and
+     what else it found, checked here). Found: a track queued behind the playing one, and the phone's own list away, kept
+     the address they were queued with, so a track queued at home came as its FILE once the phone had left; the cache
+     ahead's fetch already running went on in the old form until its list was done (up to 20 files on mobile data); and
+     the plugin kept the form a phone asked for for six hours (its tracks made, and identify's `ready`, in it). The phone
+     always fetched in its OWN form (RelayCommand.byId → PhoneStream.filePath with the phone's form), so the other build's
+     main cause wasn't here. Done (in dev): `FormWatch` (app) — Away's change of `Store.transcode` asks the cache ahead
+     again AT ONCE (the old fetch given up; a fetch also checks the form before each track) and queues AGAIN each track after
+     the playing one (PhoneRelay, by the add it came with; OwnList, by its item) that asks for another form and isn't held
+     whole in the phone's cache (core `FormChange`, FormChangeTest, seen failing); the plugin's hello lets the phone's
+     earlier ask go (PhoneFiles::letGo, phonefiles.t seen failing). The playing track goes on as it began. The Settings
+     note says the rule plainly. OwnPlays.kt (the list's play log) and RelayVolume.kt moved out to keep both files short.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

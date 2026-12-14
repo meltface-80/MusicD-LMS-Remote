@@ -87,11 +87,12 @@ internal object Away {
             .mapNotNull { la -> la.address?.hostAddress?.let { HomeSubnet.Link(it, la.prefixLength) } }
     }.getOrDefault(emptyList())
 
-    /** Tracks as Opus ([on]) or the files from the next one queued; said in the log when it changes. */
+    /** Tracks as Opus ([on]) or the files; said in the log when it changes, and what is queued or kept ahead follows (FormWatch). */
     private fun transcode(on: Boolean) {
         if (Store.transcode == on) return
         Store.transcode = on
         AppLog.line("REACH", if (on) "tracks as Opus: off the server's subnet" else "tracks as the files: on the server's subnet")
+        FormWatch.changed()
     }
 
     /** The saved address answering as this server, over [net] (the Wi-Fi) when there is one. */

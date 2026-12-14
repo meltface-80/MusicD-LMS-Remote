@@ -21,7 +21,6 @@ import com.musicd.mallard.client.PhoneItem
 import com.musicd.mallard.client.PhoneList
 import com.musicd.mallard.client.PhoneShuffle
 import com.musicd.mallard.client.PhoneStream
-import com.musicd.mallard.client.PlaysOutbox
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.SignalNow
 import com.musicd.mallard.client.ThisPhone
@@ -68,16 +67,15 @@ internal object OwnList : OwnPlayer {
     @Volatile private var saved: Saved? = null
     @Volatile private var loaded = false
     private val lock = Any()
-    private var outbox: PlaysOutbox? = null
 
     fun init(c: Context) { app = c.applicationContext; ThisPhone.own = this }
 
     /** The service's player, and how a track is fetched through the phone's cache; once built (main thread). */
-    fun attach(p: ExoPlayer, f: MediaSource.Factory, cached: CacheDataSource.Factory) { player = p; sources = f; cache = cached; p.addListener(watch) }
+    fun attach(p: ExoPlayer, f: MediaSource.Factory, cached: CacheDataSource.Factory) { player = p; sources = f; cache = cached; p.addListener(watch); FormWatch.add(reform) }
 
     /** The service ends: the list kept where it is (main thread). */
     fun detach() {
-        save(); main.removeCallbacks(ticker); ahead?.stop(); ahead = null
+        save(); main.removeCallbacks(ticker); ahead?.stop(); ahead = null; FormWatch.remove(reform)
         player?.removeListener(watch); player = null; sources = null; cache = null
     }
 
@@ -89,6 +87,14 @@ internal object OwnList : OwnPlayer {
     private fun opus(c: Context) = PhoneStream.opus(Store.transcode, Store.awayQuality(c))
 
     private fun <T> onMain(block: () -> T): T? = OwnMove.onMain(main, block)
+
+    /** Off or back on Lyrion's subnet (item 302, FormWatch): the list after the playing track queued again in the new form. */
+    private val reform = Runnable {
+        val c = ctx(); val p = player; val f = sources
+        if (c == null || p == null || f == null || !active) return@Runnable
+        val n = FormWatch.requeue(p, opus(c), { StreamCache.complete(c, it) }) { m -> byId.remove(m.mediaId)?.let { f.createMediaSource(mediaItem(c, it)) } }
+        if (n > 0) { AppLog.line("PHONE", "the form changed: $n track(s) of the phone's own list queued again"); gains(); save() }
+    }
 
     // ---- the requests (any thread) ------------------------------------------------------------------------------
 
@@ -248,7 +254,7 @@ internal object OwnList : OwnPlayer {
         LocalNow.begin(p, ownList = true)
         gains(); keepAhead(); save(); RoomPoke.poke()
         main.removeCallbacks(ticker); main.postDelayed(ticker, 5_000)
-        io.execute { sendPlays() }
+        io.execute { ctx()?.let(OwnPlays::send) }
     }
 
     /** Lyrion's player for this phone paused, so the two don't fight (as Music on device does). */
@@ -319,10 +325,10 @@ internal object OwnList : OwnPlayer {
             if (p.isPlaying) {
                 byId[p.currentMediaItem?.mediaId]?.takeIf { !counted }?.let { t ->
                     val dur = t.duration ?: p.duration.takeIf { it > 0 }?.let { it / 1000.0 }
-                    if (OwnPlay.counts(p.currentPosition / 1000.0, dur)) { counted = true; addPlay(OwnPlay.play(t, System.currentTimeMillis())) }
+                    if (OwnPlay.counts(p.currentPosition / 1000.0, dur)) { counted = true; ctx()?.let { c -> val j = OwnPlay.play(t, System.currentTimeMillis()); io.execute { OwnPlays.add(c, j) } } }
                 }
                 if (++ticks % 3 == 0) save()
-                if (ticks % 60 == 0) io.execute { sendPlays() }
+                if (ticks % 60 == 0) io.execute { ctx()?.let(OwnPlays::send) }
             }
             main.postDelayed(this, 5_000)
         }
@@ -344,7 +350,6 @@ internal object OwnList : OwnPlayer {
     // ---- kept on the phone --------------------------------------------------------------------------------------
 
     private fun queueFile(c: Context) = File(c.filesDir, "phone-queue.json")
-    private fun playsFile(c: Context) = File(c.filesDir, "phone-plays.json")
 
     /** The list and its place, kept (main thread; written behind). */
     private fun save() {
@@ -372,29 +377,5 @@ internal object OwnList : OwnPlayer {
             }.getOrNull()?.takeIf { it.items.isNotEmpty() }
         }
         saved
-    }
-
-    private fun box(c: Context): PlaysOutbox = outbox ?: PlaysOutbox(runCatching { playsFile(c).readText() }.getOrNull()).also { outbox = it }
-
-    private fun addPlay(j: JSONObject) {
-        val c = ctx() ?: return
-        io.execute {
-            synchronized(lock) { box(c).add(j); runCatching { playsFile(c).writeText(box(c).text()) } }
-            sendPlays()
-        }
-    }
-
-    /** What the phone played, to the plugin (its play log and Lyrion's play counts, item 149); kept when it can't be (io thread). */
-    private fun sendPlays() {
-        val c = ctx() ?: return
-        repeat(20) {
-            val those = synchronized(lock) { box(c).next() }
-            if (those.isEmpty()) return
-            val client = Store.client(c) ?: return
-            val ok = runCatching { client.post("/api/phone/plays", box(c).body(Store.deviceId(c), those)) }
-                .onFailure { AppLog.line("PHONE", "${those.size} play(s) kept on the phone for now: ${it.message}") }.isSuccess
-            if (!ok) return
-            synchronized(lock) { box(c).sent(those); runCatching { playsFile(c).writeText(box(c).text()) } }
-        }
     }
 }
