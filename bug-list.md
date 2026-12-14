@@ -1721,6 +1721,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      three of Material's look switches: no default backdrop pictures, no tint from the cover, the chosen colour (brass)
      rather than the cover's — each still in Interface. On a real Lyrion: Home, an album, its menu, Now Playing, the side
      menu, Interface, My Music, artists, in dark and light, phone and desktop, no page errors. lib/skinnames.test.js (12).
+     Step 5: the skin is Mallard — the folder `mallard`, "Mallard" in Lyrion's skin list beside "Material Skin", at
+     /mallard/ (its window title, home-screen name and icons Mallard's; the two places upstream counted "/material/" by
+     hand patched). The web app it replaces moved to /mallard-app/ (its own manifest and home link), while the screens
+     only it has (Smart Picks, the Shelf, Tags, Dynamic Playlists, Mallard's settings) come to the skin. On a real Lyrion,
+     with no Material, stock Material 6.5.2 and the owner's fork 100.1.1.11 in turn: both skins open at once with no errors,
+     each asks only its own addresses and keeps only its own storage (`lms-mallard::`, `mallard-keyval-store`), Listen
+     Later's home row and actions fill on both, a plugin message shows once; Next pressed in either is followed by the other
+     and by Lyrion; Mallard chosen as Lyrion's default skin opens at "/" and Material's prefs are untouched.
+     lib/skinnames.test.js (13), lms-plugin/test/webapp.t.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

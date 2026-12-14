@@ -1,13 +1,13 @@
 {
-  "name": "Lyrion",
-  "short_name": "Lyrion",
-  "description": "A mobile-friendly Material-style interface for controlling Squeezebox-compatible network music players.",
-  "theme_color": "#212121",
-  "background_color": "#212121",
+  "name": "Mallard",
+  "short_name": "Mallard",
+  "description": "Mallard for Lyrion Music Server: Material's interface in Mallard's look.",
+  "theme_color": "#17191c",
+  "background_color": "#17191c",
   "display": "standalone",
   "display_override": ["window-controls-overlay"],
-  "scope": "/xmallard",
-  "start_url": "/xmallard",
+  "scope": "/mallard",
+  "start_url": "/mallard",
   "icons": [
     {
       "src": "html/images/icon.png",

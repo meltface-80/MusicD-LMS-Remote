@@ -87,6 +87,16 @@ const PATCHES = [
     to: "<div id=\"browse-view\" v-bind:class=\"{'mallard-home':0==history.length && 0==selection.size && !searchActive, 'detailed-sub':showDetailedSubtoolbar," },
   { file: /^HTML\/[a-z0-9]+\/html\/js\/browse-page\.js$/, from: '  <v-layout v-else class="pointer link-item">\n',
     to: '  <v-layout v-else class="pointer link-item mallard-home-bar">\n   <mallard-greeting></mallard-greeting>\n' },
+  // at /mallard/ (step 5) the skin is Mallard by name: the page's title and the installed app's name, on Mallard's ground
+  { file: /^Skin\/Plugin\.pm$/, from: "        $windowTitle = 'Lyrion Music Server';\n", to: "        $windowTitle = 'Mallard';\n" },
+  { file: /^HTML\/[a-z0-9]+\/html\/material\.webmanifest$/, from: '  "name": "Lyrion",\n  "short_name": "Lyrion",\n  "description": "A mobile-friendly Material-style interface for controlling Squeezebox-compatible network music players.",\n  "theme_color": "#212121",\n  "background_color": "#212121",\n',
+    to: '  "name": "Mallard",\n  "short_name": "Mallard",\n  "description": "Mallard for Lyrion Music Server: Material\'s interface in Mallard\'s look.",\n  "theme_color": "#17191c",\n  "background_color": "#17191c",\n' },
+  // upstream counts "/material/" by hand in three places; the skin's folder is another length
+  { file: /^Skin\/Plugin\.pm$/, from: "        my $path = substr $request->uri->path, 14; # remove /mallard/svg/\n",
+    to: "        (my $path = $request->uri->path) =~ s{^/[^/]+/svg/}{}; # remove /mallard/svg/\n" },
+  { file: /^Skin\/Plugin\.pm$/, from: "        $path=~ s/material\\/html\\/images\\///g;\n", to: "        $path=~ s/(?:material|mallard)\\/html\\/images\\///g;\n" },
+  { file: /^Skin\/Plugin\.pm$/, from: '            $manifest =~ s/\\"start_url\\": \\"\\/material\\"/\\"start_url\\": \\"\\/material\\/$query\\"/g;\n',
+    to: '            $manifest =~ s/\\"start_url\\": \\"\\/mallard\\"/\\"start_url\\": \\"\\/mallard\\/$query\\"/g;\n' },
   // Lyrion's own pages inside the skin (settings, help): the same theme, brass and fonts
   ...["standardheader", "materialhelpheader"].flatMap((page) => {
     const file = new RegExp("^HTML\\/[a-z0-9]+\\/" + page + "\\.html$");

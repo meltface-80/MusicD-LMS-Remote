@@ -26,8 +26,12 @@ keeps it up to date. You use it in three places:
 
 - **Mallard App** — every screen, lock-screen and notification controls, a widget, your phone as a
   Lyrion player of its own, music on the phone itself, and Android Auto.
-- **The web app**, in any browser, at `http://<your Lyrion>:9000/mallard`. On a phone or tablet it looks and works as
-  the Android app does (on an iPhone, add it to the Home Screen).
+- **The Mallard skin**, in any browser, at `http://<your Lyrion>:9000/mallard`: Lyrion's Material interface (every
+  screen and setting Material has, and what other plugins add to it) in Mallard's look, dark or light. It is in
+  Lyrion's own skin list too (Settings → Interface → Web skin → Mallard), and runs beside Material — stock or your own —
+  without touching it or its settings. On an iPhone, add it to the Home Screen.
+- **The web app**, with Mallard's own screens (Smart Picks, the Shelf, Tags, Dynamic Playlists and the rest), at
+  `http://<your Lyrion>:9000/mallard-app` while they come to the skin.
 - **The wall display**, a TV or tablet as a now-playing screen, at `http://<your Lyrion>:9000/display`.
 
 Away from home, the Android app plays on the phone itself — Opus at 24-bit/48 kHz (256, 128 or 96 kbps) or bit-perfect, with a USB DAC
@@ -45,7 +49,7 @@ Lyrion 9 or later, on any system it runs on: Linux (PC, Raspberry Pi and other A
 1. In Lyrion's web page, **Settings → Plugins → Additional repositories**: paste
    `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` and press Apply.
 2. Tick **Mallard** (by MusicD Projects) in the plugin list, press Apply, and let Lyrion restart.
-3. Open `http://<your Lyrion>:9000/mallard`, or install
+3. Open `http://<your Lyrion>:9000/mallard` (or choose Mallard as Lyrion's web skin), or install
    [the Mallard App](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
    (Android 8.0 or later, or a Fire TV on Fire OS 7 or later), which finds Lyrion on your Wi-Fi by itself.
 

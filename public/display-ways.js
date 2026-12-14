@@ -9,7 +9,7 @@
  * offered only while the Shelf is switched on, and Remote at the top right. The wall display and the Shelf REPLACE
  * each other (shelf-ways.js), so flipping between them never grows the history, and only a zone that was GIVEN goes
  * along — chosen in the zone chooser or in the address. Remote loads the remote: "/" from the server, Lyrion's
- * /mallard/ when the plugin serves this page (its <meta name="mallard-home"> says so).
+ * /mallard-app/ when the plugin serves this page (its <meta name="mallard-home"> says so).
  * Where the controls bar would run under a pill (a phone, or many chips) it drops below them (body.controls-low).
  */
 (() => {

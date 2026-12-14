@@ -16,7 +16,7 @@ use Slim::Utils::Strings qw(string cstring);
 my $prefs = preferences('plugin.mallard-skin');
 
 sub name {
-    return 'XMALLARD_SKIN';
+    return 'MALLARD_SKIN';
 }
 
 sub page {
