@@ -2,7 +2,8 @@ package Plugins::MallardHelper::Bookmarks;
 
 # THE LIBRARY'S BOOKMARKS (owner, 2 Dec, bug-list item 82) = lib/bookmarks.js's rules: a NAMED Library view (Focus +
 # sort), the view made sane by the Dynamic Playlists' own rule (LivePlaylists::sanitizeView), no limit or order. Pure:
-# [newId] and [now] are given. lib/plugin-parity.test.js holds the two.
+# [newId] and [now] are given. lib/plugin-parity.test.js holds the two. A bookmark may be one of LYRION'S OWN library views
+# (item 305, BookmarkViews.pm): `lyrion` is its short id, kept through every change made here.
 
 use strict;
 use Plugins::MallardHelper::JS;
@@ -20,7 +21,8 @@ sub sanitize {
 	return undef unless length $name;
 	return { id => (length(_str($r->{id})) ? _str($r->{id}) : $newId->()), name => $name,
 		view => Plugins::MallardHelper::LivePlaylists::sanitizeView($r->{view}),
-		at => (Plugins::MallardHelper::JS::isNum($r->{at}) ? $r->{at} : $now) };
+		at => (Plugins::MallardHelper::JS::isNum($r->{at}) ? $r->{at} : $now),
+		(_str($r->{lyrion}) =~ /^[0-9a-f]{8}$/ ? (lyrion => _str($r->{lyrion})) : ()) };
 }
 
 sub rowsOf {
@@ -39,13 +41,17 @@ sub putRows {
 	my ($at) = length $id ? grep { $out[$_]{id} eq $id } 0 .. $#out : ();
 	my $rec = sanitize({ id => (length $id ? $id : $newId->()), name => (ref $in eq 'HASH' ? $in->{name} : undef), view => (ref $in eq 'HASH' ? $in->{view} : undef),
 		at => (defined $at ? $out[$at]{at} : $now) }, $newId, $now) or return { rows => $rows, rec => undef };
-	if (defined $at) { $out[$at] = $rec; return { rows => \@out, rec => $rec } }
+	if (defined $at) { _link($rec, $out[$at]); $out[$at] = $rec; return { rows => \@out, rec => $rec } }
 	my ($byName) = grep { lc $out[$_]{name} eq lc $rec->{name} } 0 .. $#out;
-	if (defined $byName) { $rec->{id} = $out[$byName]{id}; $rec->{at} = $out[$byName]{at}; $out[$byName] = $rec; return { rows => \@out, rec => $rec } }
+	if (defined $byName) { $rec->{id} = $out[$byName]{id}; $rec->{at} = $out[$byName]{at}; _link($rec, $out[$byName]); $out[$byName] = $rec; return { rows => \@out, rec => $rec } }
 	return { rows => $rows, rec => undef } if @out >= MAX;
 	push @out, $rec;
 	return { rows => \@out, rec => $rec };
 }
+
+# A bookmark that IS one of Lyrion's own library views (item 305: its short id) stays it when changed: the link is the
+# stored row's, never the caller's.
+sub _link { my ($rec, $old) = @_; $rec->{lyrion} = $old->{lyrion} if defined $old->{lyrion} }
 
 # The rows without bookmark [id], or undef when there is none.
 sub removeRows {

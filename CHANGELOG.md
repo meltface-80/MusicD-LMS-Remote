@@ -35,6 +35,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Mallard: leaving home, the track queued next, the phone's own list and the tracks kept ahead switch to Opus at once — before, what was already queued or being fetched still came as the files (item 302).
 - Added - Favourites work both ways: an album favourited in Material, Lyrion's own pages or a remote is a Mallard favourite, and one removed there leaves Mallard's; removing a heart in Mallard takes every copy of that album out of Lyrion's Favorites (item 303).
 - Added - With the Smart Picks plugin installed in Lyrion, Mallard shows its picks, Why these picks, Tune, "Not for me" and settings instead of keeping its own, so Material, the plugin's app and Mallard show one set of picks; Mallard's own list joins the plugin's the first time (item 304).
+- Added - Bookmarks work both ways with Lyrion's library views: a view saved in Material or Lyrion appears as a Mallard bookmark, renaming or deleting it in either place does the same in the other, and Mallard's own bookmarks stay Lyrion views after Lyrion restarts (item 305).
 
 ## v1.6.71
 

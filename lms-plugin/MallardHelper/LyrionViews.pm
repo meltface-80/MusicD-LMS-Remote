@@ -86,6 +86,7 @@ sub plan {
 	}
 	for my $b (@{ $bookmarks || [] }) {
 		next unless ref $b eq 'HASH' && defined $b->{id} && defined $b->{name} && focused($b->{view});
+		next if defined $b->{lyrion};   # one of Lyrion's own views already (item 305, BookmarkViews.pm)
 		my $ids = _ids($index, $viewOf->($b->{view}) || []);
 		push @out, { id => safeId('mallard-bookmark:' . $b->{id}), name => 'Bookmark: ' . $b->{name}, ids => $ids } if @$ids;
 	}
@@ -130,7 +131,7 @@ sub sql {
 
 # ---- Lyrion ------------------------------------------------------------------------------------------------------------
 my ($log, $lastKey, $rescanAt, $working, $began) = (undef, '', 0, 0, 0);
-my (%mine, %kept, @jobs, %stats);   # %kept: our views whose rows Lyrion's table may hold (<cachedir>/mallard-views.json:
+my (%mine, %kept, @jobs, %stats, %lost);   # %kept: our views whose rows Lyrion's table may hold (<cachedir>/mallard-views.json:
                                     # Lyrion forgets at a restart which views it was given, never their rows)
 sub _VL { 'Slim::Music::VirtualLibraries' }
 sub realId { substr(Digest::MD5::md5_hex(shift), 0, 8) }   # Lyrion's own short id for a view (VirtualLibraries)
@@ -212,10 +213,14 @@ sub sync {
 	my $n = 0;
 	my $plan = plan($ix, $tagDoc->{albums},
 		Plugins::MallardHelper::Bookmarks::rowsOf($bmDoc, sub { 'new' . ++$n }, int(time() * 1000)), _viewOf($ix));
+	my %planned = map { ($_->{id} => 1) } @$plan;
+	%lost = map { ($_ => 1) } grep { $planned{$_} } keys %lost;   # its bookmark gone: forgotten
+	@$plan = grep { !$lost{ $_->{id} } } @$plan;                   # deleted in Lyrion: never made again
 	my $tracksOf = _tracksOf([ map { @{ $_->{ids} } } @$plan ]);
 	my @fresh = map { $_->{id} } grep { !$mine{ $_->{id} } } @$plan;
 	my %want = map { ($_->{id} => 1) } @$plan;
-	@jobs = map { [ drop => $_ ] } sort grep { !$want{$_} && !$mine{$_} } keys %kept;   # left from before a restart
+	my %left = map { ($_ => 1) } keys %kept, _persisted();
+	@jobs = map { [ drop => $_ ] } sort grep { !$want{$_} && !$mine{$_} } keys %left;   # left from before a restart
 	push @jobs, @{ changes($plan, \%mine, @fresh ? _held(\@fresh) : {}, $tracksOf) };
 	return 1 unless @jobs;
 	%stats = (views => 0 + @$plan, made => 0, changed => 0, built => 0, gone => 0);
@@ -275,14 +280,42 @@ sub _shielded {
 
 sub _run {
 	my ($what, $e, $rows, $build) = @{ shift() };
-	if ($what eq 'drop') { _drop($e); delete $kept{$e}; $stats{gone}++; return }
+	if ($what eq 'drop') { _there($e) ? _VL()->unregisterLibrary($e) : _drop($e); delete $kept{$e}; $stats{gone}++; return }
 	if ($what eq 'unregister') { _VL()->unregisterLibrary($e); delete $mine{$e}; delete $kept{$e}; $stats{gone}++; return }   # players on it: the whole library
 	my $sql = sql($e->{ids});
-	my $lib = $what eq 'change' ? _VL()->getLibrary(_VL()->getRealId($e->{id}) // '') : undef;
+	my $lib = _there($e->{id});   # a bookmark's view Lyrion made again at its start (item 305) is changed as one of this run's
+	if ($what eq 'change' && !$lib && $e->{id} =~ /^mallard-bookmark:/) { $lost{ $e->{id} } = 1; delete $mine{ $e->{id} }; delete $kept{ $e->{id} }; return }   # deleted in Lyrion
 	if ($lib) { @$lib{qw(sql name)} = ($sql, $e->{name}); $stats{changed}++ }   # changed where it is: never taken away and given again
 	else { _VL()->registerLibrary({ id => $e->{id}, name => $e->{name}, sql => $sql }); $kept{ $e->{id} } = 1; $stats{made}++ }
+	_persist($e, $sql);
 	if ($build) { _VL()->rebuild($e->{id}); $stats{built}++ }
 	$mine{ $e->{id} } = { ids => join(',', @{ $e->{ids} }), rows => $rows, name => $e->{name} };
+}
+
+# A view of ours as Lyrion has it now, or undef.
+sub _there { my $id = shift; my $r = eval { _VL()->getRealId($id) }; defined $r ? eval { _VL()->getLibrary($r) } : undef }
+
+# A BOOKMARK'S VIEW OUTLIVES A RESTART (owner, item 305): its definition kept as Lyrion keeps the views made in its advanced
+# search (prefs virtualLibraries vlid_<short id>), so Lyrion makes it again at its start, before Mallard is asked. Tags
+# are not kept so (thousands of them, owner's item 223): they come back a minute after a start, as before.
+sub _persist {
+	my ($e, $sql) = @_;
+	return unless $e->{id} =~ /^mallard-bookmark:/;
+	eval { Slim::Utils::Prefs::preferences('virtualLibraries')->set('vlid_' . realId($e->{id}), { id => $e->{id}, name => $e->{name}, sql => $sql }) };
+}
+# The bookmarks' views Lyrion has now (a kept one it made at its start that this run hasn't been given).
+sub _persisted {
+	my $all = eval { _VL()->getLibraries() };
+	return grep { /^mallard-bookmark:/ } map { ref $_ eq 'HASH' ? ($_->{id} // '') : '' } values %{ ref $all eq 'HASH' ? $all : {} };
+}
+
+# { bookmark id => 1 }: Mallard's bookmarks whose view was deleted in Lyrion (Material's or Lyrion's Delete) since it was
+# given; BookmarkViews deletes them. Never while the work runs (a view may be between taken away and given).
+sub lost {
+	unless ($working) {
+		for my $id (grep { /^mallard-bookmark:/ } keys %mine) { next if _there($id); $lost{$id} = 1; delete $mine{$id}; delete $kept{$id} }
+	}
+	return { map { /^mallard-bookmark:(.+)$/ ? ($1 => 1) : () } keys %lost };
 }
 
 sub _done {
