@@ -40,6 +40,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Away from home, tracks the phone already holds play from its cache in any form, best first (its file before Opus), with no data and nothing made by Lyrion; the coming tracks are never let go to make room; home stays bit-perfect; Play after the network changed while paused loads the track again instead of skipping it, and a track of the phone's own list that can't play is written in the app's log (item 307).
 - Fixed - Home again after listening on This phone, This phone stays the room with its queue (playing on, or waiting for Play) instead of the screens going back to the room chosen before and This phone's player stopping; a list played away comes back to This phone, not to another room (item 308).
 - Fixed - With MusicD meets Material on the same phone, Mallard going away no longer takes, stops or clears that app's own queue, and coming home never gives Mallard's list to it: another app's phone is never one of Mallard's rooms (item 309).
+- Fixed - A Play or Pause pressed on another remote while the phone was switching from Wi-Fi to Tailscale was lost, so the phone stayed paused or kept playing: it now reaches the phone as soon as it has reconnected, and the track goes on where it paused (item 310).
+- Fixed - Qobuz's settings page fits a phone in both apps: the sign-in reads down the screen with nothing off its edge, each setting is a row of its own, Lyrion's settings chooser no longer sits on top, long pages scroll by finger, and in Mallard the page never opens blank (item 21).
 
 ## v1.6.71
 

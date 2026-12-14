@@ -129,7 +129,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
     `lib/lmsembed.test.js`): *on dev (testing).* Then SimonArnold002's five plugins' pages (ListenBrainz Fresh
     Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet): Save at the foot on a short page too:
-    *on dev (testing).* Qobuz next, another day.
+    *on dev (testing).* Qobuz next, another day. Done (in dev, owner 14 Dec): Qobuz's page on a phone. Its account row
+    (address, Import, Sign out) ran 146 px past a 412 px screen and its password box sat beside the username, off the edge;
+    its fourteen settings, Lyrion `settingGroup`s in ONE section, ran together with no gap; Lyrion's settings chooser named
+    the plugin again at the top. Now the sign-in reads down the screen (each label over its box, the account row wrapping),
+    each setting is a row under a rule, and a plugin's page loses the chooser (public/lms-embed.css). Item 279's other two
+    fixes, lost when dev went back to v1.6.68 on 8 Dec, came back with it: a long page scrolls by finger (lms-embed-fix.css
+    lifts the html { overflow: hidden } Lyrion's header writes) and Mallard's viewer is full height (a wrapped WebView lays
+    its page out blank). lib/lmsembed.test.js (+6, failing on dev's files); a real Lyrion 9.2 with a sandbox stand-in
+    shaped as Qobuz's page, in the web app's frame at 412 px: nothing past the edge (558 px before).
 22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
     Listening History, Listen Later, Album Booklet; Album Booklet dropped, owner 30 Nov). First, a compliance hole the research found: with Pitchfork
     Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
@@ -1974,6 +1982,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      played last, leaving home takes nothing (phonehand.t, 5 cases seen failing; a real Lyrion: none, "Another app played
      last"). MusicD meets Material's plugin has the same blind spot the other way (its Handover.pm leaves out only its own
      "02:4d" phones, so it can take and clear Mallard's "02:6d" player): that is its repository's to change.
+310. **Play or Pause from another remote, lost while the phone changes networks** (owner, 14 Dec, from MusicD meets
+     Material 1.1.14's report: "Pressing Play on the paused phone just after it leaves Wi-Fi … No audio, though Lyrion
+     showed the phone playing"). In Mallard, Play on the phone itself already plays at once (item 108: the phone first,
+     Lyrion told after); a Play or Pause from ANOTHER remote (the web page, the skin, Material) in those seconds went down
+     the phone's old event channel, which Lyrion still held open, and the phone never heard it. Done (in dev): PhonePlay.pm
+     (Phones.pm) keeps the last pause or resume sent and tells it again when the phone's channel opens, unless the phone's
+     report says it acted on it; two minutes at most; a stop or a new track ends it, a volume or the next track queued
+     doesn't. A phone heard from in the last minute is only down for a moment: Lyrion resumes it in place
+     (resumesInPlace), never restarting the track (away, a wait for its Opus). phoneplay.t (25; each rule broken once
+     fails); a real Lyrion: paused, the channel gone, Play from Lyrion, a new channel told "resume", the track not
+     restarted; reported playing, the next channel told nothing.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
@@ -3121,7 +3140,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     10 minutes, never when the app is opened already away); a room playing something else when the phone comes home is
     left to it (someone at home is listening); This phone as the home room hands nothing over; a radio or an app's stream
     playing stays in the room. A track Lyrion can't name is left out of the hand-over. Found on the way: coming home after
-    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay.
+    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay. — Dropped (owner, 14 Dec:
+    the loose ends): the relay stays. This phone is ONE zone home and away (item 306) BECAUSE the relay keeps its player in
+    Lyrion wherever the phone is; taking it away would split it in two again. Item 164 was never written up.
 
 161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
