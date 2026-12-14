@@ -185,9 +185,10 @@ sub applyVersions {
 		push @keys, $k unless $byKey{$k};
 		push @{ $byKey{$k} }, $r;
 	}
+	my @all;   # each album found: its title keys and copies
 	for my $k (@keys) {
 		my $list = $byKey{$k};
-		next if @$list < 2;
+		if (@$list < 2) { push @all, { keys => [$k], set => [@$list] }; next }
 		my @parent = (0 .. $#$list);
 		my $find; $find = sub { my $i = shift; while ($parent[$i] != $i) { $i = $parent[$i] = $parent[$parent[$i]] } $i };
 		my @plain = grep { !_edition($list->[$_]) || _compilation($list->[$_]) } 0 .. $#$list;
@@ -205,14 +206,26 @@ sub applyVersions {
 		if (keys(%albums) <= 1) { for my $i (@eds) { my $to = @plain ? $plain[0] : $eds[0]; $parent[$find->($i)] = $find->($to) unless $clash->($i, $to) } }
 		my (%sets, @setOrder);
 		for my $i (0 .. $#$list) { my $s = $find->($i); push @setOrder, $s unless $sets{$s}; push @{ $sets{$s} }, $list->[$i] }
-		for my $s (@setOrder) {
-			my $set = $sets{$s};
-			next if @$set < 2;
-			my ($main) = grep { ($chosen->{$k} // '') eq copyKey($_) } @$set;
-			($main) = sort { _better($a, $b) } @$set unless $main;
-			for my $r (@$set) { $r->{versionOf} = $main->{offset} unless refaddr($r) == refaddr($main) }
-			$main->{versionCount} = 0 + @$set;
-		}
+		push @all, { keys => [$k], set => $sets{$_} } for @setOrder;
+	}
+	# ACROSS TITLES (item 121, as Mandarin): one artist's albums of different titles that MusicBrainz names one release
+	# group are one album, unless that would put two groups together (albumversions.js, the twin)
+	my %byGroup;
+	for my $g (@all) {
+		my %seen; my @known = grep { length $_ && !$seen{$_}++ } map { _group($_) } @{ $g->{set} };
+		next unless @known == 1;
+		my $at = Plugins::MallardHelper::Search::artistKey(_artistOf($g->{set}[0])) . '|' . $known[0];
+		my $into = $byGroup{$at};
+		unless ($into) { $byGroup{$at} = $g; next }
+		push @{ $into->{keys} }, @{ $g->{keys} }; push @{ $into->{set} }, @{ $g->{set} }; $g->{set} = [];
+	}
+	for my $g (@all) {
+		my $set = $g->{set};
+		next if @$set < 2;
+		my ($main) = grep { my $c = copyKey($_); grep { ($chosen->{$_} // '') eq $c } @{ $g->{keys} } } @$set;
+		($main) = sort { _better($a, $b) } @$set unless $main;
+		for my $r (@$set) { $r->{versionOf} = $main->{offset} unless refaddr($r) == refaddr($main) }
+		$main->{versionCount} = 0 + @$set;
 	}
 	$index->{shown} = [ grep { !defined $_->{versionOf} } @{ $index->{records} } ];
 	return $index;

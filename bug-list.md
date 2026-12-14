@@ -1338,6 +1338,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
     across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
     "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.
+    Done (in dev): ACROSS TITLES by group, as Mandarin. One artist's sets whose one known release group is the same join
+    whatever the titles say ("Pocket Full Of Kryptonite" and "A Pocket Full of Kryptonite"); a set with two groups never
+    does. The main is the owner's choice from any of the joined titles, and choosing one clears the others' choices
+    (albumversions.js choose = ApiWrites.pm _main), so one album keeps one main. lib/albumversions.test.js (+2, run on
+    both sides through parity.pl; each failing on the old code). Real Lyrion 9.2, two albums tagged with releases of one
+    group (MusicBrainz stood in): two tiles before, one after (versions 2), the main chosen either way and back.
 122. **Mallard stops as it opens** (owner, 2 Dec, 0.7.0-t587, Android 16: IllegalStateException "Reading a state that
     was created after the snapshot was taken" at PhoneNow.getOwn < PhoneNow.over < RoomState.getView < HomeScreen).
     Since items 107-108 (#403) the lock screen's poll (NowPlayingService, its own thread) called PhoneNow.zone, and when

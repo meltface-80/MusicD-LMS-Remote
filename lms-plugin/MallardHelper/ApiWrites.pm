@@ -201,6 +201,7 @@ sub _main {
 		return $done->(409, { error => 'That album has no other versions' }) if @{ Plugins::MallardHelper::Layers::copies($ix, $rec) } < 2;
 		my ($vdoc, $vrev) = _doc('album-versions', {});
 		my %mains = %{ ref $vdoc->{mains} eq 'HASH' ? $vdoc->{mains} : {} };
+		delete $mains{ Plugins::MallardHelper::Layers::groupKey($_) } for @{ Plugins::MallardHelper::Layers::copies($ix, $rec) };   # one main, across titles too (item 121)
 		$mains{ Plugins::MallardHelper::Layers::groupKey($rec) } = Plugins::MallardHelper::Layers::copyKey($rec);
 		defined Plugins::MallardHelper::Store::put('album-versions', { %$vdoc, mains => \%mains }, $vrev) or return _conflict($done);
 		my $at = 0 + $rec->{offset};
