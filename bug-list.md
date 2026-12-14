@@ -9,13 +9,23 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 
 1. **Adopt Mandarin's development rules.** CLAUDE.md, quality gates, `dev` test builds (server `:dev` image, Mallard
    `mallard-test` APK), manual releases, CHANGELOG. — *In progress.*
+   Done (in dev): CLAUDE.md holds the rules; the gates (file length, @ts-check + tsc, ESLint) run in the pre-commit hook
+   and CI; every dev push publishes Mallard's mallard-test APK and the plugin's mallard-helper-test build (the server's
+   :dev image went with Docker); releases are cut by hand from the Release workflow; CHANGELOG's Unreleased collects each
+   change.
 2. **Mallard: share card.** The web app makes a share card for an album / now playing; Mallard has none. (Owner report,
    Mallard 0.2.0.) Both apps to be visually the same: both now draw Mandarin's card, from twin layouts
    (`public/sharecard-layout.js` / `ShareCard.kt`) held to one set of test cases. — *On dev (testing).*
+   Done (in dev): Mallard's ShareSheet on the album page and Now playing (ShareCard.kt + ShareCardPainter.kt),
+   lib/sharecard.test.js and ShareCardTest.kt running the same cases; whether the card carries the review is the
+   server's one switch (lib/sharecardprefs.js).
 3. **The web app (PWA) becomes Mallard.** Same name, look and features as the Android app (owner decision): Mandarin's
    hifi palette, Manrope + Young Serif, then shell, Home/Library, Album/Now playing, Artist/Apps, in phases. The web app
    still has the old UI (owner report). The iOS safe-area rules in CLAUDE.md hold throughout.
    Phase 1, the look (Mallard theme, the default): *On dev (testing).* Name and layout next.
+   Done (in dev): the name (the page, its PWA install and its menu say Mallard) and the layout followed: Mallard's Home
+   head (home-head.js), album page (album-page.js|css), the phone and tablet screens (touch-layout.css, item 86), the
+   Shelf, the side menu's order; the iOS safe-area test stayed green throughout.
 4. **Rename everything to Mallard** (owner decision): server, docs, Pages, Docker image. Needs a careful transition —
    publish both image names for a while, keep the data volume, keep the MDRP1 share format, the repo rename is the
    owner's action and the Pages URL does not redirect.
@@ -26,7 +36,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    (lib/share.js and Share.pm, both; readers never read it), the launcher's log line and Mallard's README say Mallard.
    The repository's name and its Pages address stay the owner's call.
 5. **Mallard parity — playlists.** Stored playlists, Dynamic (Live) Playlists and Import: *on dev (testing)*. Still to come: Add to playlist from multi-select, saving/editing a Dynamic Playlist from the Library's Focus.
+   Done (in dev): Add to playlist from an album selection (WallSelect.kt, the page's albumActPlaylist), and Save as /
+   edit a Dynamic Playlist from the Library's Focus sheet (LibrarySheets.kt, core LiveSave/LiveSaves, LiveSaveTest).
 6. **Mallard parity — Qobuz.** Qobuz in search, the Qobuz album page, tile marks.
+   Done (in dev): every app's own search in Mallard's Search (core AppSearch, item 55, Qobuz's among them), the Qobuz
+   album page (QobuzScreen.kt → AppAlbumPage, /api/qobuz/album), and the service marks on tiles and the album cover
+   (CoverMarks.kt, item 206).
 7. **Mallard parity — library management.** Merged albums (list, unmerge, rename), album edit and artwork rescue,
    Remove from Favourites in multi-select.
    Done (in dev): Merged albums (MergesScreen: list, unmerge; a merged album renames through its page's Edit, which the
@@ -59,6 +74,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    lib/randompick.test.js (the same choosing and choices as Mallard's; seen failing). Real Lyrion 9.2 in Chromium: the
    tile opened the dialog, Play next put the album in Lyrion's queue and closed it, Escape closes.
 11. **Plugins phases 3–5.** Context menus, plugin settings, Material-only extras gated on detecting Material.
+   Done (in dev): a plugin row's own context menu in both apps (AppRowMenus.kt, the web's ⋯ dropdown), its settings page
+   in the app (PluginsPane.kt + LmsSettingsLink.kt, the web's frame, item 93), and Material's extras read only from a
+   Material that is there (the skin's FromMaterial.pm, through ->can at call time, item 298).
 12. **Mallard: remove the Mandarin code that is no longer reached.**
    Done (in dev): a sweep of both modules for what nothing calls. Gone: the booklet button and routes, the range track,
    the service-browser route, zoneOf, the mini player's edge colour, Listen Later's album rows, saveLmsConnection,
