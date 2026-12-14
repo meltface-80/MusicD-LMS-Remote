@@ -1,0 +1,16 @@
+/*
+ * The Mallard skin: Mallard's brass, the skin's own colour (the default). Darker under a light theme, as Brass light's:
+ * chosen at the root (where Material's other colours are worked out from it), by the theme stylesheet in use.
+ * Part of the build's overlay (tools/skin/overlay): never edited in the plugin.
+ */
+:root {
+ --highlight-rgb:201,164,92;
+ --primary-color:#c9a45c;
+ --accent-color:#d4b06a;
+}
+
+:root:has(link[href*="css/themes/light"]), :root:has(link[href*="css/themes/"][href*="/light/"]) {
+ --highlight-rgb:138,90,53;
+ --primary-color:#8a5a35;
+ --accent-color:#8a5a35;
+}

@@ -39,6 +39,37 @@ const PATCHES = [
       "        $response->content_type('application/json');\n        $response->header('Content-Length' => length $merged);\n" +
       "        Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \\$merged, 1, 0);\n" +
       "    } elsif (-e $filePath) {\n        Slim::Web::HTTP::sendStreamingFile( $httpClient, $response, 'application/json', $filePath, '', 'noAttachment' );" },
+
+  // ---- Mallard's look: its dark and light themes, its brass, its fonts (step 3; overlay html/css) ----
+  // the default theme and colour, for a browser that has chosen none; Material's own stay in the list
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/constants\.js$/, from: "const LMS_DEFAULT_THEME = 'dark';", to: "const LMS_DEFAULT_THEME = 'dark-mallard';" },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/constants\.js$/, from: "const LMS_DEFAULT_COLOR = 'blue';", to: "const LMS_DEFAULT_COLOR = 'mallard';" },
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/ui-settings\.js$/, from: "                { key: AUTO_THEME,   label:i18n('Automatic')},\n",
+    to: "                { key: AUTO_THEME,   label:i18n('Automatic')},\n                { key:'dark-mallard', label:'Mallard'},\n                { key:'light-mallard', label:'Mallard (' + i18n('Light') + ')'},\n" },
+  { file: /^HTML\/[a-z0-9]+\/html\/misc\/colors\.json$/, from: ' "colors":[\n',
+    to: ' "colors":[\n  { "key":"mallard",    "color":"#c9a45c", "lcolor":"#8a5a35" },\n' },
+  // Automatic follows the system's light or dark in Mallard's two themes
+  { file: /^HTML\/[a-z0-9]+\/html\/js\/store\.js$/, from: "function autoTheme() {\n    const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;\n",
+    to: "function autoTheme() {\n    const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;\n    return prefersLight ? \"light-mallard\" : \"dark-mallard\";\n" },
+  // the page's first paint: Mallard's theme, brass, ground colour, and the skin's own stylesheet after Material's
+  { file: /^HTML\/[a-z0-9]+\/index\.html$/, from: "  my $theme='dark';\n  my $themeColor='212121';\n", to: "  my $theme='dark-mallard';\n  my $themeColor='17191c';\n" },
+  { file: /^HTML\/[a-z0-9]+\/index\.html$/, from: 'html/css/colors/blue.css?r=$version\\" rel=\\"stylesheet\\" id=\\"colorcss\\"',
+    to: 'html/css/colors/mallard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"colorcss\\"' },
+  { file: /^HTML\/[a-z0-9]+\/index\.html$/, from: '  print("  <link href=\\"html/css/variant/standard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"variantcss\\">\\n");\n',
+    to: '  print("  <link href=\\"html/css/variant/standard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"variantcss\\">\\n");\n  print("  <link href=\\"html/css/mallard.css?r=$version\\" rel=\\"stylesheet\\" id=\\"mallardcss\\">\\n");\n' },
+  // Lyrion's own pages inside the skin (settings, help): the same theme, brass and fonts
+  ...["standardheader", "materialhelpheader"].flatMap((page) => {
+    const file = new RegExp("^HTML\\/[a-z0-9]+\\/" + page + "\\.html$");
+    return [
+      { file, from: "theme = 'dark';\n", to: "theme = 'dark-mallard';\n" },
+      { file, from: "theme = prefersLight ? 'light' : 'dark';", to: "theme = prefersLight ? 'light-mallard' : 'dark-mallard';" },
+      { file, from: '.href = "[% webroot %]html/css/themes/light.css?r=MATERIAL_VERSION";',
+        to: '.href = "[% webroot %]html/css/themes/" + (themeName == "light-mallard" ? themeName : "light") + ".css?r=MATERIAL_VERSION";' },
+      { file, from: 'let col = window.localStorage.getItem("lms-mallard::color");', to: 'let col = window.localStorage.getItem("lms-mallard::color") || "mallard";' },
+      { file, from: '<link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.css?r=MATERIAL_VERSION"/>\n',
+        to: '<link rel="stylesheet" type="text/css" href="[% webroot %]html/css/colors/blue.css?r=MATERIAL_VERSION"/>\n<link rel="stylesheet" type="text/css" href="[% webroot %]html/css/mallard.css?r=MATERIAL_VERSION"/>\n' },
+    ];
+  }),
 ];
 
 /**

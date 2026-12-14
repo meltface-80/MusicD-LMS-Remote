@@ -301,6 +301,12 @@ tags, no automatic releases, no cluttered history.
   and <prefs>/material-skin/actions.json, READ ONLY, through ->can at call time, the skin's own first (frommaterial.t).
   Never forward `material-skin notification`: Lyrion's Cometd already delivers it to the skin's page (forwarded, every
   message showed twice on BOTH skins). A home row needs a player to fill (OPMLBased `items` is needs-client).
+- MALLARD'S LOOK (step 3): overlay html/css/themes/{dark,light}-mallard.css (Material's variables + Mallard's tokens as
+  `--m-…`), colors/mallard.css, html/css/mallard.css (the skin's own rules, loaded after Material's on every page incl.
+  Lyrion's settings pages); fonts copied from public/fonts (build.js FROM_APP). A rule reading --m-… gives a fallback
+  (Material's own themes stay choosable and lack them). A colour that differs light/dark is chosen AT :root by the theme
+  link (`:root:has(link[href*="css/themes/light"])`): Material works its other variables out at :root, so a value set
+  on .theme--light never reaches them. The CSS is minified by mkrel's naive pass: no `//`, keep it plain.
 - IT MUST NEVER MEET MATERIAL (stock, or the owner's fork, both `Plugins::MaterialSkin`): folder/URL, packages, commands
   (`mallard-skin…`), prefs (`plugin.mallard-skin`, <prefs>/mallard-skin/), strings, artwork specs, `lms-mallard::`
   localStorage, `mallard-keyval-store` IndexedDB. Material's internal result names (`material_home_…`,

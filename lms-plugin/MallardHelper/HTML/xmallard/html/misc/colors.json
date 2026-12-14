@@ -1,5 +1,6 @@
 {
  "colors":[
+  { "key":"mallard",    "color":"#c9a45c", "lcolor":"#8a5a35" },
   { "key":"red",        "color":"#c62828", "acolor":"#d84141" },
   { "key":"pink",       "color":"#c2185b", "acolor":"#fa5788" },
   { "key":"purple",     "color":"#9c27b0", "acolor":"#d05ce3" },

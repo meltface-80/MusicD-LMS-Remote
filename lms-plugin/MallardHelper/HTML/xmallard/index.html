@@ -11,14 +11,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui, interactive-widget=resizes-content">
   <link href="html/font/font.css?r=202512" rel="stylesheet">
-  <link href="html/css/lib.min.css?r=6.5.2-28dd1b6a" rel="stylesheet">
+  <link href="html/css/lib.min.css?r=6.5.2-c1217585" rel="stylesheet">
   [% PERL %]
   my $version=Plugins::MallardHelper::Skin::Plugin->getPluginVersion();
   my $windowTitle=Plugins::MallardHelper::Skin::Plugin->getWindowTitle();
   my $ua=$stash->get("userAgent");
   my $query=$stash->get("url_query");
-  my $theme='dark';
-  my $themeColor='212121';
+  my $theme='dark-mallard';
+  my $themeColor='17191c';
   my $mobile=index($ua, 'Android') != -1 || index($ua, 'iPad') != -1 || index($ua, 'iPhone') != -1 || index($ua, 'SafariViewService') != -1 || index($ua, 'MobileSafari') != -1 || (index($ua, 'Macintosh') != -1 && index($ua, '(KHTML, like Gecko) Version') != -1) ? 1 : 0;
   # Now check to see if defaultTheme or themeColor were specified in URL
   my $start = index($query, 'defaultTheme=');
@@ -42,7 +42,7 @@
     }
   }
   print("  <link href=\"html/css/themes/${theme}.min.css?r=$version\" rel=\"stylesheet\" id=\"themecss\" onerror=\"setTheme('dark')\">\n");
-  print("  <link href=\"html/css/colors/blue.min.css?r=$version\" rel=\"stylesheet\" id=\"colorcss\">\n");
+  print("  <link href=\"html/css/colors/mallard.min.css?r=$version\" rel=\"stylesheet\" id=\"colorcss\">\n");
   print("  <link href=\"html/css/style.min.css?r=$version\" rel=\"stylesheet\">\n");
   print("  <link href=\"html/css/mobile.min.css?r=$version\" rel=\"stylesheet\" id=\"layoutcss\">\n");
   if ($mobile == 1) {
@@ -50,6 +50,7 @@
   }
   print("  <link href=\"html/css/covers/round.min.css?r=$version\" rel=\"stylesheet\" id=\"covercss\">\n");
   print("  <link href=\"html/css/variant/standard.min.css?r=$version\" rel=\"stylesheet\" id=\"variantcss\">\n");
+  print("  <link href=\"html/css/mallard.min.css?r=$version\" rel=\"stylesheet\" id=\"mallardcss\">\n");
   my $pcss = Plugins::MallardHelper::Skin::Plugin->getPluginCSS();
   foreach my $css (@{$pcss}) {
     print("  <link href=\"$css\" rel=\"stylesheet\">\n");
@@ -219,7 +220,7 @@
   print("const LMS_3RDPARTY_HOME_EXTRA=$homeExtra;");
   print("</script>\n");
   [% END %]
-  <script src="html/js/material.min.js?r=6.5.2-28dd1b6a"></script>
+  <script src="html/js/material.min.js?r=6.5.2-c1217585"></script>
   [% PERL %]
   my $ua=$stash->get("userAgent");
   my $query=$stash->get("url_query");
@@ -236,10 +237,10 @@
   <script type="text/javascript">
    function loadOtherFiles() {
      var script = document.createElement("script");
-     script.src = "html/js/material-deferred.min.js?r=6.5.2-28dd1b6a";
+     script.src = "html/js/material-deferred.min.js?r=6.5.2-c1217585";
      document.body.appendChild(script);
      var link = document.createElement("link");
-     link.href = "html/css/lib-deferred.min.css?r=6.5.2-28dd1b6a";
+     link.href = "html/css/lib-deferred.min.css?r=6.5.2-c1217585";
      link.rel = "stylesheet";
      document.body.appendChild(link);
    }

@@ -1,0 +1,1 @@
+:root{--highlight-rgb:201,164,92;--primary-color:#c9a45c;--accent-color:#d4b06a;}:root:has(link[href*="css/themes/light"]),:root:has(link[href*="css/themes/"][href*="/light/"]){--highlight-rgb:138,90,53;--primary-color:#8a5a35;--accent-color:#8a5a35;}
