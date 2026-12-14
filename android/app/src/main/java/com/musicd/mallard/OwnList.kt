@@ -280,7 +280,9 @@ internal object OwnList : OwnPlayer {
     private fun mediaItem(c: Context, t: PhoneItem): MediaItem {
         val id = "own:" + (++seq)
         byId[id] = t
-        return MediaItem.Builder().setMediaId(id).setUri(PhoneStream.filePath(t.id, opus(c)))
+        // the cache first (item 307): away a track held in any form plays from it, at home only its file
+        val form = opus(c).let { o -> StreamCache.heldKey(c, t.id, o).let { k -> if (k != null) com.musicd.mallard.client.CachePlan.formOf(k) else o } }
+        return MediaItem.Builder().setMediaId(id).setUri(PhoneStream.filePath(t.id, form))
             .setMediaMetadata(MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album).build()).build()
     }
 
@@ -328,6 +330,8 @@ internal object OwnList : OwnPlayer {
             counted = false; gains(); ahead?.soon(); save(); RoomPoke.poke(); confirm()
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { if (isPlaying) trip = true; save(); RoomPoke.poke(); if (isPlaying) confirm() } }
+        // in the app's own log too (item 307), so a failure shows in the log the owner sends; Play loads it again (LocalNow)
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) { if (active) AppLog.line("PHONE", "the phone's own list: track ${byId[player?.currentMediaItem?.mediaId]?.id} couldn't play (${error.errorCodeName}: ${error.cause?.message})", true) }
     }
 
     /** Every 5 s while the list plays: its play counted once it has played long enough, its place kept now and then. */
@@ -357,7 +361,7 @@ internal object OwnList : OwnPlayer {
             val l = if (active) items(p) else emptyList()
             val i = p.currentMediaItemIndex
             (i + 1 until l.size).map { AheadTrack(l[it].id, l[it].title, l[it].artist, l[it].album) }
-        }).also { it.soon() }
+        }).also { it.current = { byId[p.currentMediaItem?.mediaId]?.id }; it.soon() }
     }
 
     // ---- kept on the phone --------------------------------------------------------------------------------------

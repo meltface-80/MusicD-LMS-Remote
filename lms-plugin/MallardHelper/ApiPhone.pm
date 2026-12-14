@@ -10,8 +10,9 @@ package Plugins::MallardHelper::ApiPhone;
 #        once it is all here (a minute at most), Range by Lyrion's own sender
 #   GET  /mallard/api/phone/players                  → the phones' players
 # and its cache ahead:
-#   GET /mallard/api/phone/ahead?player_id=&count=[&q=opus]  { tracks: [{ id }] } — the next [count] tracks after the one
-#        playing, in Lyrion's play order; and from then on the plugin KEEPS that many ready in that form (PhoneFiles.pm)
+#   GET /mallard/api/phone/ahead?player_id=&count=[&q=opus][&have=id,id]  { tracks: [{ id }] } — the next [count] tracks after the
+#        one playing, in Lyrion's play order; and from then on the plugin KEEPS that many ready in that form (PhoneFiles.pm) —
+#        but [have], the tracks the phone already holds in a form it plays (item 307: played from its cache, nothing made)
 #   GET /mallard/api/phone/file?id=[&q=opus]   the track itself (a file Lyrion has, or a Qobuz/TIDAL stream fetched here),
 #        bit-perfect, or its Opus (made here); Range by Lyrion's own sender. Not ready yet: held until it is (3 min at most).
 
@@ -38,8 +39,9 @@ sub _ahead {
 	return $done->(400, { error => 'player_id required' }) unless length $id;
 	return $done->(404, { error => 'No such player' }) unless $client;
 	my $count = _q($q->{count}) // 0;
+	my %have = map { ($_ => 1) } grep { /^(?:\d+|(?:qobuz|tidal)-\d+)$/ } split /,/, (_q($q->{have}) // '');
 	Plugins::MallardHelper::PhoneFiles::ahead($client, ("$count" =~ /^\s*(\d+)/ ? $1 : 0), _opus($q),
-		sub { $done->(200, { tracks => shift }) });
+		sub { $done->(200, { tracks => shift }) }, \%have);
 }
 
 sub _file {

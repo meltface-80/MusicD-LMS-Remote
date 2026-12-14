@@ -71,6 +71,27 @@ object CachePlan {
     fun key(trackId: String, opus: String?) = "t$trackId:" + (opus ?: "orig")
     fun key(trackId: String, opus: Boolean) = key(trackId, if (opus) "opus" else null)
 
+    /** The track id a cache [key] is kept under ("t12:opus" → "12"). */
+    fun idOf(key: String): String = key.removePrefix("t").substringBefore(':')
+    /** The form a cache [key] holds, as the phone asks for it: null for the file ("orig"), else "opus", "opus128", "opus96". */
+    fun formOf(key: String): String? = key.substringAfter(':', "orig").takeIf { it != "orig" }
+
+    /**
+     * THE CACHE FIRST, AWAY (item 307): the cache key track [id] plays from now, or null when none is held whole ([held]) and
+     * it comes in [want]. Away ([want] an Opus form) any form held plays, best first — the file, then Opus 256, 128, 96: it
+     * costs no data and Lyrion makes nothing. At home ([want] null) only the file itself: home stays bit-perfect.
+     */
+    fun heldKey(id: String, want: String?, held: (String) -> Boolean): String? =
+        (if (want == null) listOf("orig") else listOf("orig", "opus", "opus128", "opus96")).map { key(id, it) }.firstOrNull(held)
+
+    /**
+     * Which cache entry goes first when space is needed ([oldestFirst]: the keys, played longest ago first): the oldest that
+     * isn't a track ahead or playing ([keep]: their ids), so the coming tracks are never let go to fetch others (item 307);
+     * the oldest of all only when nothing else is left. -1: nothing.
+     */
+    fun evictFirst(oldestFirst: List<String>, keep: Set<String>): Int =
+        oldestFirst.indexOfFirst { idOf(it) !in keep }.takeIf { it >= 0 } ?: (if (oldestFirst.isEmpty()) -1 else 0)
+
     /** How many tracks ahead now: [wifi] on an unmetered network, [mobile] on mobile data. */
     fun count(metered: Boolean, wifi: Int, mobile: Int) = if (metered) mobile else wifi
 }

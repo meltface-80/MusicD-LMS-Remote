@@ -209,5 +209,23 @@ ok('made whole: all of it sent, and the answer ended', !@closed && $sent[-1][1] 
 	ok('the next ask is made in its own form', "@prepared" eq 'h1:0 h1:96');
 }
 
+# ---- item 307: the tracks the phone already holds (it plays them from its cache) are never made ----------------------------
+{
+	my (@prepared, %held);
+	local *Plugins::MallardHelper::PhoneFiles::prepare = sub { my ($id, $opus, $done) = @_; push @prepared, "$id:$opus"; $held{$id} = $done };
+	local *Plugins::MallardHelper::PhoneFiles::_rows = sub { $_[2]->($_[0]{rows}) };
+	local *Plugins::MallardHelper::PhoneFiles::idsAhead = sub { [ map { $_->{id} } @{ $_[0] } ] };
+	local *Plugins::MallardHelper::PhoneFiles::namesAhead = sub { {} };
+	my $c = bless { id => 'ph3', rows => [ map { { id => $_ } } qw(k1 k2 k3) ] }, 'Client';
+	my @told;
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 3, 256, sub { @told = map { $_->{id} } @{ $_[0] } }, { k1 => 1, k3 => 1 });
+	ok('the phone is still told every track ahead', "@told" eq 'k1 k2 k3');
+	ok('only the one it lacks is made', "@prepared" eq 'k2:256');
+	$held{k2}->();
+	ok('…and nothing after it', "@prepared" eq 'k2:256');
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 3, 256, sub {});   # an ask that names none: all made
+	ok('an ask without have makes them all', "@prepared" eq 'k2:256 k1:256');
+}
+
 print "\n$pass/" . ($pass + $fail) . " phone-track tests passed.\n";
 exit($fail ? 1 : 0);
