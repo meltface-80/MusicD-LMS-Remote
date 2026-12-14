@@ -46,3 +46,10 @@
   color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .album-disc.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* item 294: the heading's Singles & EPs switch, and the albums marked "I have this" (apart, dimmed) */
+.artist-disc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.artist-disc > span { flex: 1 1 auto; }
+.disc-short-btn { font-size: 13px; text-transform: none; letter-spacing: 0; }
+.disc-marked-line { grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 10px 0; color: var(--text-faint);
+  font: inherit; font-size: 14px; cursor: pointer; }
+.album.is-marked { opacity: .55; }

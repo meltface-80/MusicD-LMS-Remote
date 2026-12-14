@@ -48,7 +48,6 @@ object PhoneDownloads {
     fun art(c: Context, id: String): File? = artFile(c, id).takeIf { it.exists() }
 
     fun byId(id: String): DownloadAlbum? = list.firstOrNull { it.id == id }
-    fun of(title: String, artist: String): DownloadAlbum? = byId(Downloads.idOf(title, artist))
     /** The albums Home shows: those whole on the phone. */
     fun whole(): List<DownloadAlbum> = list.filter { it.whole }
 

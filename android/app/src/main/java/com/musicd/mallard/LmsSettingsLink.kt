@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.ViewGroup.LayoutParams
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -89,6 +90,10 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
         else if (start == null) Text("Asking the server…", Modifier.padding(20.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp)
         else AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { ctx ->
             WebView(ctx).apply {
+                // The page laid out at the viewer's height (items 279, 21). Compose adds a view with WRAP_CONTENT, and a WebView
+                // whose height wraps lays its page out at height 0 (Chromium's AwLayoutSizer: setForceZeroLayoutHeight): a page
+                // that fills its screen came out blank.
+                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                 setBackgroundColor(Palette.BG_ELEV.toInt())
                 settings.javaScriptEnabled = true          // LMS's pages and Material's are scripts
                 settings.domStorageEnabled = true

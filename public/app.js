@@ -316,7 +316,7 @@ window.__qualityBadge = function (a) {
     bookmarks: "Bookmarks", unplayed: "Not played in 6 months",   // bookmarks: home-bookmarks.js (item 183)
     history:  "Recently played", favourites: "Favourites",   // favourites: home-later.js
     picks:    "Smart Picks",
-    random:   "Random albums",
+    random:   "Random albums", timemachine: "Audio Time-Machine",   // timemachine: home-timemachine.js (item 311)
     library:  "Library",
     lotw:     "Label of the week",
     genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "ListenBrainz New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
@@ -333,7 +333,7 @@ window.__qualityBadge = function (a) {
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
+  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "unplayed" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew" || id === "timemachine";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {
@@ -503,8 +503,8 @@ window.__qualityBadge = function (a) {
       frag.appendChild(tile);
     }
     if (today) { today.innerHTML = ""; today.appendChild(frag); }
-    if (!albums.length) { homeUnplayed.innerHTML = '<div class="home-carousel-empty">Nothing here yet — play some music and check back.</div>'; return; }
-    for (const a of albums) homeUnplayed.appendChild(homeTile(a));
+    const sec = homeUnplayed.closest(".home-section"); if (!albums.length) { homeUnplayed.innerHTML = ""; if (sec) sec.classList.add("hidden"); return; }   // played before, not lately (item 312): none, no row
+    for (const a of albums) homeUnplayed.appendChild(homeTile(a)); if (sec && homeRowOn("unplayed")) sec.classList.remove("hidden");
   }
 
   async function loadHomeUnplayed() {
@@ -1008,7 +1008,7 @@ window.__qualityBadge = function (a) {
     label:  "Labels are collected during the label scan, which runs in the background and fills in over time.", type: "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     format: "Read from the first track of each album during the background library sweep. " +
             "An album the sweep hasn't reached yet, or that LMS reports no format for, has none.",
-    rate:   "Read from the first track of each album during the background library sweep.", style: "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.",   // item 287
+    rate:   "Read from the first track of each album during the background library sweep.", style: "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.", lib: "Lyrion's own library views, made in Lyrion or by its plugins: choose one, then narrow it with anything below. To make one from a Focus, bookmark it: each bookmark is in Lyrion's list as \u201cBookmark: its name\u201d.",   // item 287
     bits:   "Read from the first track of each album during the background library sweep. " +
             "A lossy album deliberately reports no bit depth \u2014 the number would be the decoder's, not the recording's.",
     added:  "Derived by sweeping the track table for the earliest added time per album, " +
@@ -1022,7 +1022,7 @@ window.__qualityBadge = function (a) {
   // "chan": the album's channel count (its first track's, LMS tag H; item 84),
   // shown as Mono / Stereo / 5.1.
   const LIB_FACET_IDS = ["genre", "style", "tag", "source", "decade", "year", "label", "type", "format",
-                         "rate", "bits", "chan", "letter", "added"];
+                         "rate", "bits", "chan", "letter", "added", "lib"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
   // find one album should not still be narrowing the Library next time you
@@ -7433,27 +7433,6 @@ window.__qualityBadge = function (a) {
 
   window.__showArtistAlbums = showArtistAlbums;
   window.__exitArtistView   = exitArtistView; window.__inArtistView = () => artistViewActive;   // page-menu.js: an artist page over the Library is the artist's (item 155)
-})();
-
-/* ------------------------------------------------------------------ */
-/*  Docker migration banner (shown to native installs only)           */
-/* ------------------------------------------------------------------ */
-(function initDockerMigration() {
-  const banner  = document.getElementById("docker-migration-banner");
-  const dismiss = document.getElementById("docker-migration-dismiss");
-  if (!banner) return;
-  const DISMISS_KEY = "rra-docker-migrated";
-  if (localStorage.getItem(DISMISS_KEY)) return;
-  fetch("/api/update/status", { cache: "no-store" })
-    .then((r) => r.json())
-    .then((s) => { if (!s.is_docker && s.via !== "lyrion") banner.classList.remove("hidden"); })   // the plugin updates through Lyrion
-    .catch(() => { /* migration banner is non-critical; stays hidden on error */ });
-  if (dismiss) {
-    dismiss.addEventListener("click", () => {
-      localStorage.setItem(DISMISS_KEY, "1");
-      banner.classList.add("hidden");
-    });
-  }
 })();
 
 /* ------------------------------------------------------------------ */

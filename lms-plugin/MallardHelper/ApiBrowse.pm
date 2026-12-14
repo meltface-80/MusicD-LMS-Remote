@@ -7,7 +7,7 @@ package Plugins::MallardHelper::ApiBrowse;
 #   GET /mallard/api/filters/genres           Lyrion's genres with their album counts, biggest first (kept 5 minutes)
 #   GET /mallard/api/filters/decades          the decades, newest first
 #   GET /mallard/api/filters/tags, /mallard/api/home/genre-groups   the server's empty answers
-#   GET /mallard/api/home/unplayed            albums not played in [months]
+#   GET /mallard/api/home/unplayed            albums played before, not in [months] (item 312); any=1: never played too
 #   GET /mallard/api/random-albums            lib/randomalbums.js: today's set (kept in the store's home-picks, as the
 #                                             server keeps it), or a genre's or a decade's draw
 #   GET /mallard/api/home/history             Home's "Recently played"
@@ -19,6 +19,7 @@ package Plugins::MallardHelper::ApiBrowse;
 
 use strict;
 use POSIX ();
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Artists;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Favourites;
@@ -47,7 +48,7 @@ sub _out { [ map { Plugins::MallardHelper::Views::albumOut($_) } @_ ] }
 sub _shown { my $i = shift; $i->{shown} || $i->{records} }
 sub _home { Plugins::MallardHelper::HomeSingles::keep(@_) }   # without the singles unless they are shown on Home (item 286)
 sub _main { my ($ix, $rec) = @_; $rec && defined $rec->{versionOf} ? $ix->{byOffset}{ $rec->{versionOf} } : $rec }
-sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log with Lyrion's own plays (item 291)
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(undef, [@_]) }; $r }
 
 sub _artistAlbums {
@@ -57,19 +58,41 @@ sub _artistAlbums {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
 		return $done->(200, { artist => $artist, primary => [], featured => [] }) unless @{ $ix->{records} };
-		# Lyrion's contributors (its own search is literal: every spelling of the artist), each one's albums — additive
-		my $key = Plugins::MallardHelper::Search::artistKey($artist); $key = Plugins::MallardHelper::Search::normalize($artist) unless length($key // '');
-		my (@ids, %seen);
-		for my $sp (@{ Plugins::MallardHelper::Browse::artistSpellings($ix, $artist) }) {
-			my $found = _ask('artists', 0, 20, "search:$sp") or next;
-			for my $c (@{ $found->getResult('artists_loop') || [] }) {
-				next if Plugins::MallardHelper::Search::artistKey($c->{artist} // '') ne $key || $seen{ $c->{id} }++;
-				my $albums = _ask('albums', 0, 500, 'sort:album', "artist_id:$c->{id}") or next;
-				push @ids, map { "$_->{id}" } @{ $albums->getResult('albums_loop') || [] };
+		my ($ids, $roles) = lyrionAlbums($ix, $artist);
+		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, $ids, _one($q->{sort}), $roles));   # item 76: the owner's order
+	});
+}
+
+# Lyrion's own albums of [artist], as [ids], and each one's role for them, { id => 1 an album of theirs | 0 an appearance }
+# (item 293): its contributors — its own search is literal, so every spelling's — each one's albums, additive. The artist
+# page, and what More on leaves out (item 294).
+sub lyrionAlbums {
+	my ($ix, $artist) = @_;
+	my $key = Plugins::MallardHelper::Search::artistKey($artist); $key = Plugins::MallardHelper::Search::normalize($artist) unless length($key // '');
+	my (@ids, %seen, %roles);
+	for my $sp (@{ Plugins::MallardHelper::Browse::artistSpellings($ix, $artist) }) {
+		my $found = _ask('artists', 0, 20, "search:$sp") or next;
+		for my $c (@{ $found->getResult('artists_loop') || [] }) {
+			next if Plugins::MallardHelper::Search::artistKey($c->{artist} // '') ne $key || $seen{ $c->{id} }++;
+			my $albums = _ask('albums', 0, 500, 'sort:album', "artist_id:$c->{id}", 'tags:wR') or next;
+			for my $al (@{ $albums->getResult('albums_loop') || [] }) {
+				push @ids, "$al->{id}";
+				# Lyrion's roles decide Albums and Appearances (item 293); one spelling that is the album's own wins
+				my $role = Plugins::MallardHelper::Browse::lyrionRole($al->{role_ids}, $al->{compilation}, _otherAlbumArtist($al->{id}, $c->{id}));
+				$roles{"$al->{id}"} = $role if !defined $roles{"$al->{id}"} || $role;
 			}
 		}
-		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort})));   # item 76: the owner's order
-	});
+	}
+	return (\@ids, \%roles);
+}
+
+# Whether someone other than [contributor] is album [id]'s album artist (Releases.pm asks ContributorAlbum the same); a
+# database that can't say: no (the artist's own roles then decide).
+sub _otherAlbumArtist {
+	my ($id, $contributor) = @_;
+	my $dbh = eval { Slim::Schema->dbh } or return 0;
+	my $hit = eval { $dbh->selectrow_array('SELECT 1 FROM contributor_album WHERE album = ? AND role = 5 AND contributor != ? LIMIT 1', undef, $id, $contributor) };
+	return $hit ? 1 : 0;
 }
 
 sub _artists {
@@ -113,8 +136,11 @@ sub _unplayed {
 	my $count = _int($q->{count}); $count = 12 if !defined $count || $count <= 0 || $count > 96;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
-		my $pool = _home(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard));
+		my $plays = _plays($ix);
+		my $heard = Plugins::MallardHelper::Views::playedTitlesSince($plays, time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
+		# Home's row and its wall: played before, not since (item 312); `any` (Random Album) also takes the never played
+		my $pool = _home(_one($q->{any}) ? Plugins::MallardHelper::Browse::unplayedPool($ix, $heard)
+			: Plugins::MallardHelper::Browse::lapsedPool($ix, Plugins::MallardHelper::Views::playedTitlesSince($plays, 0), $heard));
 		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, months => $months });
 	});
 }
@@ -163,7 +189,8 @@ sub _history {
 	my ($q, $done) = @_;
 	my $count = _int($q->{count}); $count = 24 if !defined $count || $count <= 0 || $count > 60;
 	Plugins::MallardHelper::Index::ready(sub {
-		my $albums = _out(@{ Plugins::MallardHelper::Browse::history(shift, _plays(), $count, time() * 1000) });
+		my $ix = shift;
+		my $albums = _out(@{ Plugins::MallardHelper::Browse::history($ix, _plays($ix), $count, time() * 1000) });
 		$done->(200, { albums => $albums, total => 0 + @$albums });
 	});
 }
@@ -183,7 +210,7 @@ sub _aotd {
 		my @t = localtime();
 		my $midnight = POSIX::mktime(0, 0, 0, $t[3], $t[4], $t[5]) * 1000;
 		my $title = lc($rec->{title} // ''); $title =~ s/^\s+|\s+$//g;
-		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays(), $midnight)->{$title};
+		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays($ix), $midnight)->{$title};
 		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef, source => $rec->{source} || undef } });   # its service's mark (item 208)
 	});
 }

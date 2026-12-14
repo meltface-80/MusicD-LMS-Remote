@@ -9,27 +9,85 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 
 1. **Adopt Mandarin's development rules.** CLAUDE.md, quality gates, `dev` test builds (server `:dev` image, Mallard
    `mallard-test` APK), manual releases, CHANGELOG. — *In progress.*
+   Done (in dev): CLAUDE.md holds the rules; the gates (file length, @ts-check + tsc, ESLint) run in the pre-commit hook
+   and CI; every dev push publishes Mallard's mallard-test APK and the plugin's mallard-helper-test build (the server's
+   :dev image went with Docker); releases are cut by hand from the Release workflow; CHANGELOG's Unreleased collects each
+   change.
 2. **Mallard: share card.** The web app makes a share card for an album / now playing; Mallard has none. (Owner report,
    Mallard 0.2.0.) Both apps to be visually the same: both now draw Mandarin's card, from twin layouts
    (`public/sharecard-layout.js` / `ShareCard.kt`) held to one set of test cases. — *On dev (testing).*
+   Done (in dev): Mallard's ShareSheet on the album page and Now playing (ShareCard.kt + ShareCardPainter.kt),
+   lib/sharecard.test.js and ShareCardTest.kt running the same cases; whether the card carries the review is the
+   server's one switch (lib/sharecardprefs.js).
 3. **The web app (PWA) becomes Mallard.** Same name, look and features as the Android app (owner decision): Mandarin's
    hifi palette, Manrope + Young Serif, then shell, Home/Library, Album/Now playing, Artist/Apps, in phases. The web app
    still has the old UI (owner report). The iOS safe-area rules in CLAUDE.md hold throughout.
    Phase 1, the look (Mallard theme, the default): *On dev (testing).* Name and layout next.
+   Done (in dev): the name (the page, its PWA install and its menu say Mallard) and the layout followed: Mallard's Home
+   head (home-head.js), album page (album-page.js|css), the phone and tablet screens (touch-layout.css, item 86), the
+   Shelf, the side menu's order; the iOS safe-area test stayed green throughout.
 4. **Rename everything to Mallard** (owner decision): server, docs, Pages, Docker image. Needs a careful transition —
    publish both image names for a while, keep the data volume, keep the MDRP1 share format, the repo rename is the
    owner's action and the Pages URL does not redirect.
+   Done (in dev): the server, the website, the plugin and both apps are Mallard; Docker went with the server (v1.0.90,
+   owner 2 Dec), so no image is published under either name and the MDRP1 share format is kept. Now the leftovers: the
+   web page's "Switch to Docker" banner (index.html, app.js, style.css), the Dockerfile, docker-compose.yml and
+   .dockerignore are gone (a retired server's removal words stay: lib/retired.js); a share's generator reads "Mallard"
+   (lib/share.js and Share.pm, both; readers never read it), the launcher's log line and Mallard's README say Mallard.
+   The repository's name and its Pages address stay the owner's call.
 5. **Mallard parity — playlists.** Stored playlists, Dynamic (Live) Playlists and Import: *on dev (testing)*. Still to come: Add to playlist from multi-select, saving/editing a Dynamic Playlist from the Library's Focus.
+   Done (in dev): Add to playlist from an album selection (WallSelect.kt, the page's albumActPlaylist), and Save as /
+   edit a Dynamic Playlist from the Library's Focus sheet (LibrarySheets.kt, core LiveSave/LiveSaves, LiveSaveTest).
 6. **Mallard parity — Qobuz.** Qobuz in search, the Qobuz album page, tile marks.
+   Done (in dev): every app's own search in Mallard's Search (core AppSearch, item 55, Qobuz's among them), the Qobuz
+   album page (QobuzScreen.kt → AppAlbumPage, /api/qobuz/album), and the service marks on tiles and the album cover
+   (CoverMarks.kt, item 206).
 7. **Mallard parity — library management.** Merged albums (list, unmerge, rename), album edit and artwork rescue,
    Remove from Favourites in multi-select.
+   Done (in dev): Merged albums (MergesScreen: list, unmerge; a merged album renames through its page's Edit, which the
+   server sends to the merge), album edit and artwork rescue (AlbumEditSheet, core AlbumEdit) were there; now Remove
+   from Favourites in multi-select too: the ⋯ asks which picks are favourites as it opens and, every one being, offers
+   Remove (`/api/favourites/remove-multi`), as the page's allFav (WallSelect.kt; core FavouriteKey.allIn,
+   FavouriteSelectTest, seen failing).
 8. **Mallard parity — Labels.** The Labels browser and its settings; labels in search.
+   Done (in dev): the Labels browser (LabelsScreen, LabelScreen) and its settings (SettingsLabels) were there; now labels
+   in search too: the answer's `labels` (while Labels is on) are a Labels section between Artists and Albums, each
+   opening its label page, and counted beside the field as the page does ("1 artist, 1 label, 1 album"). Core
+   SearchResults.labels, SearchTest (seen failing), SearchScreen + ShellRoutes handOver "label".
 9. **Mallard parity — small items.** Smart Picks queue, single-zone mute, radio icon, player rename, sample-rate badge,
    the LMS settings link, share import/export, the random filter sheet, themes.
+   Done (in dev): the Smart Picks queue, player rename, the sample-rate badge, the LMS settings link and share import
+   were there; themes went by design (Mallard's look is the only one, as the page's). Now the rest: single-zone MUTE
+   (the volume sheet's speaker mutes and unmutes this room); the RADIO ICON on Now playing between Play on and the
+   volume, hidden while Lyrion's Don't Stop The Music is there (zone-state `dstm`), as the page's #np-radio; SHARE on a
+   playlist's page (/api/share/encode by its id, Android's share sheet, the page's warnings); and the random wall's
+   FILTER (RandomFilterSheet: All albums, a genre or a decade from /api/filters/genres|decades, opening that wall).
+   Core ParityNineTest (dstm, decades, the share's words; seen failing). Real Lyrion 9.2: mute set and cleared Lyrion's
+   muting, the radio refused while DSTM is there, a decade's random albums all of it, a playlist's share made (2 tracks).
 10. **Web app parity.** Apps/Radio browser, Play next, power and grouping from Now playing, artist Play all,
     More by / Appears on, Random Album dialog, previous/next album, size settings.
+   Done (in dev): the Apps/Radio browser, Play next, power and grouping, artist Play all, More by / Appears on and the
+   size settings were there; previous/next album went (Mallard's album page has none of its own, by design). Now the
+   RANDOM ALBUM DIALOG on the web page, as Mallard's RandomPickDialog: Home's Random Album tile spins, picks an album
+   not played for six months (else any; /api/home/unplayed then /api/random-albums, core LibraryClient.pickUnheard)
+   and offers Play now / Play next / Queue (/api/play by offset) instead of playing at once (public/random-pick.js|css).
+   lib/randompick.test.js (the same choosing and choices as Mallard's; seen failing). Real Lyrion 9.2 in Chromium: the
+   tile opened the dialog, Play next put the album in Lyrion's queue and closed it, Escape closes.
 11. **Plugins phases 3–5.** Context menus, plugin settings, Material-only extras gated on detecting Material.
+   Done (in dev): a plugin row's own context menu in both apps (AppRowMenus.kt, the web's ⋯ dropdown), its settings page
+   in the app (PluginsPane.kt + LmsSettingsLink.kt, the web's frame, item 93), and Material's extras read only from a
+   Material that is there (the skin's FromMaterial.pm, through ->can at call time, item 298).
 12. **Mallard: remove the Mandarin code that is no longer reached.**
+   Done (in dev): a sweep of both modules for what nothing calls. Gone: the booklet button and routes, the range track,
+   the service-browser route, zoneOf, the mini player's edge colour, Listen Later's album rows, saveLmsConnection,
+   playUnheard, recentlyPlayed/notPlayed, prefsWith, volumeStep, phoneAhead (phoneAheadTracks is the one used),
+   waitingForLms, keepNote, hasVolume, sheetsClosed, LANE_MOST, menuKept, AppLog's net and snapshots, PhoneDownloads.of,
+   Handover.PREFS and twelve drawables no screen draws. TWO HALF-PORTED THINGS WERE FINISHED rather than deleted:
+   SettingsKept (Settings opening as last seen: six panes asked it, nothing fed it) — the client now keeps Settings' reads
+   (in memory; forgotten when the server changes), SettingsKeptTest; and the palette's token maps, "for the test that
+   holds the two together", which had gone — PaletteTest holds them to style.css again (bg-veil left out: Mallard's
+   sheets are .88 on purpose). The baseline profile named Mandarin's package (com/musicd/server): it names Mallard's now.
+   Kept: the USB driver's JNI externals, the vendored Media3 Opus code, and what the core tests use.
 13. **Shelf** (owner request): Mandarin's full-screen record-shop browser of the whole library (spines in 3D, choices
     by genre/artist/decade/format/favourites, its own player bar), in the web app and Mallard, behind a Settings switch
     that defaults off. Port from the Roon build's Node version (`lib/shelf.js`, `public/shelf*`) and Mandarin's Kotlin.
@@ -71,7 +129,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
     `lib/lmsembed.test.js`): *on dev (testing).* Then SimonArnold002's five plugins' pages (ListenBrainz Fresh
     Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet): Save at the foot on a short page too:
-    *on dev (testing).* Qobuz next, another day.
+    *on dev (testing).* Qobuz next, another day. Done (in dev, owner 14 Dec): Qobuz's page on a phone. Its account row
+    (address, Import, Sign out) ran 146 px past a 412 px screen and its password box sat beside the username, off the edge;
+    its fourteen settings, Lyrion `settingGroup`s in ONE section, ran together with no gap; Lyrion's settings chooser named
+    the plugin again at the top. Now the sign-in reads down the screen (each label over its box, the account row wrapping),
+    each setting is a row under a rule, and a plugin's page loses the chooser (public/lms-embed.css). Item 279's other two
+    fixes, lost when dev went back to v1.6.68 on 8 Dec, came back with it: a long page scrolls by finger (lms-embed-fix.css
+    lifts the html { overflow: hidden } Lyrion's header writes) and Mallard's viewer is full height (a wrapped WebView lays
+    its page out blank). lib/lmsembed.test.js (+6, failing on dev's files); a real Lyrion 9.2 with a sandbox stand-in
+    shaped as Qobuz's page, in the web app's frame at 412 px: nothing past the edge (558 px before).
 22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
     Listening History, Listen Later, Album Booklet; Album Booklet dropped, owner 30 Nov). First, a compliance hole the research found: with Pitchfork
     Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
@@ -1338,6 +1404,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
     across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
     "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.
+    Done (in dev): ACROSS TITLES by group, as Mandarin. One artist's sets whose one known release group is the same join
+    whatever the titles say ("Pocket Full Of Kryptonite" and "A Pocket Full of Kryptonite"); a set with two groups never
+    does. The main is the owner's choice from any of the joined titles, and choosing one clears the others' choices
+    (albumversions.js choose = ApiWrites.pm _main), so one album keeps one main. lib/albumversions.test.js (+2, run on
+    both sides through parity.pl; each failing on the old code). Real Lyrion 9.2, two albums tagged with releases of one
+    group (MusicBrainz stood in): two tiles before, one after (versions 2), the main chosen either way and back.
 122. **Mallard stops as it opens** (owner, 2 Dec, 0.7.0-t587, Android 16: IllegalStateException "Reading a state that
     was created after the snapshot was taken" at PhoneNow.getOwn < PhoneNow.over < RoomState.getView < HomeScreen).
     Since items 107-108 (#403) the lock screen's poll (NowPlayingService, its own thread) called PhoneNow.zone, and when
@@ -1495,7 +1567,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 
 141. **No release date on Now playing or the share card for a streamed Qobuz album** (owner, 3 Dec). album/extras took
     the date only from a library album. When the library has no album of that name it now asks Qobuz by name
-    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most). TIDAL by name is not done.
+    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most).
+    Done (in dev), TIDAL by name: when Qobuz has none of that name (or no plugin, or no date), byNames asks TIDAL through
+    the helper's `mallard search service:tidal`, whose rows carry the day, and picks the row as Qobuz's are picked
+    (StreamingLib::qobuzIdOf); kept half an hour, a TIDAL that couldn't say not kept. streamingalbum.t (+5).
 
 142. **Away from home: the plugin as This phone's music server, step 1 of 3** (owner, 3 Dec: with mobile data off, skip
     stopped working; with it back, the old track played on for about 15 s after a skip. "Once it has tracks cached …
@@ -1534,6 +1609,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     (plays on the phone away into Lyrion's play counts).
 148. **An added album in the library at once, before Lyrion imports it** (owner, 3 Dec: ON HOLD — "Try 147 first"; built
     only if the wait after 147 is still too long).
+    Closed (owner, 14 Dec): not needed — nothing more to build.
 149. **The phone's plays away from home in Lyrion's own play counts** (owner, 3 Dec: "tell LMS what's been played for LMS
     to register play counts to its library"). Away, the phone plays on its own (item 142) and Lyrion never streams those
     tracks, so it never counted them. Each play the phone hands to phone/plays with its track id, once (the play log's
@@ -1653,6 +1729,292 @@ archives of 8 MB — was already in place on both the server and the plugin):
      and a miss rests a week, then a month, then three months (ArtStore `missN` beside `misses`; an older index's miss counts
      as one). The first sweep still asks once per coverless album, at most one every 3 s. artsweep.t (+17; the old module
      fails), nested.t (+1); on a real Lyrion with a MAI stand-in, 8 albums asked 3.0 s apart, then resting.
+291. **Plays from Lyrion's own history** (owner, 14 Dec, a user's feedback PDF: "use Lyrion's play data, not only Mallard's",
+     plays on Squeezebox hardware and Jivelite must count). Smart Picks, Not played in 6 months, Recently played and the play
+     sorts read only Mallard's own `plays` document (Plays.pm, a 2.5 s poll; nothing while a server mirrors; matched by title).
+     Lyrion keeps playCount and lastPlayed per track in tracks_persistent, bumped when a stream opens (Song.pm:656-657, the
+     gapless pre-open included). Facts.pm already reads SUM(playcount) and MAX(lastplayed), and Rows::stampFacts drops them.
+     To do: use Lyrion's numbers per album, either beside Mallard's log or in its place (to choose), and read them by album id, not title.
+     Done (in dev), BESIDE the log (chosen: the log keeps what Lyrion can't count, a service's tracks while the plugin watches):
+     LyrionHistory.pm reads Lyrion's plays per ALBUM ID (SUM playcount, MAX lastplayed, once a minute) and every reader of the log
+     gets, after it, one row per album for the plays Lyrion counted past the log's own for that title (Mallard's plays are in
+     both, so the larger count wins), dated Lyrion's last play. The play sorts count it n times; Smart Picks counts an album
+     with 4 track plays or more in Lyrion as one album play at its last (Lyrion keeps no sittings). lyrionhistory.t,
+     lib/lyrionplays.test.js (Views/SmartListen twins). On a real Lyrion, plays written straight into tracks_persistent (as a
+     Squeezebox's would be): the two albums appeared in Recently played, led the plays sort and left Not played in 6 months;
+     with the rows taken out, Recently played was empty and every album read as unplayed.
+292. **The artist page's Overview is empty on an iPad** (same feedback: tabs Overview / Discography / About, Overview always
+     empty; a Mac shows the biography and linked groups, then the albums). Confirmed: artist-page.js reads the artist's name
+     from the count bar (`N albums · Name`), and the sort pill ("Newest first ▾") is appended into that same bar, so for an
+     artist with more than one album the name read is "NameNewest first ▾" and nothing is found. page-menu.js parses it
+     the same way. To do: pass the name, or read `.count-text` alone, in both places.
+     Done (in dev): both read `.count-text` alone (artist-page.js `nameIn`); lib/artistname.test.js. On a real Lyrion, an iPad
+     at /mallard-app/ on an artist with two albums: Overview 0 albums before, 2 after.
+293. **Albums and Appearances by Lyrion's roles** (same feedback: an album with ALBUMARTIST "Pat Metheny; Brad Mehldau" is an
+     Album for both in Material and an Appearance for Larry Grenadier; Mallard makes it Metheny's album and Mehldau's
+     Appearance). Mallard decides from the `artist` string split; Lyrion files each contributor's roles per album
+     (contributor_album) and groups them in Releases.pm: ALBUMARTIST, or ARTIST with no album artist, → Albums;
+     TRACKARTIST → Appearances; COMPOSER → Compositions. To do: read the roles (`albums artist_id: … tags:…` with role ids,
+     or the plugin's own query) and group as Releases.pm does, in both apps.
+     Done (in dev): the plugin asks Lyrion each contributor's albums WITH their roles (`albums artist_id: tags:wR`) and files
+     each as Releases.pm does (Browse.pm `lyrionRole`: album artist → Albums; artist or track artist with no other album
+     artist → Albums; else Also appears on; a compilation they aren't album artist of stays an Appearance — Mallard has no
+     Compilations heading); an album Lyrion said nothing of goes by its names as before. Both apps read the same answer.
+     lib/browse.js keeps the twin (lib/artistroles.test.js runs both), artistroles.t. On a real Lyrion with the user's
+     album (album artists "Pat Metheny; Brad Mehldau", Larry Grenadier on one track): before, Mehldau's was an Appearance;
+     after, Albums for Metheny and Mehldau, Also appears on for Grenadier.
+294. **More from Qobuz repeats the library's albums** (same feedback; the user doesn't use Online Music Integration). The owned
+     check is an exact artist-and-title key (Discography.pm keyOf/missing), so an edition or a differently spelled artist
+     comes back as "missing". Asked for: a filter for singles (and EPs), and a manual match ("this is that album"), as in
+     Soundsquatch.
+     Done (in dev): three parts. (1) What the library has is now every album Lyrion files under the artist (its contributors
+     and roles, as the artist page: ApiBrowse lyrionAlbums) and every album crediting them or one of their parts, not only an
+     exact artist string — the cause here: an album whose Lyrion row names its other album artist ("Metheny Mehldau" under
+     Brad Mehldau) came back as missing. (2) Singles and EPs: a service row has no type, so a row is `short` when its title
+     says so ("- Single", "(EP)") or it sits under the artist page's Singles/EPs folder or header (its name, or the picture
+     Qobuz gives it in every language: …release-single.png); both apps hide them behind "Show singles & EPs (N)", kept per
+     device. (3) "I have this album": a long press on a More on tile (both apps); kept in the store doc `album-owned` (in
+     backups), keyed by the page's artist and the title; those albums go under "N albums you have · Show", where a long press
+     puts one back. (Chosen: one tap, not a picker of the library's albums: the effect is the same, the album leaves More on.)
+     Discography isShort = lib/discography.js (plugin-parity-apps), core ArtistDiscography (DiscographyTest). On a real
+     Lyrion with a sandbox stand-in service shaped as Qobuz's artist page: Metheny Mehldau gone from Brad Mehldau's More on
+     (back with the old rule), the singles behind the switch, marked and unmarked from the web page.
+295. **Lyrion's library views in Focus** (same feedback). Mallard writes its own Tag:/Bookmark: views (LyrionViews.pm) and
+     reads none of the user's. Asked for: choose one of Lyrion's views in Focus, layer Focus's choices on top of it, and save
+     a Focus as a Lyrion library view. (Lyrion: `libraries` lists them; `library_id:` filters every library query; a
+     player's view is `playerpref libraryId`.)
+     Done (in dev): Focus's first section is "Lyrion library view" (facet `lib`): every view Lyrion has but Mallard's own
+     Tag:/Bookmark: ones, by name, with its albums (Lyrion's library_album, read once a minute by LyrionLibraries.pm); one
+     chosen, Focus's other choices narrow it, "!" leaves it out, and a Dynamic Playlist or a bookmark keeps it. Saving a
+     Focus as a Lyrion view was already there: each bookmark of a Focus is one of Lyrion's views, "Bookmark: its name"
+     (item 154); the section's note says so in both apps. lib/lyrionlibs.test.js (the plugin and the server agree).
+296. **The Apps sheet is squeezed, and some apps don't work** (same feedback). The sheet is a 720px card with 15px rows.
+     To do: give it the full screen on a phone, as Mallard's own screens, and find which apps fail (the PDF doesn't name them).
+     Done (in dev): on a phone the sheet already filled the screen; on an iPad and a desktop it was a 720px card. It is now a
+     full screen on every device (public/apps-screen.css, #apps-overlay only), its contents one column of at most 960px, rows
+     17px and at least 64px high, icons 48px, ▶ and ⋯ 44px, covers from 170px; lib/appsscreen.test.js. Which apps fail is
+     still open: every app this sandbox's Lyrion has (Listen Later, Sounds & Effects) opens its menus; the user is to name
+     theirs. (The Mallard skin at /mallard is Material's own Apps, for any plugin Material supports.)
+     Closed (owner, 14 Dec): nothing more needed — the apps work for the owner where they want them.
+297. **Random Mix, Don't Stop The Music and Dynamic Playlists** (same feedback: support the plugins that aren't apps, and show
+     the user's existing Dynamic Playlists). Lyrion: `randomplay tracks|albums|contributors|year|works|disable`
+     (+ genres), `playerpref plugin.dontstopthemusic:provider` per player, `dynamicplaylist playlists` /
+     `playlist play playlistid: …` (Dynamic Playlist Creator has no commands of its own; its lists appear in Dynamic
+     Playlists'). Mallard's own radio hides while DSTM is enabled (Radio.pm).
+     Done (in dev): the Dynamic Playlists screen opens with "From Lyrion" in both apps: Random Mix's four modes (Songs,
+     Artists, Albums, Years) and the Dynamic Playlists plugin's lists by category, each started on the chosen room, the one
+     playing marked, with Stop. A list that asks for choices (a genre, a year) is counted and left to Lyrion. Nothing shows
+     for a plugin Lyrion hasn't got. The plugin: Mixes.pm + ApiMixes.pm (GET/POST /api/lms/player/<id>/mixes); web
+     lyrion-mixes.js; Mallard LyrionMixes.kt + core Mixes.kt. Don't Stop The Music was already in each player's settings
+     (both apps). mixes.t, lib/lyrionmixes.test.js, MixesTest.
+298. **A Mallard skin for Lyrion: Material's functions, Mallard's look** (owner, 14 Dec). A second skin beside stock
+     Material: upstream Material's source renamed by a script (folder, modules, commands, prefs, URLs, browser storage),
+     Mallard's tokens, fonts and component styles on Material's own components, every Material function kept, nothing
+     stored of its own, other plugins' Material integrations read from whichever Material is installed. Audit done
+     (sent 14 Dec). Owner's answers (14 Dec): it is Mallard (named Mallard, in this repository, inside the Mallard plugin,
+     so it updates over the same repo.xml); dark and light (the light one Mallard's Brass light); the greeting above Home;
+     and when it is ready it REPLACES today's web app at /mallard/ (Mallard-only web features come back into it later).
+     Step 1: Material 6.5.2 built into the plugin by tools/skin/build.js (pinned commit; names.js renames its folder,
+     modules, commands, prefs, strings, URLs and browser storage; Material's own mkrel steps minify), in the hidden
+     folder xmallard (Lyrion leaves a skin starting "x" out of its list), started from Plugin.pm inside an eval. On a
+     real Lyrion beside stock Material 6.5.2, beside the MusicD meets Material fork, and alone: no console errors,
+     requests only to its own paths, only its own localStorage keys and IndexedDB, its own prefs file, and pixel for
+     pixel the same as stock Material on a phone and a desktop. lib/skinnames.test.js (9); CI rebuilds it and compares.
+     Step 2: other plugins' Material integrations read from whichever Material runs (Skin/FromMaterial.pm, the build's
+     overlay, hooked in by tools/skin/patches.js): their home rows (listed and filled by their own handlers), the CSS/JS
+     they gave Material, their registered row actions and Material's shared actions.json — the skin's own first, read only,
+     nothing with no Material. Their messages need nothing: Lyrion's push channel already brings `material-skin
+     notification` to the skin's page (a forward showed each twice, on both skins). On a real Lyrion with stock Material,
+     with the fork and with none: Listen Later's home row listed and filled, 36 action sections, a plugin's message shown
+     once on each skin, no console errors. frommaterial.t (23), lib/skinnames.test.js (10).
+     Step 3: Mallard's look as the skin's default — themes "Mallard" (dark, public/style.css's hifi tokens) and "Mallard
+     (Light)" (Brass light), first in Material's theme list (Automatic follows the system between them), the brass colour
+     "mallard" (dark brass under any light theme, chosen at the root by the theme stylesheet in use), Manrope everywhere
+     Material says Roboto and Young Serif ready for titles (the web app's own font files), and Lyrion's settings and help
+     pages inside the skin in the same theme, ground and fonts. Material's own themes and colours all stay. On a real
+     Lyrion: a fresh browser opens in Mallard dark; light and dark, phone and desktop, settings pages, no console errors.
+     lib/skinnames.test.js (11).
+     Step 4: Mallard's look on Material's components, the look only — Home's greeting above Home's bar (the date in brass
+     capitals, "Good morning/afternoon/evening" in the serif, a component of the skin's browse page; the browse view's
+     sub-toolbar grows by it so every list starts under it), page and dialog titles and Now Playing's track in Young Serif,
+     section titles (Home's rows, a grid's groups) as small brass capitals on the ground with no band, covers on Mallard's
+     12px corners with a hairline edge while round covers is on, the play button a brass disc, Mallard's raised surface
+     and lit edge on menus and dialogs, words-buttons as pills, a faint brass rule under the bars. Mallard's defaults for
+     three of Material's look switches: no default backdrop pictures, no tint from the cover, the chosen colour (brass)
+     rather than the cover's — each still in Interface. On a real Lyrion: Home, an album, its menu, Now Playing, the side
+     menu, Interface, My Music, artists, in dark and light, phone and desktop, no page errors. lib/skinnames.test.js (12).
+     Step 5: the skin is Mallard — the folder `mallard`, "Mallard" in Lyrion's skin list beside "Material Skin", at
+     /mallard/ (its window title, home-screen name and icons Mallard's; the two places upstream counted "/material/" by
+     hand patched). The web app it replaces moved to /mallard-app/ (its own manifest and home link), while the screens
+     only it has (Smart Picks, the Shelf, Tags, Dynamic Playlists, Mallard's settings) come to the skin. On a real Lyrion,
+     with no Material, stock Material 6.5.2 and the owner's fork 100.1.1.11 in turn: both skins open at once with no errors,
+     each asks only its own addresses and keeps only its own storage (`lms-mallard::`, `mallard-keyval-store`), Listen
+     Later's home row and actions fill on both, a plugin message shows once; Next pressed in either is followed by the other
+     and by Lyrion; Mallard chosen as Lyrion's default skin opens at "/" and Material's prefs are untouched.
+     lib/skinnames.test.js (13), lms-plugin/test/webapp.t.
+299. **Black Sabbath under ABBA's Appears on** (owner, 14 Dec, a user's screenshot on Lyrion's forum: ABBA's artist page
+     listed Paranoid, Black Sabbath and Master of Reality under Appears on). An album Lyrion says nothing of for the artist
+     was credited when the artist's name was anywhere INSIDE its artist line, letters and all: "black sabbath" holds "abba".
+     Done (in dev): the name counts only as whole words of the line (lib/browse.js artistAlbums = Browse.pm, the twin);
+     lib/artistroles.test.js holds both. On a real Lyrion, artist "Eta": before, Beta Group's, Theta's and Zeta's albums
+     were its Appearances; after, only its own album.
+300. **No album ever had its MusicBrainz id in the plugin** (found 14 Dec, testing item 121 on a real Lyrion). Every
+     reader of a record's `mbid` — release dates and groups (items 85, 121), Cover Art Archive covers, MusicBrainz labels,
+     Fresh Releases' match by release id, the web's genres (item 287) — read Lyrion's albums tag M, which is
+     musicmagic_mixable: Lyrion's albums query has NO tag for the release id. The plugin never asked MusicBrainz by id.
+     Done (in dev): Facts.pm reads albums.musicbrainz_id from Lyrion's database (both index paths, the helper program
+     too) and Rows::stampFacts stamps it. indexhelper.t (real SQLite), lib/plugin-parity.test.js. On a real Lyrion with
+     two albums tagged with release ids and a stand-in MusicBrainz: before, no release asked and no release-dates
+     document; after, both asked and their dates kept.
+301. **Opus off the server's subnet, whatever the way** (owner, 14 Dec: a user of another build said Opus 96 kbps used
+     nearly 500 MB of mobile data — "ensure that as soon as being off the same subnet as the server transcoding starts").
+     Found: the phone's tracks were Opus ONLY through Mallard's own Tailscale (`Store.awayVia`). On mobile data with the
+     Tailscale app or another VPN into home, Route.away called it HOME (the home address answers through the VPN); with
+     Lyrion on a public address and no Tailscale away was impossible (no away address); on someone else's Wi-Fi that
+     reached the server it was home too. Each played the FILES themselves, cache ahead included, over mobile data.
+     Done (in dev): the form is decided apart from the way (core `HomeSubnet`): the files only while one of the phone's own
+     Wi-Fi/Ethernet networks (never a VPN) holds Lyrion's LAN address — /mallard/api/status `lan` (Api.pm, Lyrion's
+     serverAddr), else the saved address when it is an IP literal; unknown, only when home answered over the Wi-Fi itself.
+     Anywhere else Opus at the chosen bitrate. Away.kt decides it FIRST at every network look (before the seconds of looking
+     at the home address), as `Store.transcode` (Opus until the first look), which the phone's player, its list away and
+     the cache ahead all read; Lyrion's own stream to the phone (/phone/track) honours the same q=opus. Bit-perfect
+     (Settings → Audio Devices) stays the owner's choice. HomeSubnetTest (seen failing with the old rule); Lyrion 9.1.2's
+     status answer carries lan.
+302. **The form changing under the queue** (owner, 14 Dec: the other build's report of the same 500 MB — its cause 1 and
+     what else it found, checked here). Found: a track queued behind the playing one, and the phone's own list away, kept
+     the address they were queued with, so a track queued at home came as its FILE once the phone had left; the cache
+     ahead's fetch already running went on in the old form until its list was done (up to 20 files on mobile data); and
+     the plugin kept the form a phone asked for for six hours (its tracks made, and identify's `ready`, in it). The phone
+     always fetched in its OWN form (RelayCommand.byId → PhoneStream.filePath with the phone's form), so the other build's
+     main cause wasn't here. Done (in dev): `FormWatch` (app) — Away's change of `Store.transcode` asks the cache ahead
+     again AT ONCE (the old fetch given up; a fetch also checks the form before each track) and queues AGAIN each track after
+     the playing one (PhoneRelay, by the add it came with; OwnList, by its item) that asks for another form and isn't held
+     whole in the phone's cache (core `FormChange`, FormChangeTest, seen failing); the plugin's hello lets the phone's
+     earlier ask go (PhoneFiles::letGo, phonefiles.t seen failing). The playing track goes on as it began. The Settings
+     note says the rule plainly. OwnPlays.kt (the list's play log) and RelayVolume.kt moved out to keep both files short.
+303. **Favourites both ways** (owner, 14 Dec: "favourites must work both ways … the main thing is to not cause race
+     conditions"). Mallard's hearts already went into Lyrion's own Favorites; one added in Material, Lyrion's pages or a
+     remote never came back. Done (in dev): FavSync.pm — on Lyrion's `favorites changed` (2 s later), a scan's end and 30 s
+     after the start, Lyrion's Favorites (every folder) are put beside a BASELINE kept in the favourites document (`lyrion`:
+     each address and the favourite it stands for) and written in the same put as the entries, against the revision: a
+     heart tapped meanwhile makes the pass a conflict, compared again, never a lost change. New since the baseline: a
+     Mallard favourite (a library album by its address or extid, a `db:` address by its names, a Qobuz or TIDAL album
+     named by `mallard album`, one at a time); gone: out of Mallard's, unless another entry is still that album. A first
+     look only adds; a track or a station is no album. Mallard's own changes write the baseline too, so Lyrion's echo
+     changes nothing, and taking a heart off deletes EVERY entry in Lyrion's Favorites that is that album, by its own text
+     (Lyrion's match is exact). Never inside Lyrion's work (Nested), never while a server mirrors the store. favsync.t (34,
+     seen failing); on a real Lyrion: added and removed with Lyrion's own commands, Mallard's heart on and off, no echo.
+304. **Smart Picks as one with the Smart Picks plugin** (owner, 14 Dec: "if a user installs my smart picks plugin which is
+     available separately then they should work together as one"; chosen: commands added to that plugin, Mallard uses
+     them whenever it is there). Done (in dev): the Smart Picks plugin's `smartpicks api|picks|kick|rebuild|block|why|tune|
+     settings|import` (meltface-80/Smart-Picks, t/70-cli.t); SmartLink.pm — while Lyrion runs it (set 1 or newer, looked at
+     once a minute) Mallard builds nothing of its own (SmartBuild kick and the clock), and the cards, Why these picks, the
+     Tune, "Not for me" and the settings (and the feature switch the apps read) are the plugin's, so Material's Home list,
+     its app and Mallard show one set of picks. Play, add and Listen Later stay Mallard's. The first time, Mallard's "Not
+     for me" list and what it showed lately join the plugin's, with its Tune where the plugin keeps none and its hour and
+     adding choice where the plugin's are as installed — once. Without it, everything is Mallard's own as before.
+     smartlink.t (19, seen failing); on a real Lyrion with both plugins: settings, block, Tune and the picks through Mallard
+     landed in the plugin's own store.
+305. **Bookmarks both ways with Lyrion's library views** (owner, 14 Dec: "Bookmarks should work both ways"; chosen: library
+     views — one made in Material or Lyrion is a Mallard bookmark, Mallard's rename and delete act on it, and Mallard's own
+     bookmarks stay Lyrion views that outlive a restart). Done (in dev): BookmarkViews.pm — once a minute, each view the user
+     MADE (Lyrion keeps its definition: the advanced search's "save as library view", Lyrion's or Material's) comes in as a
+     bookmark on Focus's Lyrion view, linked by its short id (`lyrion`, kept through every change, Bookmarks.pm =
+     lib/bookmarks.js); renamed there, the bookmark takes the name; deleted there (view and definition gone), it goes. A
+     plugin's views (lossless, audiobooks, Online Library) are not the user's and stay out. Renamed or deleted in Mallard,
+     the view is renamed (and its kept definition) or deleted in Lyrion in the same request, after the store took the
+     change. Mallard's own focused bookmarks (LyrionViews) are kept as Lyrion keeps its own views, so Lyrion makes them
+     again at its start (changed where they are, never registered twice); one deleted in Lyrion takes its bookmark with it
+     and is never made again. No race: one thread, the store's revision check on every write (a conflict looks again in
+     2 s). bookmarkviews.t (27) and lyrionviews.t (8 more), each seen failing; on a real Lyrion with Material: a view
+     saved from the advanced search came in, Mallard's rename and delete reached Lyrion and its prefs, a Mallard bookmark
+     was a view before and after a restart, Material's Delete took both kinds' bookmarks away.
+306. **This phone is one zone, home or away, on Lyrion's subnet or not** (owner, 14 Dec: "The phone on WiFi is not the
+     same zone when not on the same subnet. They're two different zones … The away from home zone must also be the same
+     zone whether on the same subnet or not"). Found: This phone had two queues. At home (the saved address answering) it
+     is Lyrion's player for the phone, with Lyrion's queue; away (Mallard's Tailscale: off Wi-Fi, or on a Wi-Fi of another
+     subnet that can't reach Lyrion) it plays the phone's own list (item 143). Going away never carried This phone's own
+     queue: the plugin's take left the phone's own player out (item 220's "never for the phone itself"), so when This phone
+     had played last, leaving home took the OTHER zone that played before it — stopping the phone's music for that zone's
+     queue — and with nothing taken (Transfer Queue off, the app opened already away) away showed the LAST TRIP's list.
+     Done (in dev): going away now carries This phone's own queue (core `Handover.away` decides, HandoverTest seen failing;
+     HomeAway.leave): when This phone played last, its OWN queue goes with it (phone/take, ApiPhoneHand.pm: the phone's own
+     player, waited for while the hello starts it, `own`); This phone's player playing plays on (`plays`: Lyrion's stream to
+     it goes on through the tunnel, nothing taken); a zone's queue still comes as item 219 sets it; with nothing taken, This
+     phone's own queue at home becomes the phone's list — unless that list is NEWER (taken or played away and not yet given
+     home: kept with the list in phone-queue.json, so a restart or a Wi-Fi that came and went keeps it; the trip ends only
+     once This phone's queue at home holds it, and a trip's list not taken up since a restart goes home too). The phone's
+     own player is never stopped or cleared by phone/taken. phonehand.t (7 more, seen failing), nested.t; on a real Lyrion
+     9.1.2: a phone's own queue taken (2 tracks, `own`), "plays on" while it played, taken left it alone.
+307. **The cache first away, and Play after the network changed while paused** (owner, 14 Dec: the MusicD meets Material
+     1.1.13 report, its changes brought to Mallard where Mallard lacked them). Found: away, a track the phone held only as
+     its FILE (kept ahead at home) was fetched again as Opus over mobile data and made by Lyrion, because the cache was
+     looked up in the away form alone; the cache's LRU could let the coming tracks go first to make room; home again, an Opus
+     kept away still played (home is bit-perfect); paused, a track whose connection the network change dropped was SKIPPED
+     (or, failing later, Play did nothing on the idle player); the phone's own list's failures never reached the app's log.
+     Done (in dev): core `CachePlan.heldKey` — away any form held plays, best first (the file, Opus 256, 128, 96), at home
+     only the file — used by PhoneRelay (by id), its offline carry-on, OwnList and PhoneAhead (never fetched again); the
+     phone tells the plugin which it holds (`/phone/ahead …&have=`, PhoneFiles `_keep` makes nothing for them; `/phone/keep`
+     is sent only the rest); `CachePlan.evictFirst` keeps the playing and coming tracks (StreamCache); `FormChange.again`
+     queues an Opus again as the file at home; `PausedLoss`: a network failure while paused waits, and Lyrion's resume
+     prepares an idle player again; OwnList's failures are written in the app's log. Settings' queue words say This phone
+     keeps its own queue when it played last. CacheFirstTest (seen failing), phonefiles.t (4 more, seen failing). The
+     handover by subnet (1.1.13's section 3) is not Mallard's: off the subnet with Lyrion still reached, This phone stays
+     Lyrion's player (one zone, item 306), so nothing is handed over.
+308. **Home again, This phone's queue was gone** (owner, 14 Dec: "Playing music to phone zone, paused, turned off WiFi, the
+     queue completely disappeared. Turned on WiFi and still no queue" — seen on MusicD meets Material, checked here). Found:
+     Lyrion keeps This phone's queue throughout (a real Lyrion 9.1.2: taken as This phone's own, `taken` leaves it, a hello
+     again keeps it, even a goodbye keeps it), but coming home the app ended This phone: it said goodbye to its player and
+     put the screens back on the room kept from before This phone was chosen (choosing This phone never changes that
+     room), so This phone, its queue and its music were gone from the screens; a list played away also went to that room.
+     Done (in dev): This phone the room as the phone left (kept across a restart away, Store `left_on_this_phone`) stays
+     the room home again (core `Handover.home`, HandoverTest seen failing; PhoneZone.goHome): Lyrion's stream to it plays
+     on, or the phone's own list ends (kept) and This phone is Lyrion's player at home again, its queue waiting for Play —
+     never said goodbye to; the trip's list goes to This phone's queue alone, to no room (`Handover.homeGives`,
+     HomeAway.arrive). Another room the room: as before.
+309. **Mallard and MusicD meets Material on one phone undo each other** (owner, 14 Dec: "It could also be a conflict if mallard
+     and MusicD meets Material apps are on the same phone. I deleted mallard and the other app behaves better"). Found: each
+     app's phone is its own Lyrion player (Mallard "02:6d:…", MusicD meets Material "02:4d:…"), and Mallard's plugin counted
+     the other app's as a room like any other: MusicD meets Material playing made it the last zone that played, so Mallard
+     going away took THAT player's queue and, with Stop Transfer Zone Playing on, stopped and cleared it — the other app's
+     queue gone; coming home could give Mallard's list to it. Done (in dev): Transfer.pm `foreign` — another app's phone is
+     never a zone of Mallard's (not taken from, not stopped or cleared, not given to, nor the default home zone); while it
+     played last, leaving home takes nothing (phonehand.t, 5 cases seen failing; a real Lyrion: none, "Another app played
+     last"). MusicD meets Material's plugin has the same blind spot the other way (its Handover.pm leaves out only its own
+     "02:4d" phones, so it can take and clear Mallard's "02:6d" player): that is its repository's to change.
+310. **Play or Pause from another remote, lost while the phone changes networks** (owner, 14 Dec, from MusicD meets
+     Material 1.1.14's report: "Pressing Play on the paused phone just after it leaves Wi-Fi … No audio, though Lyrion
+     showed the phone playing"). In Mallard, Play on the phone itself already plays at once (item 108: the phone first,
+     Lyrion told after); a Play or Pause from ANOTHER remote (the web page, the skin, Material) in those seconds went down
+     the phone's old event channel, which Lyrion still held open, and the phone never heard it. Done (in dev): PhonePlay.pm
+     (Phones.pm) keeps the last pause or resume sent and tells it again when the phone's channel opens, unless the phone's
+     report says it acted on it; two minutes at most; a stop or a new track ends it, a volume or the next track queued
+     doesn't. A phone heard from in the last minute is only down for a moment: Lyrion resumes it in place
+     (resumesInPlace), never restarting the track (away, a wait for its Opus). phoneplay.t (25; each rule broken once
+     fails); a real Lyrion: paused, the channel gone, Play from Lyrion, a new channel told "resume", the track not
+     restarted; reported playing, the next channel told nothing.
+311. **Audio Time-Machine on Home** (owner, 14 Dec: "I see mallards integrated Audio Time machine has been removed (iirc). I
+     added the separate ATM plugin, but the UI is missing from the home screen of mallard"). Mallard never had it built in
+     (nothing in the code or its history): Audio Time-Machine has always been the owner's own Lyrion plugin, reachable in
+     Mallard's Apps, never on Home. Done (in dev): a Home row, "Audio Time-Machine" (after Random albums, its own switch in
+     Settings → Home Screen, left out there while Lyrion hasn't the plugin: Settings.pm %ROW_PLUGIN), of its ways to play —
+     On This Day, Time-Travel Drift, its five era stations, a random chart — each a tile with the Random Album's brass disc,
+     the one playing lit and a Stop after them while it plays; a tap starts it on the room through the plugin's own commands
+     (`audiotimemachine otd_play|drift_play|station|random|stop|status`; TimeMachine.pm + ApiTimeMachine.pm, GET/POST
+     /mallard/api/lms/player/<id>/timemachine, asked `can` first), and a way that found nothing in the library is said.
+     Web home-timemachine.js, Mallard HomeTimeMachine.kt + core TimeMachine.kt (the same words: lib/timemachine.test.js,
+     TimeMachineTest). timemachine.t (26); a real Lyrion with Audio Time-Machine 0.0.4: 2000s Radio queued 24 tracks and lit,
+     On This Day (nothing dated today in the sandbox's library) said so, Stop ended it.
+312. **Not played in 6 months shows albums never played** (owner, 14 Dec: "For a new install of Lyrion (like me) I should not
+     see anything as I have no LMS play history. This should only start to show albums that were played more than 6 months
+     ago using the LMS play history data. For new users it's hidden until/unless they have albums listened to more than 6
+     months ago."). The row took every album not played lately, so a new install's whole library sat there. Done (in dev):
+     the row and its wall are albums PLAYED BEFORE (Lyrion's own history and Mallard's log, LyrionHistory::plays) and not in
+     the six months since (Browse.pm lapsedPool = lib/browse.js, held by lib/plugin-parity.test.js: no history, nothing);
+     with none the row is hidden on the web page (app.js renderHomeUnplayed, rowHidesWhenEmpty) as it already was in
+     Mallard. Random Album still takes a never-played album: it asks `any=1` (random-pick.js, core LibraryClient.pickUnheard).
+     A real Lyrion: a fresh history answered none and the web page hid the row; an album whose Lyrion plays were a year old
+     was listed, and none once played yesterday; `any=1` still picked one.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
@@ -2019,6 +2381,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      lms-plugin/test/index.t (+9; four failing on the old Index.pm). On a real Lyrion 9.2: eight answers (library,
      facets, two albums, stats, artists, random, search) the same, types included, from a fresh build and after a
      restart from disk (no build after it: the file was not written again). *On dev (testing).*
+     Done (in dev): the "Lyrion is starting" status. On the very first start (no rows kept yet) `/mallard/api/status`
+     says `building` while the index is read; the web page (`library-starting.js`) and Mallard's Home
+     (`LibraryStartingNote`, core `LibraryStarting`) show the same words under the top bar until it is ready, looking
+     every 3 s. lib/librarystarting.test.js, LibraryStartingTest (each seen failing). Real Lyrion: kept file removed,
+     status went building → ready; the page showed the note under the bar and took it away.
 
 242. **The label search asks the Qobuz plugin, not Lyrion's album info four times** (owner, 6 Dec, from the server log of
      1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
@@ -2795,7 +3162,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     10 minutes, never when the app is opened already away); a room playing something else when the phone comes home is
     left to it (someone at home is listening); This phone as the home room hands nothing over; a radio or an app's stream
     playing stays in the room. A track Lyrion can't name is left out of the hand-over. Found on the way: coming home after
-    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay.
+    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay. — Dropped (owner, 14 Dec:
+    the loose ends): the relay stays. This phone is ONE zone home and away (item 306) BECAUSE the relay keeps its player in
+    Lyrion wherever the phone is; taking it away would split it in two again. Item 164 was never written up.
 
 161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").

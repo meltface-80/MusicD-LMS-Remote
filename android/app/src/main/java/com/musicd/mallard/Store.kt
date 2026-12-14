@@ -34,6 +34,9 @@ object Store {
 
     fun splash(context: Context): Boolean = prefs(context).getBoolean("splash", true)
     fun setSplash(context: Context, on: Boolean) { prefs(context).edit().putBoolean("splash", on).apply() }
+    /** An artist's More on shows the services' singles and EPs (item 294; off until asked). */
+    fun discShorts(context: Context): Boolean = prefs(context).getBoolean("discShorts", false)
+    fun setDiscShorts(context: Context, on: Boolean) { prefs(context).edit().putBoolean("discShorts", on).apply() }
     /** Split screen (item 218, SplitShell.kt): off unless switched on in Settings → Appearance, on this device only. */
     fun split(context: Context): Boolean = prefs(context).getBoolean("split", false)
     fun setSplit(context: Context, on: Boolean) { prefs(context).edit().putBoolean("split", on).apply() }
@@ -54,6 +57,8 @@ object Store {
             // Another server's players are not this one's: the player chosen there is forgotten.
             if (before != null && before != address) remove(KEY_ZONE)
         }.apply()
+        // Another server's settings are not this one's either (SettingsKept: what Settings last showed).
+        if (before != null && before != address) com.musicd.mallard.client.SettingsKept.forget()
     }
 
     fun lastPort(context: Context): Int = prefs(context).getInt(KEY_PORT, ServerAddress.DEFAULT_PORT)
@@ -103,6 +108,9 @@ object Store {
     fun setUsbDevice(context: Context, key: String?) { prefs(context).edit().apply { if (key.isNullOrBlank()) remove("usb_device") else putString("usb_device", key) }.apply() }
 
     fun setZone(context: Context, zoneId: String?) { prefs(context).edit().putString(KEY_ZONE, zoneId).apply() }
+    /** This phone was the room at home as the phone left (item 308, PhoneZone): kept across a restart away, cleared home again. */
+    fun leftOnThisPhone(context: Context): Boolean = prefs(context).getBoolean("left_on_this_phone", false)
+    fun setLeftOnThisPhone(context: Context, on: Boolean) { prefs(context).edit().putBoolean("left_on_this_phone", on).apply() }
 
     /** The screen settings as JSON (core ScreenPrefs). */
     fun homePrefs(context: Context): String? = prefs(context).getString("home_prefs", null)
@@ -114,9 +122,6 @@ object Store {
     fun labelMin(context: Context): Int = prefs(context).getInt("label_min", 1).coerceAtLeast(1)
     fun setLabelMin(context: Context, min: Int) { prefs(context).edit().putInt("label_min", min).apply() }
 
-    /** The side menu's rows as the owner arranged them. */
-    fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
-    fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }
     /** The side menu's service rows last known (Qobuz's and TIDAL's names, Listening History): drawn at once after a restart (item 57). */
     fun menuServices(context: Context): String? = prefs(context).getString("menu_services", null)
     fun setMenuServices(context: Context, kept: String) { prefs(context).edit().putString("menu_services", kept).apply() }
@@ -132,6 +137,18 @@ object Store {
 
     /** Away from home over Mallard's own Tailscale, and its engine forwarding (Away.kt): then the server is at 127.0.0.1. */
     @Volatile var awayVia: Boolean = false
+
+    /** Lyrion's own LAN address, as it last said it (/api/status `lan`): the subnet the phone's tracks are the files on. */
+    fun serverLan(context: Context): String? = prefs(context).getString("server_lan", null)
+    fun setServerLan(context: Context, address: String?) {
+        if (address != null && address != serverLan(context)) prefs(context).edit().putString("server_lan", address).apply()
+    }
+
+    /**
+     * The phone's tracks come as Opus (with Opus chosen): off the server's own subnet, whatever the way there (HomeSubnet,
+     * owner 14 Dec). Set by every look at the network (Away.kt); Opus until the first look says otherwise.
+     */
+    @Volatile var transcode: Boolean = true
 
     /** The address the app talks to the server on now: through the phone's Tailscale away, the saved one at home. */
     fun active(context: Context): ServerAddress? = server(context)?.let { if (awayVia) PhoneTailscale.AWAY else it }

@@ -33,10 +33,6 @@ object SetupSettings {
         "text" -> num(prefs.text); "title" -> num(prefs.title); "menu" -> num(prefs.menu); "layout" -> prefs.layout; "under" -> prefs.under; else -> num(prefs.tile)
     }
 
-    /** The page's prefs as JSON ([json]: as it last handed them, or none) with [name] now [value], for the native screens to draw to. */
-    fun prefsWith(json: String?, name: String, value: String): String =
-        (runCatching { JSONObject(json ?: "{}") }.getOrNull() ?: JSONObject()).put(name, value).toString()
-
     /** What Smart Picks' switch says once saved. */
     fun picksSaid(on: Boolean): String = if (on) "Smart Picks on — the first set builds at the scheduled hour" else "Smart Picks off — nothing runs in the background"
     /** What the share card's review switch says once saved (the page's share-card-prefs.js says the same). */

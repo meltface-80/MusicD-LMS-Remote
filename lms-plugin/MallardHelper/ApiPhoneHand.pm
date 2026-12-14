@@ -4,12 +4,17 @@ package Plugins::MallardHelper::ApiPhoneHand;
 # OWNER SETS IT (item 219, Transfer.pm: the switches, the last zone that played). Leaving home, the phone takes the queue of
 # the last zone that played and holds it NOT PLAYING; coming home, the default home zone is given the phone's list, not
 # playing, and the phone stops. The phone asks:
-#   POST /mallard/api/phone/take  {device_id, room} → {items, start, ms, repeat, gain, room} (ApiPhoneList's item shape;
-#        room = the zone it came from: the last that played, else [room]), or {none:true, why} while Transfer Queue is off
-#        (off:true), the zone's queue is empty or its current track can't be played on the phone (a radio, an app's
+#   POST /mallard/api/phone/take  {device_id, room[, own]} → {items, start, ms, repeat, gain, room} (ApiPhoneList's item
+#        shape; room = the zone it came from: the last that played, else [room]), or {none:true, why} while Transfer Queue
+#        is off (off:true), the zone's queue is empty or its current track can't be played on the phone (a radio, an app's
 #        stream). Read only. Up to 100 tracks before the current one and 400 after, in Lyrion's play order.
+#        THIS PHONE IS ONE ZONE, HOME OR AWAY (owner, 14 Dec, item 306): with [own], or when the last zone that played is
+#        the phone's OWN player, it is that player's queue (whatever the switches: it is no other zone's), waited for a
+#        moment while the phone's hello starts it, and the answer says own:true; {none, plays} when that player PLAYS
+#        (Lyrion's stream to the phone goes on: nothing is taken).
 #   POST /mallard/api/phone/taken {device_id, room} → {ok, stopped}: the phone holds the zone's list now: with Stop
-#        Transfer Zone Playing on, the zone is stopped and its queue cleared; off, it is left as it is.
+#        Transfer Zone Playing on, the zone is stopped and its queue cleared; off, it is left as it is. The phone's own
+#        player is never stopped or cleared (item 306: it is the same zone), nor another app's phone (item 309).
 #   POST /mallard/api/phone/give  {device_id, room, ids, index, ms} → {ok, count, start, room}: the phone's list on the
 #        default home zone (else the last that played, else [room]), at track [index], NOT PLAYING (item 166: nobody at
 #        home is played to unasked; Lyrion can't hold a place in a track it isn't playing, so Play starts that track from
@@ -19,11 +24,13 @@ package Plugins::MallardHelper::ApiPhoneHand;
 
 use strict;
 use Slim::Utils::Prefs;
+use Time::HiRes ();
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiPhoneList;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Nested;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::PhoneLists;
 use Plugins::MallardHelper::Transfer;
@@ -41,12 +48,46 @@ sub _room { my $id = _s(shift); length $id ? Slim::Player::Client::getClient($id
 sub _take {
 	my ($q, $done) = @_;
 	my $dev = Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
+	my $self = Plugins::MallardHelper::Phones::macFor($dev);
+	# This phone's own queue (item 306): asked for, or This phone was the last zone that played — whatever the switches say
+	if (Plugins::MallardHelper::JS::truthy($q->{own}) || Plugins::MallardHelper::Transfer::lastZone() eq $self) {
+		return _ownClient($self, sub {
+			my $c = shift or return $done->(200, { none => \1, own => \1, why => 'This phone isn’t in Lyrion' });
+			_hand($c, $dev, 1, $done);
+		});
+	}
 	return $done->(200, { none => \1, off => \1, why => 'Transfer Queue is off' }) unless Plugins::MallardHelper::Transfer::settings()->{out};
-	my $client = Plugins::MallardHelper::Transfer::fromZone($q->{room}, Plugins::MallardHelper::Phones::macFor($dev)) or return $done->(404, { error => 'No such room' });
+	# another app's phone (item 309): never a zone of Mallard's, whether it played last or the phone names it
+	return $done->(200, { none => \1, why => 'Another app played last' })
+		if Plugins::MallardHelper::Transfer::foreign(Plugins::MallardHelper::Transfer::lastZone())
+		|| Plugins::MallardHelper::Transfer::foreign(_s($q->{room}));
+	my $client = Plugins::MallardHelper::Transfer::fromZone($q->{room}, $self) or return $done->(404, { error => 'No such room' });
+	_hand($client, $dev, 0, $done);
+}
+
+# The phone's own player [id]: Lyrion has it a moment after the phone's hello started it; looked for every 0.5 s, 8 s at most.
+sub _ownClient {
+	my ($id, $cb) = @_;
+	my $left = 16;
+	my $look; $look = sub {
+		return if Plugins::MallardHelper::Nested::later($look);
+		my $c = Slim::Player::Client::getClient($id);
+		if ($c || --$left < 0 || !Plugins::MallardHelper::Phones::relayOf($id)) { undef $look; return $cb->($c) }
+		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.5, $look);
+	};
+	$look->();
+}
+
+# [client]'s queue for the phone ([own]: the phone's own player, said so in every answer).
+sub _hand {
+	my ($client, $dev, $own, $done) = @_;
+	my @own = $own ? (own => \1) : ();
 	Plugins::MallardHelper::Ask::ask($client, ['status', '-', 1], sub {
 		my $s = shift or return $done->(503, { error => "Lyrion didn't answer" });
+		# This phone's own player plays (Lyrion's stream to it): it plays on, the same zone, nothing taken (item 306)
+		return $done->(200, { none => \1, plays => \1, @own, why => 'This phone plays on' }) if $own && ($s->{mode} // '') eq 'play';
 		# playing or not (item 219): the last zone that played hands over whatever its queue holds
-		return $done->(200, { none => \1, why => 'The zone’s queue is empty' }) unless ($s->{playlist_tracks} // 0) > 0;
+		return $done->(200, { none => \1, @own, why => 'The zone’s queue is empty' }) unless ($s->{playlist_tracks} // 0) > 0;
 		my $cur = defined $s->{playlist_cur_index} ? 0 + $s->{playlist_cur_index} : 0;
 		my $from = $cur > BEFORE ? $cur - BEFORE : 0;
 		Plugins::MallardHelper::Ask::ask($client, ['status', $from, BEFORE + AFTER + 1, 'tags:' . Plugins::MallardHelper::Album::TRACK_TAGS], sub {
@@ -58,20 +99,22 @@ sub _take {
 				Plugins::MallardHelper::ApiPhoneList::_items([ Plugins::MallardHelper::Album::trackRecord($row) ], $rec)->[0];
 			};
 			my ($items, $start) = Plugins::MallardHelper::PhoneLists::fromQueue($r->{playlist_loop}, $cur, $make);
-			return $done->(200, { none => \1, why => 'The track playing can’t be played on the phone' }) unless $items;
+			return $done->(200, { none => \1, @own, why => 'The track playing can’t be played on the phone' }) unless $items;
 			for my $it (@$items) { my $url = delete $it->{_url}; Plugins::MallardHelper::PhoneFiles::register($it->{id}, $url) if defined $url }
 			my $ms = defined $s->{time} && "$s->{time}" =~ /^\d+(?:\.\d+)?$/ ? int($s->{time} * 1000) : 0;
 			$done->(200, { items => $items, start => 0 + $start, ms => 0 + $ms, repeat => 0 + ($s->{'playlist repeat'} || 0),
-				gain => Plugins::MallardHelper::ApiPhoneList::_gain($dev), room => '' . $client->id });
+				gain => Plugins::MallardHelper::ApiPhoneList::_gain($dev), room => '' . $client->id, @own });
 		}, 15);
 	});
 }
 
 sub _taken {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
+	my $dev = Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
 	my $client = _room($q->{room}) or return $done->(404, { error => 'No such room' });
-	return $done->(200, { ok => \1, stopped => \0 }) unless Plugins::MallardHelper::Transfer::settings()->{stopHome};
+	# the phone's own player is This phone itself (item 306): never stopped or cleared
+	return $done->(200, { ok => \1, stopped => \0 }) if !Plugins::MallardHelper::Transfer::settings()->{stopHome}
+		|| $client->id eq Plugins::MallardHelper::Phones::macFor($dev) || Plugins::MallardHelper::Transfer::foreign($client->id);
 	Plugins::MallardHelper::Ask::ask($client, ['stop'], sub {
 		Plugins::MallardHelper::Ask::ask($client, ['playlist', 'clear'], sub { $done->(200, { ok => \1, stopped => \1 }) });
 	});

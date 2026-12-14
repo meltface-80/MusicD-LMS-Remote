@@ -92,9 +92,10 @@ class PhoneStreamService : Service() {
         val p = ensurePlayer()
         p.stop(); p.clearMediaItems()
         relayFor = playerId
-        // Opus only away with Opus chosen (Mandarin's rule): at home always the file itself. Asked as each track is queued;
+        // Opus off the server's own subnet with Opus chosen (Store.transcode, HomeSubnet: whatever the way there — a VPN or a
+        // public address too, not only Mallard's own Tailscale); on it always the file itself. Asked as each track is queued;
         // its bitrate (256, 128 or 96 kbps, item 177) goes with it.
-        val opus = { PhoneStream.opus(Store.awayVia, Store.awayQuality(this)) }
+        val opus = { PhoneStream.opus(Store.transcode, Store.awayQuality(this)) }
         val ahead = PhoneAhead(this, p, cached, client, playerId, opus)
         relay = PhoneRelay(p, client, playerId, opus, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying),
             DefaultMediaSourceFactory(routed).setLoadErrorHandlingPolicy(retrying), ahead, { StreamCache.complete(this, it) }, { StreamCache.remove(this, it) },

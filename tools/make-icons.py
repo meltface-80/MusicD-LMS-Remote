@@ -22,6 +22,8 @@ Run again only when the mark changes; the outputs are committed. What it writes,
     72/108 on its ground, since a launcher shows only the middle 72dp of the 108dp layer (colors.xml's icon_background
     is the same ground, so the layers meet without a seam).
   * android drawables: menu_brand (the side menu's badge) and duck_tile (the share card, as the page's).
+  * --skin: only the Mallard skin's (item 298) — Material's own names and sizes in the skin's build overlay
+    (tools/skin/overlay/HTML/material/html/images), `any` and `maskable` as the PWA's.
   * --splash: only the opening animation's pieces (splash_wave, splash_duck, splash_lyrion; see splash() below), for
     Mallard (drawable-nodpi) and the web page (public/splash, item 197) alike.
 """
@@ -108,6 +110,18 @@ def main(src):
     save(tile(mark, 256), RES, "drawable-nodpi", "duck_tile.png")
 
 
+def skin(src):
+    """The Mallard skin's page icons under the names and sizes Material's page asks for (its index.html, manifest)."""
+    global GROUND
+    mark = Image.open(src).convert("RGB")
+    GROUND = mark.getpixel((2, 2))
+    out = os.path.join(ROOT, "tools", "skin", "overlay", "HTML", "material", "html", "images")
+    for size, name in ((512, "icon.png"), (192, "icon-192.png"), (1024, "icon-1024.png"), (80, "icon-80.png")):
+        save(scaled(mark, size, ART), out, name)
+    for size, name in ((512, "icon-maskable.png"), (192, "icon-maskable-192.png"), (1024, "icon-maskable-1024.png")):
+        save(scaled(mark, size, 0.8), out, name)
+
+
 # THE OPENING ANIMATION'S PIECES (owner, 2 Dec, bug-list item 97; Mallard's Splash.kt), cut from the mark itself so the
 # animation ends on exactly the mark: Lyrion's waveform (the mark's left of the brass line) and the brass duck IN FULL —
 # the mark's duck is a face seen from the front, cut down its middle at the line, so its half and that half mirrored make
@@ -179,6 +193,6 @@ def solid(img):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--splash"]
+    args = [a for a in sys.argv[1:] if a not in ("--splash", "--skin")]
     src = args[0] if args else os.path.join(ROOT, "tools", "brand", "mallard-mark.png")
-    splash(src) if "--splash" in sys.argv else main(src)
+    splash(src) if "--splash" in sys.argv else skin(src) if "--skin" in sys.argv else main(src)

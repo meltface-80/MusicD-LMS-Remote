@@ -52,9 +52,9 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.10-tN`, N ONE UP from the last published:
+  PRE-release (`mallard.yml`, `0.7.11-tN`, N ONE UP from the last published:
   `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
-  of the plugin's next release, `1.6.71tN`, on `mallard-helper-test`
+  of the plugin's next release, `1.6.72tN`, on `mallard-helper-test`
   (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -283,6 +283,41 @@ tags, no automatic releases, no cluttered history.
     `versionName` to the next version, or dev's test builds (base*1000+N)
     would sit below the release's code and could never install over it.
 
+## The Mallard skin (item 298)
+
+- Owner, 14 Dec: a Lyrion skin with MATERIAL'S functions and MALLARD'S look, Lyrion the only data and playback state (no
+  store of its own). It is Mallard: inside the Mallard plugin, the skin folder `mallard`, named "Mallard" in Lyrion's skin
+  list, at /mallard/ (STEP 5: it replaced the web app there, which moved to /mallard-app/ — WebApp.pm, webapp.t).
+  Upstream counts "/material/" by hand in places (Skin/Plugin.pm's svg `substr … 14`, its images regex): each is a patch.
+  Its name and icons are Mallard's (`tools/make-icons.py --skin` writes them into the overlay).
+- GENERATED, NEVER EDITED: `npm run skin:build` (tools/skin/build.js) fetches Material at tools/skin/pin.json's commit,
+  renames it by tools/skin/names.js and minifies it with Material's own mkrel steps (python3, java) into
+  lms-plugin/MallardHelper: Skin/ (Perl, `Plugins::MallardHelper::Skin::`), HTML/<dir>/, HTML/EN/plugins/MallardHelper/skin/,
+  HTML/EN/html/mallard-skin/, custom-types.conf, and its strings at the end of strings.txt between markers. CI runs
+  `--check`; lib/skinnames.test.js holds the names. After the renames come tools/skin/patches.js (hooks into Material's
+  RENAMED source, before minifying; each applies exactly once or the build stops) and tools/skin/overlay/ (the skin's own
+  files, laid out as upstream's MaterialSkin/; hashed into the build's version, so ?r= moves). Change those, rebuild,
+  repack the helper.
+- OTHER PLUGINS' INTEGRATIONS come from whichever Material runs (owner: stock or his fork): overlay `FromMaterial.pm`, the
+  ONE file allowed to name `Plugins::MaterialSkin` (names.js READS_MATERIAL) — home rows, plugin CSS/JS, registered actions
+  and <prefs>/material-skin/actions.json, READ ONLY, through ->can at call time, the skin's own first (frommaterial.t).
+  Never forward `material-skin notification`: Lyrion's Cometd already delivers it to the skin's page (forwarded, every
+  message showed twice on BOTH skins). A home row needs a player to fill (OPMLBased `items` is needs-client).
+- MALLARD'S LOOK (step 3): overlay html/css/themes/{dark,light}-mallard.css (Material's variables + Mallard's tokens as
+  `--m-…`), colors/mallard.css, html/css/mallard.css (the skin's own rules, loaded after Material's on every page incl.
+  Lyrion's settings pages); fonts copied from public/fonts (build.js FROM_APP). A rule reading --m-… gives a fallback
+  (Material's own themes stay choosable and lack them). A colour that differs light/dark is chosen AT :root by the theme
+  link (`:root:has(link[href*="css/themes/light"])`): Material works its other variables out at :root, so a value set
+  on .theme--light never reaches them. The CSS is minified by mkrel's naive pass: no `//`, keep it plain.
+  STEP 4, THE LOOK ON MATERIAL'S COMPONENTS: mallard.css only RESTYLES (never display:none — the test holds it); a JS
+  change is a patch (the Home greeting: `mallard-greeting` in browse-page.js, `#browse-view.mallard-home` sets
+  --sub-toolbar-height, which every list's top reads). A Material setting that changes the look is obeyed; Mallard
+  changes only its DEFAULT, in store.js AND ui-settings.js (useDefaultBackdrops, tinted, colorUsage).
+- IT MUST NEVER MEET MATERIAL (stock, or the owner's fork, both `Plugins::MaterialSkin`): folder/URL, packages, commands
+  (`mallard-skin…`), prefs (`plugin.mallard-skin`, <prefs>/mallard-skin/), strings, artwork specs, `lms-mallard::`
+  localStorage, `mallard-keyval-store` IndexedDB. Material's internal result names (`material_home_…`,
+  `material_skin_…`) stay: only its own halves and other plugins' home extras speak them.
+
 ## Plugins ("apps"), the generic engine
 
 - **MPP = Mallard Plugin Proxy** (owner's name): everything this server does to present LMS plugins in the apps — the
@@ -371,7 +406,7 @@ tags, no automatic releases, no cluttered history.
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
   library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
-  LMS tag M) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
+  from Lyrion's database, item 300) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
   streaming match (the plugin's service order) as the album page — web `__openRelease`, core `AppRow.firstMatch` — its page
   only when none; that page's prose rows lose the plugin's HTML (`plainText`). Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
   the engine (tokens kept, a release the library lacks opens its first match), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
@@ -397,6 +432,9 @@ tags, no automatic releases, no cluttered history.
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
   words, a bracketed year and bareTitle's marks off, then EVERY other bracket but a disc's (owner, item 121: "10 More (Live)" is "10 More"; an unbracketed "Live" stays another record); a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
+  WHAT IT LEAVES OUT (item 294, ApiDiscography owned/marks): every album Lyrion files under the artist (ApiBrowse
+  lyrionAlbums) or crediting them; rows the owner marked "I have this" (store doc `album-owned`) come back as `marked`;
+  `short` (Discography isShort: title, or the folder/header's name AND picture) waits behind each app's switch.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
   EVERY COPY IS A VERSION (item 67) except the library's own import from that same service — never hide a service's copy
@@ -629,7 +667,7 @@ tags, no automatic releases, no cluttered history.
   keys — read someone else's hash with `map { $h->{$_} } qw(…)`, never `@$h{qw(…)}`.
   STEP 6 (1.4.53, `WebApp.pm`): web/ IS public/ (a committed link; packed into the zip, lib/lmshelper.test.js holds it). Served at
   the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
-  index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
+  index.html, which are Lyrion's): the app is /mallard-app/ (/mallard/ is the skin), and the plugin's pages carry <meta name="mallard-home">, which
   any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
 - **Tags** (item 83; `lib/tags.js` = `Tags.pm`, `lib/tag-routes.js` = `ApiTags.pm`): an album's tags keyed by favourites'
   `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
@@ -644,8 +682,26 @@ tags, no automatic releases, no cluttered history.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
+  BOTH WAYS (item 305, `BookmarkViews.pm`): a view the USER made (Lyrion keeps its definition, prefs virtualLibraries vlid_)
+  is a bookmark `{lib:[short id]}` carrying `lyrion` (Bookmarks.pm = lib/bookmarks.js keep it; LyrionViews never exports one);
+  ApiBookmarks renames/deletes the view after the store took the change. Bookmark views (never tags) are kept as vlid_ too,
+  so Lyrion makes them at its start: `_run` changes one that is there in place (a second register is refused); one
+  deleted in Lyrion is `lost()` and its bookmark goes.
   A fill runs Lyrion's loop: while a view job runs, Lyrion's menu refresh and Extended Browse Modes' initMenus timers are HELD
   and given back after it (`_shielded`, item 289: inside the next fill they failed "database table is locked" on a slow Pi).
+  THE USER'S OWN VIEWS IN FOCUS (item 295, `LyrionLibraries.pm`): facet `lib` (FIRST in the facet table, LAST in every
+  FACET_IDS list), values Lyrion's short view ids, labels their names, albums from library_album read once a minute;
+  Mallard's own `mallard-` views are left out. Views.pm reads it through `$Views::LIBS` (set at start), the server's twin
+  through `deps.libs` (none there); its signature is in Api.pm `_kept` and LyrionViews `_key`. lib/lyrionlibs.test.js.
+- **Lyrion's own mixes** (item 297; plugin `Mixes.pm` + `ApiMixes.pm`, GET/POST /api/lms/player/<id>/mixes): Random Mix
+  (`randomplay track|contributor|album|year|disable`, `randomplayisactive`) and the Dynamic Playlists plugin
+  (`dynamicplaylist playlists|isactive`, `playlist play playlistid:|stop`; one with parameters is left to Lyrion), at the
+  top of the Dynamic Playlists screen: web `lyrion-mixes.js` (watches #lp-body), Mallard `LyrionMixes.kt` + core `Mixes.kt`,
+  the same words (lib/lyrionmixes.test.js = MixesTest). Each command is asked `can` first: Lyrion closes on one it can't
+  dispatch. Don't Stop The Music is each player's setting (ApiPlayers dstm), not here.
+- **Audio Time-Machine on Home** (item 311; the owner's own plugin, never touched): `TimeMachine.pm` + `ApiTimeMachine.pm`
+  (GET/POST /api/lms/player/<id>/timemachine, its commands asked `can` first), Home row `timemachine` (%ROW_PLUGIN); web
+  `home-timemachine.js`, Mallard `HomeTimeMachine.kt` + core `TimeMachine.kt` (the same words: lib/timemachine.test.js).
 - **A plugin's page on Home** (item 270; plugin `ApiHomeApps.pm`, web `home-apps.js`, Mallard core `HomeApps.kt` +
   `HomeAppWall.kt`): Apps' long press on an app's TOP-PAGE tab (Mallard core `AppRoots`, the web's /api/apps answers: a top
   is known by its token) → POST home/apps/add; settings `homeApps` [{id "app:<tag>:<md5 10>", tag, title, image_path, index}],
@@ -661,7 +717,9 @@ tags, no automatic releases, no cluttered history.
   them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
   mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
   (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
-  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
+  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`) and its #toolbar chooser. Qobuz's page (item 21):
+  a sign-in table reads down the screen, several settingGroups in one section are rows of their own; the viewer's WebView
+  is MATCH_PARENT (wrapped, it lays a page out blank) and lms-embed-fix.css lifts html's overflow-y (lib/lmsembed.test.js).
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
@@ -699,6 +757,19 @@ tags, no automatic releases, no cluttered history.
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
   re-encodes WAV/ALAC. Player prefs `mp3StreamingMethod 1`, `powerOnResume`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
+  THIS PHONE IS ONE ZONE, HOME OR AWAY (item 306): going away carries This phone's OWN queue (phone/take `own`; core
+  Handover.away), plays on while its player plays, and keeps the phone's own list only while that is newer (`trip`, kept in
+  phone-queue.json, ended once This phone's queue at home holds it). phone/taken never stops or clears the phone's own player.
+  THE CACHE FIRST (item 307, core CachePlan.heldKey): away a track held in ANY form plays from the cache, best first (the file,
+  Opus 256, 128, 96); at home only the file. The phone sends `have=` with /phone/ahead (PhoneFiles makes nothing for those), and
+  StreamCache lets the playing and coming tracks go last (CachePlan.evictFirst).
+  HOME AGAIN TO THIS PHONE (item 308, core Handover.home): This phone the room as the phone left stays the room — never said
+  goodbye to; playing on, or its queue waiting — and the trip's list goes to it alone (Handover.homeGives).
+  ANOTHER APP'S PHONE (item 309, Transfer.pm `foreign`): MusicD meets Material's phone players ("02:4d:…") are never a zone
+  of Mallard's — not taken from, stopped, cleared or given to; one that played last means leaving home takes nothing.
+  A PAUSE OR PLAY NEVER HEARD (item 310, PhonePlay.pm): Lyrion holds a dead channel open for minutes after Wi-Fi goes, so the
+  last pause/resume is told again on the phone's next channel until its report says it acted (2 min); a phone heard from
+  in the last minute resumes in place (resumesInPlace → PhonePlay::brief).
   NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
   and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
   go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a
@@ -808,7 +879,7 @@ tags, no automatic releases, no cluttered history.
   covers use content-addressed `art-…` image keys served straight from disk by
   `/api/image` (a new cover mints a new key — immutable HTTP caching stays
   safe). Artwork sources, best-first: MAI `albumcovers` → Cover Art Archive by
-  MBID (LMS tag M = release id) → MusicBrainz release-group search (artistKey
+  MBID (the release id: Lyrion's database, item 300) → MusicBrainz release-group search (artistKey
   fold, no disambiguation) → iTunes.
 - Logging goes through the leveled logger `lib/log.js` (`makeLogger("tag")` →
   error/warn/info/debug/trace; `.child("sub")`, `.enabled(level)`). Level from
@@ -1253,6 +1324,10 @@ tags, no automatic releases, no cluttered history.
   / 5000 rows, so "Most played" / "Last played" are approximations over recent
   history, NOT all-time, and two albums sharing a title share a bucket. The
   Library sort notes say so — keep any new UI equally honest.
+  IN THE PLUGIN every reader of the log goes through `LyrionHistory::plays($ix)` (item 291): the log, then a row per album
+  for the plays LYRION counted past it (`lyrion:1, n`; playStats counts n, SmartListen takes n >= 4 as an album play).
+  NOT PLAYED IN 6 MONTHS IS "PLAYED BEFORE, NOT SINCE" (owner, item 312): `lapsedPool` (lib/browse.js = Browse.pm, parity-held)
+  over that history; a new install has none and the row hides (both apps). Random Album asks `any=1` (never played too).
 - STREAMING ALBUMS' GENRES (item 283, `StreamGenres.pm`, plugin only): Lyrion's TIDAL import files every track under
   "TIDAL", Qobuz's under its genre tree's last step only, and Lyrion's next online import deletes the genres MAI added in a
   rescan. The plugin keeps Lyrion's real ones per extid, asks MAI's own API (its importer's way) for albums with none, drops
@@ -1944,7 +2019,7 @@ tags, no automatic releases, no cluttered history.
   LivePlaylists.pm, app.js LIB_FACET_IDS, Mallard LibraryView) must be kept in step or a saved playlist silently drops
   the new rules.
 - RELEASE DATES (item 85; `lib/releasedates.js` = `ReleaseDates.pm`): asked of MusicBrainz by the album's RELEASE id
-  (LMS tag M), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
+  (read from Lyrion's DATABASE by Facts.pm, item 300: no albums tag carries it, M is musicmagic_mixable), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
   group's first-release-date, else the release's own date; kept by release id for good ("" = none; a failure is not kept,
   five in a row end a pass) in data/cache/release-dates.json (server) or the plugin-only store doc `release-dates` (the
   plugin looks only while no server mirrors). Records carry `released`; the "released" sort orders by `sortKey` (the date,
@@ -1977,6 +2052,9 @@ tags, no automatic releases, no cluttered history.
   (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
   build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
   Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).
+  WITH THE OWNER'S SMART PICKS PLUGIN (meltface-80/Smart-Picks; item 304, `SmartLink.pm`): while Lyrion runs it (`smartpicks api`
+  set 1+) the picks, Why, Tune, "Not for me" and settings are ITS, through its commands; the plugin builds nothing then. Its
+  commands are the contract: change them there (a new set number), never read its files.
 - "Already owned" means the WHOLE collection, not `index.records` (v1.0.66,
   owner decision). `smartLibraryArtists()` folds in the streaming service's own
   favourites and this app's favourites, because an album favourited in Qobuz

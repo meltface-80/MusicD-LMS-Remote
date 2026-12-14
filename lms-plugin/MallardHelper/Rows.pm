@@ -78,6 +78,7 @@ sub stampFacts {
 	for my $rec (@$records) {
 		my $f = $facts->{ $rec->{id} } or next;
 		$rec->{addedAt} = $f->{added} + 0 if defined $f->{added};
+		$rec->{mbid} = $f->{mbid} if length($f->{mbid} // '') && !length($rec->{mbid} // '');   # its release id, from the database (item 300)
 		Plugins::MallardHelper::AlbumGenres::stamp($rec, sub { $facts->{ $_[0] } });   # every genre, a merged set's parts too
 		next unless $f->{type} || $f->{samplerate};
 		my $fmt = { type => $f->{type} || undef, bitrate => $f->{bitrate} || undef, rate => _num($f->{samplerate}), bits => _num($f->{samplesize}) };

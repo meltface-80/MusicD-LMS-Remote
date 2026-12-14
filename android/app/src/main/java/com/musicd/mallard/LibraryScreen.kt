@@ -171,7 +171,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         WallBack(onBack)
         // Top right: the ⋯ while albums are picked; the filter's field while filtering; else Focus and Sort.
         // …and the page's ⋯ after them, always (item 155): Tags… for every album the view shows, Select albums.
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks, client = client())
         else if (filtering) FilterField(typed, { typed = it }, onClear = { if (typed.isEmpty()) { filtering = false; change(view.copy(prefix = "")) } else typed = "" })
         else {
             val page = if (wall.loaded) PageMenu.of(wall.total, view.query(), emptyList()) else null

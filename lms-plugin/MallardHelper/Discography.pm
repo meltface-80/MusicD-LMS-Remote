@@ -32,6 +32,14 @@ sub keyOf { Plugins::MallardHelper::Search::normalize(_base(shift)->{base}) // '
 # A row's artist: the album page's second line, "(Year)" off.
 sub artistOf { (my $s = _s($_[0]{subtitle})) =~ s/$WS*\([0-9]{4}\)$WS*\z//; Plugins::MallardHelper::JS::trim($s) }
 
+# A single or an EP (item 294): its title says so ("… - Single", "(EP)"), or it came from the artist's folder of them
+# ("Singles", "EP & Singles", "Singles et EP": the services' own words, in Lyrion's language). [folder]: that folder's name.
+sub isShort {
+	my ($title, $folder) = @_;
+	return 1 if _s($title) =~ /(?:$WS+[-\x{2013}\x{2014}]$WS*(?:single|ep)|[(\[]$WS*(?:single|ep)$WS*[)\]])$WS*\z/i;
+	return _s($folder) =~ /(?:^|[^A-Za-z0-9])(?:singles?|e\.?p\.?s?)(?:[^A-Za-z0-9]|\z)/i ? 1 : 0;
+}
+
 # The albums the library hasn't ([owned]: its keys, a hash), one edition each, newest first.
 sub missing {
 	my ($rows, $owned) = @_;
@@ -128,6 +136,7 @@ sub _same { my ($x, $y) = @_; defined $x && defined $y ? (_n($x) // 'x') eq (_n(
 
 # For the parity test.
 sub _missing { my ($rows, $owned) = @_; missing($rows, { map { ($_ => 1) } @$owned }) }
+sub _isShort { [ map { isShort(@$_) } @{ $_[0] } ] }
 sub _credits { [ map { credits(@$_) } @{ $_[0] } ] }
 sub _editionRows { my ($rows, $artist, $title) = @_; [ map { $_->{title} } @{ editionRows($rows, $artist, keyOf($title)) } ] }
 sub _versionsOf {

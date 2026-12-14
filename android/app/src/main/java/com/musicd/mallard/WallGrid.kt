@@ -66,7 +66,7 @@ internal class GridBlock(val title: String?, val albums: List<AlbumSummary>)
  * Tiles of another kind among the blocks, under [title] ahead of block [before] (past the last: after them all): an
  * artist's albums on the default service (item 522). [count] of them, [key] and [tile] each.
  */
-internal class GridExtra(val before: Int, val title: String, val count: Int, val key: (Int) -> Any, val tile: @Composable (Int) -> Unit)
+internal class GridExtra(val before: Int, val title: String, val count: Int, val key: (Int) -> Any, val head: (@Composable () -> Unit)? = null, val tile: @Composable (Int) -> Unit)
 
 /** The page's room for the bar above (its 64 and main's 14) and for the mini player and the row below (main's padding-bottom). */
 internal val WALL_PADDING = PaddingValues(start = 14.dp, top = 78.dp, end = 14.dp, bottom = 164.dp)
@@ -149,12 +149,14 @@ internal fun AlbumGrid(blocks: List<GridBlock>, prefs: WallPrefs, cols: Int, cov
 /** [x] in the grid: its heading across the columns, then its tiles. */
 private fun LazyGridScope.extraTiles(x: GridExtra) {
     item(span = { GridItemSpan(maxLineSpan) }) { BlockTitle(x.title) }
+    x.head?.let { h -> item(span = { GridItemSpan(maxLineSpan) }) { h() } }   // its switches (item 294)
     items(x.count, key = x.key) { i -> x.tile(i) }
 }
 
 /** [x] in the list: its heading, then its tiles [cols] to a row, as the search's service albums are drawn beside the library's rows. */
 private fun LazyListScope.extraRows(x: GridExtra, cols: Int) {
     item { BlockTitle(x.title) }
+    x.head?.let { h -> item { h() } }
     items((x.count + cols - 1) / cols, key = { r -> "x" + x.key(r * cols) }) { r ->
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in 0 until cols) Box(Modifier.weight(1f)) { if (r * cols + c < x.count) x.tile(r * cols + c) }

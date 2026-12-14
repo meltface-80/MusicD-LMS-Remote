@@ -56,12 +56,15 @@ use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 use Plugins::MallardHelper::LyrionPlays;
 use Plugins::MallardHelper::LyrionViews;
+use Plugins::MallardHelper::LyrionLibraries;
+use Plugins::MallardHelper::BookmarkViews;
+use Plugins::MallardHelper::FavSync;
 use Plugins::MallardHelper::FileTags;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.71';
+use constant VERSION => '1.6.72';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -78,6 +81,7 @@ sub shutdownPlugin {
 	eval { Plugins::MallardHelper::Tailscale::stop() };
 	eval { Plugins::MallardHelper::Phones::stopAll() };
 	eval { Plugins::MallardHelper::Later::shutdown() };
+	eval { Plugins::MallardHelper::Skin::Plugin::shutdownPlugin() if Plugins::MallardHelper::Skin::Plugin->can('shutdownPlugin') };
 }
 
 # After every plugin has started (Lyrion's second pass): the built-in Listen Later's Material shelf and actions (item 130).
@@ -97,6 +101,10 @@ sub initPlugin {
 	Plugins::MallardHelper::Index::init($log);
 	Plugins::MallardHelper::Api::init($log);
 	Plugins::MallardHelper::ApiDiagnostics::init();
+	# The Mallard skin (item 298): Material's functions in Mallard's look, built by tools/skin/build.js into Skin/ and
+	# HTML/<its folder>. Its own prefs, commands and URLs; a failure there never stops the rest of the plugin.
+	eval { require Plugins::MallardHelper::Skin::Plugin; Plugins::MallardHelper::Skin::Plugin->initPlugin(); 1 }
+		or $log->error("the Mallard skin didn't start: $@");
 	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
@@ -111,6 +119,9 @@ sub initPlugin {
 	Plugins::MallardHelper::Leftovers::init($log);      # a removed service's albums cleared on asking (item 159)
 	Plugins::MallardHelper::LyrionPlays::init($log);    # the phone's plays in Lyrion's play counts (item 149)
 	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
+	Plugins::MallardHelper::LyrionLibraries::init();    # Lyrion's own views in Focus (item 295)
+	Plugins::MallardHelper::BookmarkViews::init($log);  # the views made in Lyrion as bookmarks (item 305)
+	Plugins::MallardHelper::FavSync::init($log);        # Lyrion's Favorites back into Mallard's (item 303)
 	Plugins::MallardHelper::FileTags::init($log);       # tags read from the music files (item 157)
 	Plugins::MallardHelper::ApiApps::init($log);
 	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)

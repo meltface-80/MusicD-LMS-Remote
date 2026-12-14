@@ -190,18 +190,6 @@ internal fun SetupButton(words: String, busy: Boolean, modifier: Modifier) {
     }
 }
 
-/** The range's track (the page's in the accent): the part chosen in the accent, the rest light, the 16 thumb at [frac]. */
-@Composable
-internal fun RangeTrack(frac: Float, modifier: Modifier) {
-    val accent = paletteColor(Palette.ACCENT)
-    Canvas(modifier) {
-        val r = 8.dp.toPx(); val h = 4.dp.toPx(); val y = size.height / 2
-        val x = r + (size.width - 2 * r) * frac.coerceIn(0f, 1f)
-        drawRoundRect(Color(0xFFEFEFEF), Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
-        drawRoundRect(accent, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
-        drawCircle(accent, r, Offset(x, y))
-    }
-}
 
 /** The ⓘ's help (.settings-info-toast): along the foot, over the page, until it has been read. */
 @Composable

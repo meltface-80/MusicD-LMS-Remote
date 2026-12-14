@@ -144,7 +144,7 @@ ok('a page added: the row switched off stays off in the answer', ${ $r[1]{added}
 
 # ---- item 274: a plugin's own rows while Lyrion lacks the plugin --------------------------------------------------------
 ok('Lyrion can\'t say which plugins it runs: nothing left out', !@{ (call($GET{'settings/home-rows'}, {}))[1]{absent} });
-my %tags = (qobuz => 1);   # Lyrion's dispatch table, by the `can <tag> items ?` it answers
+my %tags = (qobuz => 1, audiotimemachine => 1);   # Lyrion's dispatch table, by the `can <tag> items ?` it answers
 { package FakeCan; sub isStatusError { 0 } sub getResult { $_[0]{can} } }
 { no warnings 'once'; *Slim::Control::Request::executeRequest = sub { my (undef, $cmd) = @_; bless { can => ($tags{ $cmd->[1] } ? 1 : 0) }, 'FakeCan' }; }
 @r = call($GET{'settings/home-rows'}, {});
@@ -154,6 +154,9 @@ ok('…and kept in the layout, in their state (back with the plugin as they were
 ok('a save that leaves them out (the list didn\'t show them) keeps them, and says absent again', $r[0] == 200 && join(',', @{ $r[1]{absent} }) eq 'lbforyou,lbnew' && (grep { $_->{id} eq 'lbnew' } @{ $r[1]{rows} }) == 1);
 $tags{listenbrainzfreshreleases} = 1;
 ok('the plugin back: nothing left out', !@{ (call($GET{'settings/home-rows'}, {}))[1]{absent} });
+$tags{audiotimemachine} = 0;
+ok('Audio Time-Machine removed: its row named absent (item 311)', join(',', @{ (call($GET{'settings/home-rows'}, {}))[1]{absent} }) eq 'timemachine');
+$tags{audiotimemachine} = 1;
 ok('Settings absentRows: Lyrion can\'t say hides nothing', !@{ Plugins::MallardHelper::Settings::absentRows(undef) } && !@{ Plugins::MallardHelper::Settings::absentRows(sub { undef }) });
 
 print "\n$pass passed, $fail failed\n";

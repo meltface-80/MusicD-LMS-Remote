@@ -17,20 +17,36 @@ internal object HomeAway {
     @Volatile var homeAt = 0L
 
     /**
-     * Gone away: the queue of the last zone that played (the plugin knows it; the room kept for home as the fallback), from
-     * its current track and place, put on this phone's own list NOT PLAYING. Nothing when Transfer Queue is off, the phone
-     * already plays its own music, or wasn't just at home (Handover.leaving).
+     * Gone away (Mallard's Tailscale: off home's Wi-Fi, or on a Wi-Fi of another subnet that can't reach Lyrion). THIS PHONE IS
+     * ONE ZONE, HOME OR AWAY (owner, 14 Dec, item 306; core Handover.away decides): leaving home, the queue of the last zone
+     * that played (the plugin knows it; the room kept for home as the fallback) — This phone's OWN queue when This phone
+     * played last — from its current track and place, put on this phone's own list NOT PLAYING; This phone's own player
+     * playing (Lyrion's stream to it) plays on. Else, unless the phone's own list is newer (a trip's, not yet given home),
+     * This phone's own queue at home becomes its list, so away is the same queue as at home. Nothing while the phone plays
+     * its own music.
      */
     fun leave(c: Context) {
-        if (LocalNow.on || !Handover.leaving(homeAt, System.currentTimeMillis())) return
-        val room = Handover.room(Store.zone(c), PhoneZone.ownId(c)).orEmpty()
+        if (LocalNow.on) return
         val client = Store.client(c) ?: return
-        val t = runCatching { Handover.taken(client.post(Handover.TAKE, Handover.ask(Store.deviceId(c), room), 30_000)) }
-            .getOrElse { AppLog.line("AWAY", "the zone's list wasn't taken: ${it.message}"); return }
-            ?: run { AppLog.line("AWAY", "away: no zone's list to take (switched off, or nothing the phone can play)"); return }
-        val from = t.room.ifEmpty { room }
-        if (OwnList.take(c, t, from)) AppLog.line("AWAY", "away: $from's list (${t.list.items.size} track(s)) put on this phone, waiting for Play")
-        else AppLog.line("AWAY", "the phone's player couldn't start: the zone keeps its list", anomaly = true)
+        val own = PhoneZone.ownId(c)
+        val ask = { body: org.json.JSONObject ->
+            runCatching { client.post(Handover.TAKE, body, 30_000) }.onFailure { AppLog.line("AWAY", "the queue wasn't asked for: ${it.message}") }.getOrNull()
+        }
+        var answer = if (Handover.leaving(homeAt, System.currentTimeMillis())) ask(Handover.ask(Store.deviceId(c), Handover.room(Store.zone(c), own).orEmpty())) else null
+        var step = Handover.away(answer, OwnList.newer(c))
+        if (step == Handover.Away.ASK_OWN) { answer = ask(Handover.own(Handover.ask(Store.deviceId(c), own))); step = Handover.away(answer, false) }
+        when (step) {
+            Handover.Away.HOLD -> {
+                val t = answer?.let(Handover::taken) ?: return
+                val from = t.room.ifEmpty { own }
+                val what = if (from == own) "This phone's own queue" else "$from's list"
+                if (OwnList.take(c, t, from)) AppLog.line("AWAY", "away: $what (${t.list.items.size} track(s)) put on this phone, waiting for Play")
+                else AppLog.line("AWAY", "the phone's player couldn't start: the zone keeps its list", anomaly = true)
+            }
+            Handover.Away.PLAYS_ON -> AppLog.line("AWAY", "away: This phone plays on (Lyrion's queue for it)")
+            Handover.Away.KEEP -> AppLog.line("AWAY", "away: the phone's own list is newer than This phone's queue at home: kept")
+            else -> AppLog.line("AWAY", "away: no queue to take (switched off, empty, or nothing the phone can play)")
+        }
     }
 
     /** The phone holds [room]'s list now: the zone stopped and cleared only when Stop Transfer Zone Playing is on (item 219). */
@@ -51,13 +67,16 @@ internal object HomeAway {
      */
     fun arrive(c: Context, fallback: ServerClient?): Boolean {
         val got = OwnList.handBack()?.takeIf { it.first.isNotEmpty() }
-        OwnList.endTrip()
-        val (items, index, ms) = got ?: return false
+        val (items, index, ms) = got ?: run { OwnList.endTrip(); return false }
         val body = Handover.give(Store.deviceId(c), Handover.room(Store.zone(c), PhoneZone.ownId(c)).orEmpty(), items, index, ms)
         var reached: ServerClient? = null
         var handed = false
         var why: String? = null
-        for (client in listOfNotNull(Store.client(c), fallback)) {
+        val clients = listOfNotNull(Store.client(c), fallback)
+        // This phone was the room at home (item 308): the list comes back to This phone alone, to no room (Handover.homeGives)
+        val gives = Handover.homeGives(PhoneZone.wasHere(c))
+        for (client in clients) {
+            if ("room" !in gives) break
             val j = try { client.post(Handover.GIVE, body, 20_000) } catch (e: ServerClient.ServerException) {
                 reached = client; why = e.message; AppLog.line("PHONE", "home: no zone took the phone's list: ${e.message}"); break
             } catch (e: Exception) { AppLog.line("PHONE", "home: the phone's list couldn't be sent: ${e.message}"); continue }
@@ -66,10 +85,12 @@ internal object HomeAway {
             else { handed = true; AppLog.line("PHONE", "home: the phone's list (${items.size} track(s)) handed to ${j.optString("room")}, waiting for Play") }
             break
         }
-        reached?.let { client ->
-            runCatching { client.post(Handover.GIVE, Handover.here(body), 20_000) }
-                .onSuccess { AppLog.line("PHONE", "home: the phone's list is This phone's queue at home") }
-                .onFailure { AppLog.line("PHONE", "home: This phone's queue at home wasn't set: ${it.message}") }
+        for (client in reached?.let { listOf(it) } ?: clients.takeIf { "room" !in gives }.orEmpty()) {
+            // the trip ends once This phone's queue at home is the list (item 306): until then the phone's own list stays newer
+            val ok = runCatching { client.post(Handover.GIVE, Handover.here(body), 20_000) }
+                .onSuccess { OwnList.endTrip(); AppLog.line("PHONE", "home: the phone's list is This phone's queue at home") }
+                .onFailure { AppLog.line("PHONE", "home: This phone's queue at home wasn't set: ${it.message}") }.isSuccess
+            if (ok) break
         }
         if (!handed) why?.let { w -> Handler(Looper.getMainLooper()).post { Toast.makeText(c, Handover.stayed(w), Toast.LENGTH_LONG).show() } }
         return handed

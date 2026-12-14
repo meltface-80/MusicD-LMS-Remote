@@ -1,0 +1,18 @@
+/* Lyrion's own mixes on the Dynamic Playlists screen (item 297, lyrion-mixes.js): flat, hairlines and pills, as the rest. */
+.lp-lyrion { margin: 0 2px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.lp-lyrion[hidden] { display: none; }
+.lpm-head { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); margin: 4px 0 10px; }
+.lpm-block + .lpm-block { margin-top: 16px; }
+.lpm-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.lpm-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.lpm-pill { min-height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--border); background: var(--glass-fill, transparent);
+  color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.lpm-pill.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lpm-note { font-size: 12.5px; color: var(--text-faint); line-height: 1.5; margin-top: 8px; }
+.lpm-cat { font-size: 12px; color: var(--text-dim); margin: 10px 0 2px; }
+.lpm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 2px; background: none; border: 0;
+  border-bottom: 1px solid var(--border); color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.lpm-row .lpm-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpm-row .lpm-play { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+  background: var(--glass-fill, transparent); color: var(--accent-text); }
+.lpm-row.is-on .lpm-name { color: var(--accent-text); font-weight: 600; }

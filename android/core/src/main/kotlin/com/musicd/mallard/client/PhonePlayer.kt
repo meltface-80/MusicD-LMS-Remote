@@ -20,9 +20,10 @@ object PhoneStream {
     val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "opus128" to "Opus 128 kbps · 24-bit/48 kHz",
         "opus96" to "Opus 96 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
     const val DEFAULT = "opus"
-    const val NOTE = "Away from home, each track comes as Opus — 256 kbps, or 128 or 96 kbps to use less data — made from the file by " +
-        "Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
-        "and depth (for a USB DAC with USB direct on). At home it is always bit-perfect. Lyrion's volume levelling is applied on the " +
+    const val NOTE = "On Lyrion's own network (the same subnet) every track is bit-perfect. Anywhere else — Lyrion reached through a VPN " +
+        "or the Tailscale app included — each comes as chosen here: Opus at 256 kbps, or 128 or 96 kbps to use less data, made from the file " +
+        "by Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
+        "and depth (for a USB DAC with USB direct on). Leaving home, what is queued and kept ahead follows at once. Lyrion's volume levelling is applied on the " +
         "phone, and the volume is the phone's own: Lyrion has this player fixed at 100%."
     /** The setting as kept: one of [QUALITIES] — an older "flac" (no longer offered) is Opus 256. */
     fun quality(v: String?): String = if (QUALITIES.any { it.first == v }) v!! else DEFAULT
@@ -163,22 +164,16 @@ fun ServerClient.phoneNote(playerId: String, text: String) {
     post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", "note").put("text", text.take(400)), 10_000)
 }
 
-/**
- * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the Opus form
- * the phone keeps them in (null: the file) — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
- */
-fun ServerClient.phoneAhead(playerId: String, count: Int, opus: String? = null): List<String> {
-    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks")
-        ?: return emptyList()
-    return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
-}
-
 /** A track of the queue ahead, with what Now playing says of it while the phone plays it on its own (item 107). */
 data class AheadTrack(val id: String, val title: String = "", val artist: String = "", val album: String = "")
 
-/** As [phoneAhead], each track with its names where the server gives them (Mallard in Lyrion 1.5.33 on). */
-fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null): List<AheadTrack> {
-    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks") ?: return emptyList()
+/**
+ * The next [count] tracks of this phone's queue after the one playing, by LMS id, with their names where the server gives them
+ * (Mallard in Lyrion 1.5.33 on), for its cache ahead. [opus]: the Opus form the phone keeps them in (null: the file) — Mallard
+ * in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
+ */
+fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null, have: Collection<String> = emptyList()): List<AheadTrack> {
+    val a = getJson(aheadPath(playerId, count, opus, have), 15_000).optJSONArray("tracks") ?: return emptyList()
     return (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val id = o.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
@@ -194,6 +189,10 @@ fun ServerClient.phoneAt(playerId: String, trackId: String, ms: Long, playing: B
     post("/api/phone/at", JSONObject().put("player_id", playerId).put("track_id", trackId).put("ms", ms).put("playing", playing), 15_000)
 }
 
-/** The ahead request: the player, how many, and the form when it is Opus. */
-fun aheadPath(playerId: String, count: Int, opus: String?): String =
-    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + PhoneStream.query(opus)
+/**
+ * The ahead request: the player, how many, the form when it is Opus, and the tracks the phone already holds in a form it
+ * plays ([have], item 307): Mallard in Lyrion makes nothing for those.
+ */
+fun aheadPath(playerId: String, count: Int, opus: String?, have: Collection<String> = emptyList()): String =
+    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + PhoneStream.query(opus) +
+        (if (have.isEmpty()) "" else "&have=" + java.net.URLEncoder.encode(have.joinToString(","), "UTF-8"))

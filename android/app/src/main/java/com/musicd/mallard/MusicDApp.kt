@@ -131,25 +131,6 @@ object CrashLog {
         return where + "; drawing thread: " + (read("wchan")?.trim()?.ifEmpty { null } ?: "unknown")
     }
 
-    /**
-     * Something the next start should say though nothing crashed: Android
-     * ending the app, playback giving up away from home, the Tailscale engine
-     * ending (bug list item 34). Added to what is already waiting, a crash or
-     * a freeze included, so the order they came in is kept.
-     */
-    @Synchronized
-    fun keepNote(c: Context, what: String) {
-        AppLog.line("APP", "note kept for the next start: $what", anomaly = true)
-        runCatching {
-            val f = file(c.applicationContext)
-            val before = if (f.exists()) f.readText().take(6000) else ""
-            f.writeText(
-                if (before.isNotBlank()) "$before\n\n$what"
-                else "$NOTE ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
-                    "${Build.MANUFACTURER} ${Build.MODEL}\n\n$what"
-            )
-        }
-    }
     private const val NOTE = "Mallard stopped in the background"
     /** A note an app before item 111 kept when its page stopped: still offered once. */
     private const val PAGE = "Mallard's page stopped"

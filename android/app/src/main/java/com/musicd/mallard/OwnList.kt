@@ -21,7 +21,6 @@ import com.musicd.mallard.client.PhoneItem
 import com.musicd.mallard.client.PhoneList
 import com.musicd.mallard.client.PhoneShuffle
 import com.musicd.mallard.client.PhoneStream
-import com.musicd.mallard.client.PlaysOutbox
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.SignalNow
 import com.musicd.mallard.client.ThisPhone
@@ -61,23 +60,25 @@ internal object OwnList : OwnPlayer {
     @Volatile private var pending: Pair<PhoneList, String>? = null
     /** A zone's list taken on going away (item 144): where in it to start, and the zone to tell once the phone holds it. */
     @Volatile private var handed: Pair<Handover.Taken, String>? = null
-    /** The list was taken or played on this trip away (item 219): only then does it go home (Handover.handsBack). */
+    /**
+     * The list was taken or played on this trip away (item 219): only then does it go home (Handover.handsBack), and until
+     * it has, it is NEWER than This phone's queue at home (item 306, [newer]). Kept with the list, so a restart keeps it.
+     */
     @Volatile private var trip = false
 
-    private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode)
+    private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode, val trip: Boolean = false)
     @Volatile private var saved: Saved? = null
     @Volatile private var loaded = false
     private val lock = Any()
-    private var outbox: PlaysOutbox? = null
 
     fun init(c: Context) { app = c.applicationContext; ThisPhone.own = this }
 
     /** The service's player, and how a track is fetched through the phone's cache; once built (main thread). */
-    fun attach(p: ExoPlayer, f: MediaSource.Factory, cached: CacheDataSource.Factory) { player = p; sources = f; cache = cached; p.addListener(watch) }
+    fun attach(p: ExoPlayer, f: MediaSource.Factory, cached: CacheDataSource.Factory) { player = p; sources = f; cache = cached; p.addListener(watch); FormWatch.add(reform) }
 
     /** The service ends: the list kept where it is (main thread). */
     fun detach() {
-        save(); main.removeCallbacks(ticker); ahead?.stop(); ahead = null
+        save(); main.removeCallbacks(ticker); ahead?.stop(); ahead = null; FormWatch.remove(reform)
         player?.removeListener(watch); player = null; sources = null; cache = null
     }
 
@@ -86,9 +87,17 @@ internal object OwnList : OwnPlayer {
     private fun phone(c: Context) = PhoneZone.id ?: ThisPhone.playerId(Store.deviceId(c))
     /** Away, every screen's room is this phone's (AwayRooms' rule); at home only the phone's own player. */
     private fun mine(c: Context, z: String) = Store.awayVia || (z.isNotEmpty() && z == phone(c))
-    private fun opus(c: Context) = PhoneStream.opus(Store.awayVia, Store.awayQuality(c))
+    private fun opus(c: Context) = PhoneStream.opus(Store.transcode, Store.awayQuality(c))
 
     private fun <T> onMain(block: () -> T): T? = OwnMove.onMain(main, block)
+
+    /** Off or back on Lyrion's subnet (item 302, FormWatch): the list after the playing track queued again in the new form. */
+    private val reform = Runnable {
+        val c = ctx(); val p = player; val f = sources
+        if (c == null || p == null || f == null || !active) return@Runnable
+        val n = FormWatch.requeue(p, opus(c), { StreamCache.complete(c, it) }) { m -> byId.remove(m.mediaId)?.let { f.createMediaSource(mediaItem(c, it)) } }
+        if (n > 0) { AppLog.line("PHONE", "the form changed: $n track(s) of the phone's own list queued again"); gains(); save() }
+    }
 
     // ---- the requests (any thread) ------------------------------------------------------------------------------
 
@@ -186,11 +195,21 @@ internal object OwnList : OwnPlayer {
 
     /** Home again: the own list (tracks, current one, how far in) if taken or played on this trip, playing or not (item 219). */
     fun handBack(): Triple<List<PhoneItem>, Int, Long>? = onMain {
+        val s = ctx()?.let(::savedNow)   // the trip as kept (a restart away, the list not taken up since: item 306)
         val p = player
-        if (p != null && active && Handover.handsBack(trip, p.mediaItemCount)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null
+        if (p != null && active) { if (Handover.handsBack(trip, p.mediaItemCount)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null }
+        else if (s != null && Handover.handsBack(trip, s.items.size)) Triple(s.items, s.index.coerceIn(0, s.items.size - 1), s.ms) else null
     }
 
-    fun endTrip() { trip = false }   // home again: the next list to go home is the next trip's
+    /** Home again, the list given to This phone's queue at home: the next list to go home is the next trip's. */
+    fun endTrip() {
+        trip = false
+        val c = ctx() ?: return
+        synchronized(lock) { saved?.takeIf { it.trip }?.let { s -> saved = Saved(s.items, s.index, s.ms, s.repeat, s.shuffle, s.gain); io.execute { write(c, saved ?: return@execute) } } }
+    }
+
+    /** The phone's own list is newer than This phone's queue at home (item 306): taken or played away, not yet given home. */
+    fun newer(c: Context): Boolean { savedNow(c); return trip }
 
     // ---- the player's side (main thread) -------------------------------------------------------------------------
 
@@ -202,7 +221,7 @@ internal object OwnList : OwnPlayer {
         pending = null
         val hand = handed?.takeIf { it.first.list === list }
         handed = null
-        trip = true
+        if (hand == null || hand.second != ThisPhone.playerId(Store.deviceId(c))) trip = true   // This phone's own queue carried on (item 306) is no newer
         if (hand != null) shuffle = 0   // in the room's own play order, shuffled already if it was
         val place = OwnPlay.place(kind, active && p.mediaItemCount > 0)
         var items = list.items
@@ -248,7 +267,7 @@ internal object OwnList : OwnPlayer {
         LocalNow.begin(p, ownList = true)
         gains(); keepAhead(); save(); RoomPoke.poke()
         main.removeCallbacks(ticker); main.postDelayed(ticker, 5_000)
-        io.execute { sendPlays() }
+        io.execute { ctx()?.let(OwnPlays::send) }
     }
 
     /** Lyrion's player for this phone paused, so the two don't fight (as Music on device does). */
@@ -261,7 +280,9 @@ internal object OwnList : OwnPlayer {
     private fun mediaItem(c: Context, t: PhoneItem): MediaItem {
         val id = "own:" + (++seq)
         byId[id] = t
-        return MediaItem.Builder().setMediaId(id).setUri(PhoneStream.filePath(t.id, opus(c)))
+        // the cache first (item 307): away a track held in any form plays from it, at home only its file
+        val form = opus(c).let { o -> StreamCache.heldKey(c, t.id, o).let { k -> if (k != null) com.musicd.mallard.client.CachePlan.formOf(k) else o } }
+        return MediaItem.Builder().setMediaId(id).setUri(PhoneStream.filePath(t.id, form))
             .setMediaMetadata(MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album).build()).build()
     }
 
@@ -309,6 +330,8 @@ internal object OwnList : OwnPlayer {
             counted = false; gains(); ahead?.soon(); save(); RoomPoke.poke(); confirm()
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { if (isPlaying) trip = true; save(); RoomPoke.poke(); if (isPlaying) confirm() } }
+        // in the app's own log too (item 307), so a failure shows in the log the owner sends; Play loads it again (LocalNow)
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) { if (active) AppLog.line("PHONE", "the phone's own list: track ${byId[player?.currentMediaItem?.mediaId]?.id} couldn't play (${error.errorCodeName}: ${error.cause?.message})", true) }
     }
 
     /** Every 5 s while the list plays: its play counted once it has played long enough, its place kept now and then. */
@@ -319,10 +342,10 @@ internal object OwnList : OwnPlayer {
             if (p.isPlaying) {
                 byId[p.currentMediaItem?.mediaId]?.takeIf { !counted }?.let { t ->
                     val dur = t.duration ?: p.duration.takeIf { it > 0 }?.let { it / 1000.0 }
-                    if (OwnPlay.counts(p.currentPosition / 1000.0, dur)) { counted = true; addPlay(OwnPlay.play(t, System.currentTimeMillis())) }
+                    if (OwnPlay.counts(p.currentPosition / 1000.0, dur)) { counted = true; ctx()?.let { c -> val j = OwnPlay.play(t, System.currentTimeMillis()); io.execute { OwnPlays.add(c, j) } } }
                 }
                 if (++ticks % 3 == 0) save()
-                if (ticks % 60 == 0) io.execute { sendPlays() }
+                if (ticks % 60 == 0) io.execute { ctx()?.let(OwnPlays::send) }
             }
             main.postDelayed(this, 5_000)
         }
@@ -338,28 +361,27 @@ internal object OwnList : OwnPlayer {
             val l = if (active) items(p) else emptyList()
             val i = p.currentMediaItemIndex
             (i + 1 until l.size).map { AheadTrack(l[it].id, l[it].title, l[it].artist, l[it].album) }
-        }).also { it.soon() }
+        }).also { it.current = { byId[p.currentMediaItem?.mediaId]?.id }; it.soon() }
     }
 
     // ---- kept on the phone --------------------------------------------------------------------------------------
 
     private fun queueFile(c: Context) = File(c.filesDir, "phone-queue.json")
-    private fun playsFile(c: Context) = File(c.filesDir, "phone-plays.json")
 
     /** The list and its place, kept (main thread; written behind). */
     private fun save() {
         val p = player ?: return
         val c = ctx() ?: return
         if (!active) return
-        val s = Saved(items(p), p.currentMediaItemIndex, p.currentPosition, repeatOf(p), shuffle, gain)
+        val s = Saved(items(p), p.currentMediaItemIndex, p.currentPosition, repeatOf(p), shuffle, gain, trip)
         saved = s; loaded = true
-        io.execute {
-            runCatching {
-                queueFile(c).writeText(JSONObject().put("items", JSONArray(s.items.map { it.json() })).put("index", s.index).put("ms", s.ms)
-                    .put("repeat", s.repeat).put("shuffle", s.shuffle).put("gain", s.gain.json()).toString())
-            }.onFailure { AppLog.line("PHONE", "couldn't keep the phone's list: ${it.message}") }
-        }
+        io.execute { write(c, s) }
     }
+
+    private fun write(c: Context, s: Saved) = runCatching {
+        queueFile(c).writeText(JSONObject().put("items", JSONArray(s.items.map { it.json() })).put("index", s.index).put("ms", s.ms)
+            .put("repeat", s.repeat).put("shuffle", s.shuffle).put("gain", s.gain.json()).put("trip", s.trip).toString())
+    }.onFailure { AppLog.line("PHONE", "couldn't keep the phone's list: ${it.message}") }
 
     private fun savedNow(c: Context): Saved? = synchronized(lock) {
         if (!loaded) {
@@ -368,33 +390,10 @@ internal object OwnList : OwnPlayer {
                 val j = JSONObject(queueFile(c).readText())
                 val a = j.optJSONArray("items") ?: JSONArray()
                 Saved((0 until a.length()).mapNotNull { PhoneItem.parse(a.optJSONObject(it)) }, j.optInt("index", 0), j.optLong("ms", 0),
-                    j.optInt("repeat", 0), j.optInt("shuffle", 0), GainMode.parse(j.optJSONObject("gain")))
+                    j.optInt("repeat", 0), j.optInt("shuffle", 0), GainMode.parse(j.optJSONObject("gain")), j.optBoolean("trip", false))
             }.getOrNull()?.takeIf { it.items.isNotEmpty() }
+            if (saved?.trip == true) trip = true
         }
         saved
-    }
-
-    private fun box(c: Context): PlaysOutbox = outbox ?: PlaysOutbox(runCatching { playsFile(c).readText() }.getOrNull()).also { outbox = it }
-
-    private fun addPlay(j: JSONObject) {
-        val c = ctx() ?: return
-        io.execute {
-            synchronized(lock) { box(c).add(j); runCatching { playsFile(c).writeText(box(c).text()) } }
-            sendPlays()
-        }
-    }
-
-    /** What the phone played, to the plugin (its play log and Lyrion's play counts, item 149); kept when it can't be (io thread). */
-    private fun sendPlays() {
-        val c = ctx() ?: return
-        repeat(20) {
-            val those = synchronized(lock) { box(c).next() }
-            if (those.isEmpty()) return
-            val client = Store.client(c) ?: return
-            val ok = runCatching { client.post("/api/phone/plays", box(c).body(Store.deviceId(c), those)) }
-                .onFailure { AppLog.line("PHONE", "${those.size} play(s) kept on the phone for now: ${it.message}") }.isSuccess
-            if (!ok) return
-            synchronized(lock) { box(c).sent(those); runCatching { playsFile(c).writeText(box(c).text()) } }
-        }
     }
 }

@@ -74,7 +74,11 @@ sub _merged {
 	return (0 + grep { ref $_ eq 'HASH' && $_->{id} && ref $_->{parts} eq 'ARRAY' && @{ $_->{parts} } >= 2 } @$rows) + (0 + @{ ($ix && $ix->{autoMerges}) || [] });
 }
 
-sub _features { $_[1]->(200, { features => Plugins::MallardHelper::Settings::features((_settings())[0]), merged => (_merged() ? \1 : \0) }) }
+sub _features {
+	my $f = Plugins::MallardHelper::Settings::features((_settings())[0]);
+	$f->{smartPicks} = Plugins::MallardHelper::SmartBuild::enabled() ? \1 : \0 if Plugins::MallardHelper::SmartLink->can('on') && Plugins::MallardHelper::SmartLink::on();   # the Smart Picks plugin's switch (item 304)
+	$_[1]->(200, { features => $f, merged => (_merged() ? \1 : \0) });
+}
 
 sub _shelf { $_[1]->(200, { enabled => Plugins::MallardHelper::Settings::features((_settings())[0])->{shelf} }) }
 

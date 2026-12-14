@@ -73,7 +73,12 @@ ok('a page no search found is listed itself, Viewing and first, the rest not', @
 	my ($asked, $found) = (0, '0886');
 	*Plugins::MallardHelper::ApiStreamingLib::player = sub { 'client' };
 	*Plugins::MallardHelper::ApiStreamingLib::findId = sub { my ($a, undef, $then) = @_; $a->{id} = $found; $then->() };
-	*Plugins::MallardHelper::Ask::ask = sub { my (undef, $cmd, $cb) = @_; $asked++; $cb->($cmd->[3] eq 'id:0886' ? $qobuz : undef) };
+	my @tidal = ({ id => '501', title => 'Pocket Full Of Kryptonite', version => '', artist => 'Spin Doctors', year => '1991', hires => 0, released => '1991-08-20' },
+		{ id => '502', title => 'Elsewhere', version => '', artist => 'Spin Doctors', year => '1994', hires => 0, released => '1994-06-21' });
+	my ($tidalAsked, $tidalUp) = (0, 1);
+	*Plugins::MallardHelper::Ask::ask = sub { my (undef, $cmd, $cb) = @_;
+		if ($cmd->[1] eq 'search') { $tidalAsked++; return $cb->($tidalUp && $cmd->[2] eq 'service:tidal' ? { count => 0 + @tidal, albums_loop => \@tidal } : undef) }
+		$asked++; $cb->($cmd->[3] eq 'id:0886' ? $qobuz : undef) };
 	my $got;
 	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Pocket Full Of Kryptonite (Hi-Res)', 'Spin Doctors', sub { $got = shift });
 	ok('a streamed album by its names: its release day', $got && $got->{released} eq '1991-08-27' && $got->{year} == 1991);
@@ -81,7 +86,17 @@ ok('a page no search found is listed itself, Viewing and first, the rest not', @
 	ok('asked once, then kept', $asked == 1 && $got->{released} eq '1991-08-27');
 	$found = undef;
 	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Nothing Like It', 'Nobody', sub { $got = shift });
-	ok('Qobuz has none of that name: none', !defined $got);
+	ok('Qobuz and TIDAL have none of that name: none', !defined $got && $tidalAsked == 1);
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Elsewhere', 'Spin Doctors', sub { $got = shift });
+	ok('Qobuz has none, TIDAL has it: TIDAL\'s release day (item 141)', $got && $got->{service} eq 'tidal' && $got->{id} eq '502' && $got->{released} eq '1994-06-21');
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Elsewhere', 'Spin Doctors', sub { $got = shift });
+	ok('TIDAL asked once, then kept', $tidalAsked == 2 && $got->{released} eq '1994-06-21');
+	$tidalUp = 0;
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Turn It Upside Down', 'Spin Doctors', sub { $got = shift });
+	ok('TIDAL can\'t say: none, and not kept', !defined $got && $tidalAsked == 3);
+	$tidalUp = 1;
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Turn It Upside Down', 'Spin Doctors', sub { $got = shift });
+	ok('asked again once it can', $tidalAsked == 4);
 	Plugins::MallardHelper::ApiStreamingAlbum::byNames('No Artist', '', sub { $got = shift });
 	ok('no artist: not asked', !defined $got && $asked == 1);
 }

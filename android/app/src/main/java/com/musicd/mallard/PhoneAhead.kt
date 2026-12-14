@@ -59,7 +59,7 @@ internal class PhoneAhead(
     @Volatile private var askedAt: String? = null
 
     /** The track to play after [cur] while Lyrion can't be reached: the next of its queue, only when held whole (OfflineQueue). */
-    fun nextOffline(cur: String): String? = OfflineQueue.next(order.map { it.id }, askedAt, cur) { StreamCache.complete(c, CachePlan.key(it, opus())) }
+    fun nextOffline(cur: String): String? = OfflineQueue.next(order.map { it.id }, askedAt, cur) { StreamCache.heldKey(c, it, opus()) != null }
 
     /** What Now playing says of track [id] while the phone plays it on its own. */
     fun track(id: String?): AheadTrack? = id?.let { i -> order.firstOrNull { it.id == i } ?: AheadTrack(i) }
@@ -67,7 +67,11 @@ internal class PhoneAhead(
     /** The queue moved on, or a track was added: looked at again in a moment (once, however often asked). */
     fun soon() { if (running) { main.removeCallbacks(go); main.postDelayed(go, 2_000) } }
 
-    fun stop() { running = false; gen++; writer?.cancel(); main.removeCallbacks(go); main.removeCallbacks(watch); fetcher.shutdownNow() }
+    fun stop() { running = false; FormWatch.remove(reform); gen++; writer?.cancel(); main.removeCallbacks(go); main.removeCallbacks(watch); fetcher.shutdownNow() }
+
+    /** The form changed (item 302): the fetch in the old form given up, and the tracks ahead asked again at once in the new. */
+    private val reform = Runnable { if (running) { main.removeCallbacks(go); go.run() } }
+    init { FormWatch.add(reform) }
 
     private fun metered() = runCatching { c.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(true)
 
@@ -81,21 +85,27 @@ internal class PhoneAhead(
         val given = upcoming?.invoke()?.take(count)
         main.removeCallbacks(watch); watch.run()
         fetcher.execute {
+            // THE CACHE FIRST (item 307): a track held in a form the phone plays here (away any, at home the file) is played
+            // from it — never fetched again, nor made by Lyrion (the plugin is told which: `have`), nor let go for others.
+            fun holds(id: String) = StreamCache.heldKey(c, id, asOpus) != null
+            val have = (order.map { it.id } + listOfNotNull(at)).distinct().filter(::holds)
             if (given != null) runCatching {   // the plugin keeps the phone's own next tracks made, in the form they're fetched in
                 client()?.post("/api/phone/keep", org.json.JSONObject().put("device_id", com.musicd.mallard.client.ThisPhone.deviceId)
-                    .put("ids", org.json.JSONArray(given.map { it.id })).put("opus", asOpus != null)
+                    .put("ids", org.json.JSONArray(given.map { it.id }.filterNot(::holds))).put("opus", asOpus != null)
                     .put("kbps", asOpus?.removePrefix("opus")?.toIntOrNull() ?: 256))
             }
-            val tracks = given ?: runCatching { client()?.phoneAheadTracks(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
+            val tracks = given ?: runCatching { client()?.phoneAheadTracks(playerId, count, asOpus, have) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
             if (g == gen && at != null) { order = tracks; askedAt = at }   // kept only as answered: offline, the last good one stands
             val ids = tracks.map { it.id }
-            val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { StreamCache.complete(c, it) }
+            StreamCache.ahead = (ids + listOfNotNull(at)).toSet()
+            val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { holds(CachePlan.idOf(it)) }
             var done = 0
             var missed = 0
             for (key in todo) {
                 val id = key.removePrefix("t").substringBefore(':')
                 while (waits) { if (g != gen || !running) return@execute; try { Thread.sleep(500) } catch (e: InterruptedException) { return@execute } }
                 if (g != gen || !running) return@execute
+                if (opus() != asOpus) { main.post { soon() }; return@execute }   // the form changed meanwhile (item 302)
                 val w = CacheWriter(cache.createDataSource(), DataSpec.Builder().setUri(Uri.parse(PhoneStream.filePath(id, asOpus))).setKey(key).build(), null, null)
                 writer = w
                 // One track that won't come (its making failed in Lyrion) doesn't hold back the ones after it: each is tried,
@@ -108,7 +118,7 @@ internal class PhoneAhead(
             }
             if (missed > 0 && g == gen) main.postDelayed({ if (g == gen) soon() }, 30_000)
             if (done > 0) AppLog.line("CACHE", "kept $done track(s) ahead on the phone" + (asOpus?.let { " as $it" } ?: "") + (if (missed > 0) ", $missed to try again" else ""))
-            last = Status(ids.size, ids.count { StreamCache.complete(c, CachePlan.key(it, asOpus)) }, metered())
+            last = Status(ids.size, ids.count(::holds), metered())
         }
     }
 

@@ -110,7 +110,7 @@ internal fun SheetClose(modifier: Modifier) {
 
 /** The Library's sheets: [title] and the close keyed as its contract has them. */
 @Composable
-private fun Sheet(title: String, onClose: () -> Unit, foot: (@Composable RowScope.() -> Unit)?, body: @Composable ColumnScope.() -> Unit) {
+internal fun Sheet(title: String, onClose: () -> Unit, foot: (@Composable RowScope.() -> Unit)?, body: @Composable ColumnScope.() -> Unit) {
     SheetPanel(onClose, head = {
         SheetTitle(title, Modifier.parity("library.focus-title library.sort-title"))
         SheetClose(Modifier.parity("library.focus-close library.sort-close", Contract.label("library.focus-close")).clip(CircleShape).clickable(onClick = onClose))
@@ -126,6 +126,7 @@ internal fun footColors(primary: Boolean) = if (primary) ButtonDefaults.buttonCo
 private val COVERAGE_NOTE = mapOf(
     "decade" to "Release years come from your file tags (ORIGINALDATE, then DATE) and from MusicBrainz. Undated albums aren't in any decade.",
     "genre" to "Genres are read from your files' GENRE tags, with Discogs' added in the background. An album with neither won't appear here.",
+    "lib" to "Lyrion's own library views, made in Lyrion or by its plugins: choose one, then narrow it with anything below. To make one from a Focus, bookmark it: each bookmark is in Lyrion's list as “Bookmark: its name”.",   // item 295
     "style" to "Styles come from Discogs, looked up in the background through the Music & Artist Information plugin; an album Discogs doesn't know has none.",
     "format" to "Read from your own files.",
     "type" to "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
@@ -203,7 +204,7 @@ internal fun FocusSheet(view: LibraryView, facets: Facets?, onChange: (LibraryVi
 /** A facet of the Focus sheet as a section: its head (the name, how many of it are on, the caret), open to its [chips] and [notes]; a section with something on opens by itself. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FocusSection(id: String, label: String, active: Int, open: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>, chips: @Composable () -> Unit, notes: List<String>) {
+internal fun FocusSection(id: String, label: String, active: Int, open: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>, chips: @Composable () -> Unit, notes: List<String>) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     if (open[id] == null && active > 0) open[id] = true
     val expanded = open[id] == true
@@ -225,7 +226,7 @@ private fun FocusSection(id: String, label: String, active: Int, open: androidx.
 
 /** A value's chip: plain, on (in brass), or excluded (struck through, in red). */
 @Composable
-private fun FocusChip(label: String, state: String, onTap: () -> Unit) {
+internal fun FocusChip(label: String, state: String, onTap: () -> Unit) {
     val on = state == "on"; val not = state == "not"
     Box(Modifier.parity("library.focus-chip", Contract.label("library.focus-chip", if (not) 1 else 0, label)).clip(RoundedCornerShape(999.dp))
         .background(if (on) paletteColor(Palette.ACCENT_SOFT) else if (not) Color(0x29E8836B) else paletteColor(Palette.BG_ELEV_2))

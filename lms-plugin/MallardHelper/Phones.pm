@@ -16,6 +16,7 @@ use Digest::SHA1 ();
 use JSON::XS ();
 use Plugins::MallardHelper::Relay;
 use Plugins::MallardHelper::PhoneLevel;
+use Plugins::MallardHelper::PhonePlay;
 use Plugins::MallardHelper::VolumeCap;
 # PhoneFiles.pm: loaded by Plugin.pm (it needs Lyrion; this file is also read by plain Perl for its pure half)
 
@@ -111,6 +112,7 @@ sub hello {
 	my $name = $h->{name} // ''; $name =~ s/^\s+|\s+$//g; $name = substr($name, 0, 60); $name = 'Mallard phone' unless length $name;
 	my $rate = int($h->{maxRate} || 0) || 192000; $rate = 44100 if $rate < 44100; $rate = 768000 if $rate > 768000;
 	my $p = $phones{$id} ||= { id => $id, name => $name, ip => undef, seen => 0, maxRate => $rate, events => {} };
+	Plugins::MallardHelper::PhoneFiles::letGo($id);   # the form it asked for before is forgotten (item 302)
 	$p->{leaving} = 0;   # back before its bye finished (the network flapping at the door): kept, as it was
 	$p->{seen} = time(); $p->{ip} = $h->{ip}; $p->{name} = $names{$id} = $name;
 	if ($p->{maxRate} != $rate) { _halt($p); $p->{maxRate} = $rate }
@@ -121,6 +123,7 @@ sub hello {
 # An event for the phone's channel (every connection it has open).
 sub _tell {
 	my ($p, $ev) = @_;
+	$p->{owed} = Plugins::MallardHelper::PhonePlay::sent($p->{owed}, $ev, time());   # a pause or play kept till the phone acts on it (item 310)
 	my $line = 'data: ' . $JSON->encode($ev) . "\n\n";
 	for my $c (values %{ $p->{events} }) { Slim::Web::HTTP::addHTTPResponse($c->[0], $c->[1], \$line, 0, 1) if $c->[0]->connected }
 }
@@ -163,6 +166,11 @@ sub events {
 	Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$hello, 1, 1);
 	$p->{events}{$httpClient} = [$httpClient, $response];
 	_tell($p, { cmd => 'limit', max => 0 + Plugins::MallardHelper::VolumeCap::of($id) });   # its maximum volume, held on the phone (item 267)
+	# a pause or play it never acted on (sent down a channel that had died: item 310), told again on this one
+	if (my $again = Plugins::MallardHelper::PhonePlay::again($p->{owed}, time())) {
+		$log->info("phone player \"$p->{name}\": its channel opened again; told $again->{cmd} again") if $log;
+		_tell($p, $again);
+	}
 	_ping($httpClient, $id);
 	return 1;
 }
@@ -201,6 +209,7 @@ sub report {
 	return 0 unless $p && $p->{relay};
 	$p->{seen} = time();
 	if (my $v = Plugins::MallardHelper::PhoneLevel::reported($ev)) { $p->{level} = $v; eval { _follow($p) } }   # its own volume (items 260, 266)
+	$p->{owed} = Plugins::MallardHelper::PhonePlay::heard($p->{owed}, $ev);   # it acted on the last pause or play (item 310)
 	$p->{relay}->phoneEvent($ev);
 	return 1;
 }
@@ -225,8 +234,9 @@ sub setVolume {
 }
 
 # Whether phone [id]'s paused track can simply go on (item 259, ResumeInPlace.pm): its relay holds the track the phone was
-# playing, connected to Lyrion, and the phone listens on its channel to be told "resume".
-sub resumesInPlace { my $p = $phones{ shift // '' }; return $p && $p->{relay} && %{ $p->{events} } && $p->{relay}->holdsCurrent ? 1 : 0 }
+# playing, connected to Lyrion, and the phone listens on its channel to be told "resume" — or is down for a moment (heard
+# from in the last minute: changing networks), when the resume is told on its next channel (item 310).
+sub resumesInPlace { my $p = $phones{ shift // '' }; return $p && $p->{relay} && (%{ $p->{events} } || Plugins::MallardHelper::PhonePlay::brief($p->{seen}, time())) && $p->{relay}->holdsCurrent ? 1 : 0 }
 
 sub relayOf { my $p = $phones{ shift // '' }; $p && $p->{relay} ? $p->{relay} : undef }
 

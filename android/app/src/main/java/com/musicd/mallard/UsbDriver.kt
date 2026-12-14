@@ -64,7 +64,6 @@ object UsbDriver {
     private var app: Context? = null
 
     val active: Boolean get() = current != null
-    val hasVolume: Boolean get() = current?.info?.volumeControl == true
     /**
      * Fixed volume: the DAC at full, the amplifier for the level. The setting
      * when the user has made one; otherwise fixed for a DAC with no USB

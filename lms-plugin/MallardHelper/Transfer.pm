@@ -11,8 +11,9 @@ package Plugins::MallardHelper::Transfer;
 #   homeRoom the default home zone: a player id, or "" for the last zone that played.
 # The last zone that played is Lyrion's own news (a new track, a resume) of any player, the group's master when it is
 # synced; kept in the plugin's prefs, written only when it changes. A Mallard device at home is a zone like any other (the
-# owner's FiiO R7, item 220), but never while it is away (its music then is its own), and never for the phone itself:
-# leaving or coming home, a phone neither takes from nor gives to its own player.
+# owner's FiiO R7, item 220), but never while it is away (its music then is its own). A phone's OWN player is not another
+# zone (fromZone/homeZone leave it out): it is This phone itself, home or away (item 306) — when it played last, leaving
+# home carries its own queue on (ApiPhoneHand.pm), and coming home it is given the trip's list (`here`).
 
 use strict;
 use Slim::Utils::Prefs;
@@ -54,11 +55,18 @@ sub settings {
 	return { out => $flag->($t->{out}, 1), stopHome => $flag->($t->{stopHome}, 0), in => $flag->($t->{in}, 1), homeRoom => $room };
 }
 
-# A zone for the phone whose player is [self]: any but that one.
-sub _other { my ($id, $self) = @_; return defined $id && length $id && $id ne ($self // '') ? _client($id) : undef }
+# ANOTHER APP'S PHONE (owner, 14 Dec, item 309): MusicD meets Material's phone players ("02:4d:…", its Phones.pm) are never
+# a zone of Mallard's. On the same phone that player IS the other app's own queue: taken and, with Stop Transfer Zone
+# Playing on, stopped and cleared when Mallard left home, it was gone from the other app. While one played last, leaving
+# home takes nothing (no older room's queue either: what was playing was that app's).
+sub foreign { (shift // '') =~ /^02:4d:/i ? 1 : 0 }
 
-# The zone leaving home takes from: the last that played, else the one the phone asked for ([asked]); never [self].
-sub fromZone { my ($asked, $self) = @_; return _other(lastZone(), $self) || _other($asked, $self) }
+# A zone for the phone whose player is [self]: any but that one, and never another app's phone.
+sub _other { my ($id, $self) = @_; return defined $id && length $id && $id ne ($self // '') && !foreign($id) ? _client($id) : undef }
+
+# The zone leaving home takes from: the last that played, else the one the phone asked for ([asked]); never [self];
+# none while another app's phone played last.
+sub fromZone { my ($asked, $self) = @_; return undef if foreign(lastZone()); return _other(lastZone(), $self) || _other($asked, $self) }
 
 # The zone coming home gives to: the default home zone, else the last that played, else [asked]; never [self].
 sub homeZone {

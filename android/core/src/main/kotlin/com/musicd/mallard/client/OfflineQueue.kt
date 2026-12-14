@@ -33,4 +33,6 @@ object OfflineQueue {
 
     /** How long after saying where it is the phone keeps Lyrion's stop and restarts of that track from touching it. */
     const val RESYNC_MS = 20_000L
+    /** The relay's channel down this long: on its return Lyrion is told where the phone is, whatever it played. */
+    const val OUTAGE_MS = 20_000L
 }

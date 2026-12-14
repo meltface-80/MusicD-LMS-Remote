@@ -1,7 +1,7 @@
 package Plugins::MallardHelper::Facts;
 
 # WHAT LYRION'S ALBUMS QUERY HAS NO TAG FOR (Library.pm, item 70), read from its database: the earliest track's added date,
-# the first track's format and genre, every genre of its tracks, the plays. Plain DBI over the handle it is given, nothing
+# the first track's format and genre, every genre of its tracks, the plays, its MusicBrainz release id. Plain DBI over the handle it is given, nothing
 # of Lyrion's loaded, so the index helper program (IndexHelper.pl, item 241) runs the very same queries off Lyrion's thread.
 #   of($dbh, $ids, $pretty)   { album id => facts }
 #   prettyLike($kbps)         a bitrate's words as Lyrion's Track::buildPrettyBitRate makes them ([kbps] its KBPS string)
@@ -11,7 +11,7 @@ use Plugins::MallardHelper::AlbumGenres;
 
 my $AUDIO = q{tracks.audio = 1 AND tracks.content_type NOT IN ('cpl', 'src', 'ssp', 'dir')};
 
-# [dbh] Lyrion's database, albums [ids], [pretty] (bitrate, vbr scale, format) → the bitrate's words; → { id => { added, type, bitrate, samplerate, samplesize, tracknum, genre, genres, playcount, lastplayed } }.
+# [dbh] Lyrion's database, albums [ids], [pretty] (bitrate, vbr scale, format) → the bitrate's words; → { id => { added, type, bitrate, samplerate, samplesize, tracknum, genre, genres, playcount, lastplayed, mbid } }.
 sub of {
 	my ($dbh, $ids, $pretty) = @_;
 	return {} unless $ids && @$ids;
@@ -33,6 +33,12 @@ sub of {
 	for my $r (@$plays) {
 		$f{$r->[0]} = { added => _num($r->[1]), playcount => _num($r->[2]) || 0, lastplayed => _num($r->[3]) };
 	}
+
+	# its MusicBrainz release id (item 300): Lyrion's albums query has no tag for it (its M is musicmagic_mixable), so every
+	# reader of a record's `mbid` (release dates and groups, Cover Art Archive, MusicBrainz labels, Fresh Releases' match,
+	# the web's genres) had none. A database without the column (an older schema) reads as none, never a failure.
+	my $mbids = eval { $dbh->selectall_arrayref(qq{SELECT id, musicbrainz_id FROM albums WHERE id IN ($in) AND musicbrainz_id IS NOT NULL AND musicbrainz_id != ''}, undef, @$ids) } || [];
+	($f{$_->[0]} ||= {})->{mbid} = "" . $_->[1] for @$mbids;
 
 	# the first track: its format, and (below) its genre
 	my $first = $dbh->selectall_arrayref(qq{

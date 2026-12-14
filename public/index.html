@@ -51,6 +51,9 @@
   <link rel="stylesheet" href="/hifi.css">
   <link rel="stylesheet" href="/app-search.css">
   <link rel="stylesheet" href="/artist-disc.css">
+  <link rel="stylesheet" href="/lyrion-mixes.css">
+  <link rel="stylesheet" href="/library-starting.css">
+  <link rel="stylesheet" href="/random-pick.css">
   <link rel="stylesheet" href="/album-page.css">
   <link rel="stylesheet" href="/queue-edit.css">
   <link rel="stylesheet" href="/zone-views.css">
@@ -64,6 +67,7 @@
   <link rel="stylesheet" href="/ui-prefs.css">
   <link rel="stylesheet" href="/cover-mark.css">
   <link rel="stylesheet" href="/split-screen.css">
+  <link rel="stylesheet" href="/apps-screen.css">
   <script src="/split-layout.js"></script>
   <script src="/ui-prefs.js"></script>
 </head>
@@ -339,24 +343,9 @@
   <main>
     <!-- Inside <main> as of v1.0.84, not flex children of .app. The top bar
          overlays the scroller now, so anything left in the shell's flow would
-         sit underneath it — moving the two notices into the scroller means the
+         sit underneath it — moving the update notice into the scroller means the
          bar has exactly one thing to sit over and the reserve lives in one
          place (main's padding-top). -->
-    <div id="docker-migration-banner" class="docker-banner hidden" role="alert">
-      <div class="docker-banner-body">
-        <strong>Switch to Docker</strong> — Updates are now Docker-only. Download the latest release from
-        <a href="https://github.com/meltface-80/MusicD-LMS-Remote/releases/latest" target="_blank" rel="noopener noreferrer">github.com/meltface-80/MusicD-LMS-Remote/releases/latest</a>,
-        then run (replacing VERSION with the release you downloaded):
-        <pre class="docker-banner-pre">sudo mkdir -p /opt/musicd-remote && cd /opt/musicd-remote
-  wget https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/vVERSION/MusicD-LMS-Remote-vVERSION.tar.gz
-  tar -xzf MusicD-LMS-Remote-vVERSION.tar.gz
-  docker build -t musicd-remote:VERSION .
-  docker run -d --name musicd-remote --restart unless-stopped --network host -v musicd-remote-data:/app/data musicd-remote:VERSION
-  sudo systemctl stop musicd-remote && sudo systemctl disable musicd-remote</pre>
-        <button id="docker-migration-dismiss" class="docker-banner-dismiss" type="button">Got it</button>
-      </div>
-    </div>
-
     <div id="update-toast" class="update-toast" role="status" aria-live="polite">
       <div class="update-toast-top">
         <svg class="update-ico" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -466,6 +455,11 @@
         <div class="home-section home-section-random" data-row="random">
           <h2 class="home-section-title home-section-link" id="home-random-title" role="button" tabindex="0">Random albums</h2>
           <div id="home-random" class="home-carousel"></div>
+        </div>
+        <div class="home-section home-section-timemachine hidden" data-row="timemachine">
+          <h2 class="home-section-title">Audio Time-Machine</h2>
+          <p id="home-timemachine-note" class="home-tm-note" hidden></p>
+          <div id="home-timemachine" class="home-carousel home-carousel-1row"></div>
         </div>
         <div class="home-section home-section-library" data-row="library">
           <h2 class="home-section-title home-section-link" id="home-library-title" role="button" tabindex="0">Library</h2>
@@ -2002,11 +1996,15 @@
   <script src="/home-later.js"></script>
   <script src="/home-bookmarks.js"></script>
   <script src="/home-lbforyou.js"></script>
+  <script src="/home-timemachine.js"></script>
   <script src="/home-apps.js"></script>
   <script src="/home-picks.js"></script>
   <script src="/smart-pick-album.js"></script>
   <script src="/app-search.js"></script>
   <script src="/artist-disc.js"></script>
+  <script src="/lyrion-mixes.js"></script>
+  <script src="/library-starting.js"></script>
+  <script src="/random-pick.js"></script>
   <script src="/album-versions.js"></script>
   <script src="/tags.js"></script>
   <script src="/tag-page.js"></script>

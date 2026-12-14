@@ -37,6 +37,50 @@ object Handover {
     fun give(deviceId: String, room: String, items: List<PhoneItem>, index: Int, ms: Long): JSONObject =
         ask(deviceId, room).put("ids", JSONArray(items.map { it.id })).put("index", index).put("ms", ms.coerceAtLeast(0))
 
+    /** [TAKE] for THIS PHONE's own queue (item 306): This phone is one zone, home or away, whatever the switches say. */
+    fun own(ask: JSONObject): JSONObject = JSONObject(ask.toString()).put("own", true)
+
+    /** What going away does with This phone's queue (item 306, [away]). */
+    enum class Away { HOLD, PLAYS_ON, KEEP, ASK_OWN, NOTHING }
+
+    /**
+     * THIS PHONE IS ONE ZONE, HOME OR AWAY, ON THE SERVER'S SUBNET OR NOT (owner, 14 Dec, item 306). Going away, after
+     * [TAKE]'s answer [j] (null: not leaving home, or no answer): This phone's own player PLAYING (Lyrion's stream to it)
+     * plays on — PLAYS_ON, nothing taken; a list given is held (HOLD) — unless it is This phone's own queue and the phone's
+     * own list is [newer] (taken or played away and not yet given home: a Wi-Fi that came and went, the app restarted
+     * away), which is then kept (KEEP); with nothing given, the newer list is kept too, else This phone's own queue is
+     * asked for (ASK_OWN) — never twice (an answer about This phone's own player says `own`: NOTHING).
+     */
+    fun away(j: JSONObject?, newer: Boolean): Away {
+        val own = j?.optBoolean("own", false) == true
+        return when {
+            j?.optBoolean("plays", false) == true -> Away.PLAYS_ON
+            j != null && taken(j) != null && !(own && newer) -> Away.HOLD
+            newer -> Away.KEEP
+            own -> Away.NOTHING
+            else -> Away.ASK_OWN
+        }
+    }
+
+    /** What coming home does with This phone (item 308, [home]). */
+    enum class Home { PLAYS_ON, ITS_QUEUE, ROOM }
+
+    /**
+     * COMING HOME TO THIS PHONE (owner, 14 Dec, item 308: "paused, turned off Wi-Fi, the queue completely disappeared…
+     * turned on Wi-Fi and still no queue"). This phone the room at home as the phone left ([wasHere]): it stays the room and
+     * its player is never said goodbye to — Lyrion's stream to it plays on (PLAYS_ON), or, the phone's own list playing
+     * away ([ownList]), that list ends (kept) and This phone is Lyrion's player at home again, its queue waiting for Play
+     * (ITS_QUEUE). Else the screens go back to the room kept for home and This phone's player stops (ROOM).
+     */
+    fun home(wasHere: Boolean, ownList: Boolean): Home = when { !wasHere -> Home.ROOM; ownList -> Home.ITS_QUEUE; else -> Home.PLAYS_ON }
+
+    /**
+     * Where the trip's list goes home (item 308): This phone's own queue always ("here", item 221), and a room as item 219
+     * sets it ("room") — not when This phone was the room at home ([wasHere]): it is the same zone, so its list comes back
+     * to it and to no room.
+     */
+    fun homeGives(wasHere: Boolean): List<String> = if (wasHere) listOf("here") else listOf("room", "here")
+
     /** [give]'s list for this phone's OWN player at home instead of a zone (item 221): given whatever the switches say. */
     fun here(give: JSONObject): JSONObject = JSONObject(give.toString()).put("here", true)
 
@@ -56,9 +100,6 @@ object Handover {
 
     /** Home again: the phone's list goes home only when it was taken or played on this trip ([trip]) and holds tracks. */
     fun handsBack(trip: Boolean, count: Int): Boolean = trip && count > 0
-
-    /** The switches' address (GET, POST { out?, stopHome?, in?, homeRoom? }). */
-    const val PREFS = "/api/settings/transfer"
 
     /** The owner's switches (item 219): [homeRoom] "" is the last zone that played. */
     data class Prefs(val out: Boolean = true, val stopHome: Boolean = false, val back: Boolean = true, val homeRoom: String = "") {
@@ -88,6 +129,6 @@ object Handover {
         "home" to "Default Home Zone",
         "home.note" to "If that zone is playing, the queue stays on This phone.",
         "last" to "Last playing zone",
-        "info" to "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them."
+        "info" to "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play; when This phone played last, its own queue simply goes on with it. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them."
     )
 }

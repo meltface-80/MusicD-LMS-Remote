@@ -198,14 +198,14 @@ sub ready {
 }
 
 sub ahead {
-	my ($client, $count, $opus, $cb) = @_;
+	my ($client, $count, $opus, $cb, $have) = @_;
 	my $n = int($count || 0); $n = 0 if $n < 0; $n = 50 if $n > 50;
 	return $cb->([]) unless $client && $n;
 	my $player = $client->id;
 	# the player's ONE want, changed in place (item 227): a new hash each ask left the older chain checking a gen nothing
 	# moved again, so every ask added a chain making tracks the queue no longer held
 	my $w = $want{$player} ||= { player => $player, gen => 0 };
-	@$w{qw(count opus at)} = ($n, ($opus ? Plugins::MallardHelper::Opus::bitrate($opus) : 0), time());
+	@$w{qw(count opus at have)} = ($n, ($opus ? Plugins::MallardHelper::Opus::bitrate($opus) : 0), time(), $have || {});
 	$w->{gen}++;
 	_rows($client, $n + 1, sub {
 		my $rows = shift;
@@ -217,6 +217,10 @@ sub ahead {
 }
 
 sub _rows { my ($client, $n, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, ['status', '-', $n, 'tags:ual'], sub { my $r = shift; $cb->($r && ref $r->{playlist_loop} eq 'ARRAY' ? $r->{playlist_loop} : []) }) }
+
+# A phone said hello (Phones.pm): what it asked before is let go, its form too (item 302: asked at home as the files, kept
+# six hours, a phone gone away was still told its tracks were ready as the files). Its next ask says the form it wants now.
+sub letGo { my $player = shift // return; delete $want{$player} }
 
 # Lyrion moved on (or the queue changed) for a phone that asked: its tracks ahead made ready again, once the burst of
 # events has settled (the owner's "always stays N ahead").
@@ -237,11 +241,11 @@ sub _again {
 }
 
 # [ids] made ready one at a time, in order (a small server can't make five Opus at once); a newer ask supersedes it, and
-# a want let go (WANT_FOR) ends it.
+# a want let go (WANT_FOR) ends it. Those the phone holds already ([w]{have}, item 307) are left: it plays them from its cache.
 sub _keep {
 	my ($w, $ids) = @_;
 	my $gen = $w->{gen};
-	my @todo = @$ids;
+	my @todo = grep { !($w->{have} && $w->{have}{$_}) } @$ids;
 	my $next; $next = sub {
 		my $id = shift @todo;
 		return undef $next if !defined $id || $w->{gen} != $gen || !$want{ $w->{player} } || $want{ $w->{player} } != $w;

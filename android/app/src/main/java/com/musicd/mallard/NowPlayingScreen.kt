@@ -115,7 +115,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
                 // The volume sheet, at the foot of the screen as the page's is (24px up), over whichever tab is on.
-                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp)
+                VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp, muted = view?.muted == true)
                 // The Share card of what plays (the album, by the track's artist, as the page's): no mini player here, so no room kept.
                 if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.source) { sharing = false } }
                 if (queueTab) {
@@ -211,6 +211,17 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         PlayOnMenu(room.id, client, ::act, onRoom)   // the room followed: away, this phone's (item 487)
                         Spacer(Modifier.weight(1f))
+                        // Random album radio for this room, centred between the two (item 9, the page's #np-radio); none while Lyrion's
+                        // Don't Stop The Music is there, which fills the queue itself.
+                        if (!v.dstm) {
+                            val lit = MaterialTheme.colorScheme.secondary
+                            IconButton(onClick = { act { it.radio(zoneId, !v.radio) } }, colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = if (v.radio) paletteColor(Palette.ACCENT_SOFT) else Color.Transparent, contentColor = if (v.radio) lit else dim),
+                                modifier = Modifier.size(44.dp)) {
+                                Icon(painterResource(R.drawable.np_radio), contentDescription = if (v.radio) "Random album radio on" else "Random album radio", modifier = Modifier.size(22.dp))
+                            }
+                            Spacer(Modifier.weight(1f))
+                        }
                         VolumeMenu(v.volume, v.muted, volumeOpen, { volumeOpen = it })
                     }
                 }

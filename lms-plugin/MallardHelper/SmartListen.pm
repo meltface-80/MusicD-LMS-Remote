@@ -48,9 +48,12 @@ sub input {
 		return @mine == 1 ? $mine[0] : undef;
 	};
 	my @rows = sort { $a->{ts} <=> $b->{ts} } grep { ref $_ eq 'HASH' && _isNum($_->{ts}) && Plugins::MallardHelper::JS::truthy($_->{album}) } @{ $rows || [] };
-	my (%sittings, @order, @trackPlays);
+	my (%sittings, @order, @trackPlays, @lyrionPlays);
 	for my $r (@rows) {
 		my $al = $albumOf->($r);
+		# Lyrion's own plays (item 291): an album it counted 4 track plays or more of that the log didn't see is one album
+		# play at its last (Lyrion keeps no sittings)
+		if ($r->{lyrion}) { push @lyrionPlays, { key => $al->{key}, ts => $r->{ts} } if $al && ($r->{n} || 0) >= ALBUM_TRACKS; next }
 		unless ($al) { push @trackPlays, { key => undef, artists => _artistsOf($r->{artist}), ts => $r->{ts} }; next }
 		push @order, $al->{key} unless $sittings{ $al->{key} };
 		my $list = $sittings{ $al->{key} } ||= [];
@@ -66,6 +69,7 @@ sub input {
 			push @trackPlays, { key => $key, artists => _artistsOf($_->{artist}), ts => $_->{ts} } for @{ $s->{rows} };
 		}
 	}
+	push @albumPlays, @lyrionPlays;
 	return { albums => \@albums, albumPlays => \@albumPlays, trackPlays => \@trackPlays };
 }
 

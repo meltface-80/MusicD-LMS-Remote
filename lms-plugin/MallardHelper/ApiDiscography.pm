@@ -2,7 +2,8 @@ package Plugins::MallardHelper::ApiDiscography;
 
 # AN ARTIST'S ALBUMS ON THE SERVICES AND AN ALBUM'S VERSIONS, SERVED BY LYRION (bug-list item 70, Step 3): a port of
 # lib/discography.js's makeDiscography and routes —
-#   GET /mallard/api/artist-discography?artist=&zone=   { artist, heading, albums } — the albums the library hasn't
+#   GET /mallard/api/artist-discography?artist=&zone=   { artist, heading, albums, marked } — the albums the library hasn't
+#   POST /mallard/api/artist-discography/owned { artist, title, on }   "I have this album" (item 294; store doc album-owned)
 #   GET /mallard/api/album/versions?offset=&zone=        { versions, complete } (+ looked with debug=1)
 #   GET /mallard/api/album/versions?url=|service=&title=&artist=&year=&zone=   a Qobuz or TIDAL album page's (item 137)
 # through the MPP's engine and each app's own search (AppSearch.pm), no per-service code: the services in their order
@@ -11,6 +12,11 @@ package Plugins::MallardHelper::ApiDiscography;
 # judged by their rows), else the search's albums credited to them. Versions: "artist title" searched on every service
 # at once, fifteen seconds each. Each kept fifteen minutes per artist and player; a service that fails isn't kept.
 # The choosing is Discography.pm (held to the server's by the parity test).
+# WHAT THE LIBRARY HAS (item 294, a user: More on Qobuz repeated their albums): every album Lyrion files under the artist
+# (its contributors, as the artist page: ApiBrowse lyrionAlbums), and every album crediting them or one of their parts; an
+# album the owner marked "I have this" (album-owned, keyed by the page's artist and the title's key) is sent apart, as
+# `marked`, so it can be unmarked. A single or an EP (Discography isShort: its title, or the artist's folder it came from)
+# carries `short`; the apps leave them out until asked.
 
 use strict;
 use Time::HiRes ();
@@ -32,6 +38,7 @@ my %kept;   # key → { at, value }
 my $n = 0;
 
 sub routes { ('artist-discography' => \&_artist, 'album/versions' => \&_versions) }
+sub posts { ('artist-discography/owned' => \&_own) }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _ak { Plugins::MallardHelper::Search::artistKey(shift) // '' }
@@ -52,6 +59,21 @@ sub services {
 	});
 }
 
+# What a folder or a header is called and pictured (Qobuz's "Singles (3)" wears …release-single.png in every language).
+sub _named { my $r = shift; join ' ', Plugins::MallardHelper::JS::str($r->{title} // ''), Plugins::MallardHelper::JS::str($r->{image_path} // '') }
+
+# A list's albums, each marked `short` when the header above it says singles or EPs (Qobuz's artist page lists its releases
+# under Albums, EPs and Singles headers: item 294).
+sub _sections {
+	my $rows = shift;
+	my ($sec, @out) = ('');
+	for my $r (@$rows) {
+		if (Plugins::MallardHelper::AppSearch::isAlbum($r)) { push @out, Plugins::MallardHelper::Discography::isShort('', $sec) ? +{ %$r, short => 1 } : $r; next }
+		$sec = _named($r) if ref $r eq 'HASH';
+	}
+	return \@out;
+}
+
 # Every album of [artist] on app [tag] (each marked with its service), to [cb]; undef when the app failed.
 sub onService {
 	my ($tag, $artist, $pid, $cb) = @_;
@@ -61,13 +83,15 @@ sub onService {
 		return $cb->([]) if Plugins::MallardHelper::JS::truthy($r->{none}) || !$r->{menu};
 		my $top = $r->{menu}{rows} || [];
 		my $isArtist = sub { my $x = shift; _opens($x) && _ak(Plugins::MallardHelper::JS::str($x->{title} // '')) eq $want };
-		my $mark = sub { $cb->([ map { +{ %$_, service => $tag } } @{ shift() } ]) };
+		my $mark = sub { $cb->([ map {
+			my $short = $_->{short} || Plugins::MallardHelper::Discography::isShort($_->{title}, '');
+			+{ %$_, service => $tag, ($short ? (short => 1) : ()) } } @{ shift() } ]) };
 		my $page = sub {   # the artist's page: its albums, or its folders of them
 			my $row = shift;
 			Plugins::MallardHelper::AppSearch::_browse($row->{go}, $pid, 200, sub {
 				my $v = shift or return $cb->(undef);
 				my $rows = _rows($v);
-				return $mark->([ grep { Plugins::MallardHelper::AppSearch::isAlbum($_) } @$rows ]) if Plugins::MallardHelper::AppSearch::mostlyAlbums($rows);
+				return $mark->(_sections($rows)) if Plugins::MallardHelper::AppSearch::mostlyAlbums($rows);
 				my @folders = grep { _opens($_) } @$rows; splice @folders, 4 if @folders > 4;
 				my @albums;
 				my $next; $next = sub {
@@ -75,7 +99,8 @@ sub onService {
 					Plugins::MallardHelper::AppSearch::_browse($f->{go}, $pid, 200, sub {
 						my $m = shift or do { undef $next; return $cb->(undef) };
 						my $got = _rows($m);
-						push @albums, grep { Plugins::MallardHelper::AppSearch::isAlbum($_) } @$got if Plugins::MallardHelper::AppSearch::mostlyAlbums($got);
+						my $short = Plugins::MallardHelper::Discography::isShort('', _named($f));   # its Singles & EPs folder
+						push @albums, map { $short ? +{ %$_, short => 1 } : $_ } @{ _sections($got) } if Plugins::MallardHelper::AppSearch::mostlyAlbums($got);
 						$next->();
 					});
 				};
@@ -165,7 +190,44 @@ sub forget { %kept = () }
 
 # --- the routes ---
 
-sub _byArtist { my ($ix, $artist) = @_; my $k = _ak($artist); [ grep { _ak($_->{subtitle} // '') eq $k } @{ $ix ? $ix->{records} : [] } ] }
+
+# The library's albums of [artist], by their keys: Lyrion's own of the artist, and every album crediting them (item 294).
+sub owned {
+	my ($ix, $artist) = @_;
+	my %owned;
+	for my $r (@{ $ix ? $ix->{records} : [] }) {
+		$owned{ Plugins::MallardHelper::Discography::keyOf($r->{title}) } = 1 if Plugins::MallardHelper::Discography::credits($r->{subtitle} // '', $artist);
+	}
+	my ($ids) = $ix && @{ $ix->{records} } ? Plugins::MallardHelper::ApiBrowse::lyrionAlbums($ix, $artist) : ([]);
+	for my $id (@$ids) { my $r = $ix->{byId}{"$id"} or next; $owned{ Plugins::MallardHelper::Discography::keyOf($r->{title}) } = 1 }
+	delete $owned{''};
+	return \%owned;
+}
+
+# The titles' keys the owner marked "I have this" on [artist]'s page (store doc album-owned).
+sub marks {
+	my $ak = _ak(shift);
+	my ($d) = Plugins::MallardHelper::Store::view('album-owned');
+	return {} unless length $ak && ref $d eq 'HASH';
+	return { map { (substr($_, length($ak) + 1) => 1) } grep { index($_, "$ak|") == 0 } keys %$d };
+}
+
+# "I have this album" ([on] 1) or not (0), for [title] on [artist]'s page.
+sub _own {
+	my ($q, $done) = @_;
+	my $artist = Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::str(_q($q->{artist}) // ''));
+	my $title = Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::str(_q($q->{title}) // ''));
+	my ($ak, $k) = (_ak($artist), Plugins::MallardHelper::Discography::keyOf($title));
+	return $done->(400, { error => 'artist and title required' }) unless length $ak && length $k;
+	return $done->(409, { error => 'The Mallard server keeps your library changes while it runs: make this one there', server => \1 })
+		if Plugins::MallardHelper::Store::mirrored();
+	my ($d, $rev) = Plugins::MallardHelper::Store::doc('album-owned');
+	$d = {} unless ref $d eq 'HASH';
+	my $on = Plugins::MallardHelper::JS::truthy($q->{on});
+	if ($on) { $d->{"$ak|$k"} = { title => $title, artist => $artist, at => 0 + int(time()) } } else { delete $d->{"$ak|$k"} }
+	defined Plugins::MallardHelper::Store::put('album-owned', $d, $rev) or return $done->(409, { error => 'Changed at the same moment: try again' });
+	$done->(200, { ok => \1, owned => ($on ? \1 : \0) });
+}
 
 sub _artist {
 	my ($q, $done) = @_;
@@ -175,10 +237,13 @@ sub _artist {
 	return $done->(200, { artist => $artist, heading => '', albums => [] }) unless length $pid;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my %owned = map { (Plugins::MallardHelper::Discography::keyOf($_->{title}) => 1) } @{ _byArtist($ix, $artist) };
+		my $owned = owned($ix, $artist);
+		my $mine = marks($artist);
 		all($artist, $pid, sub {
-			my $albums = Plugins::MallardHelper::Discography::missing(shift, \%owned);
-			$done->(200, { artist => $artist, heading => Plugins::MallardHelper::Discography::heading($albums), albums => $albums });
+			my $all = Plugins::MallardHelper::Discography::missing(shift, $owned);
+			my $key = sub { Plugins::MallardHelper::Discography::keyOf($_[0]{title}) };
+			$done->(200, { artist => $artist, heading => Plugins::MallardHelper::Discography::heading($all),
+				albums => [ grep { !$mine->{ $key->($_) } } @$all ], marked => [ map { +{ %$_, marked => 1 } } grep { $mine->{ $key->($_) } } @$all ] });
 		});
 	});
 }

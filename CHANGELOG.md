@@ -5,6 +5,44 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.72
+
+Mallard plugin **v1.6.72**
+
+Mallard app **v0.7.11**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **The Mallard skin.** Choose "Mallard" in Lyrion's skin list (Settings → Interface), or open /mallard: Material's functions in Mallard's look (its dark theme, the light Brass theme, Mallard's type, Home's greeting), beside your own Material, never touching it, and showing what other plugins add to Material. The previous Mallard web page is at /mallard-app.
+- **Works both ways with Lyrion.** Favourites, bookmarks (Lyrion's library views) and, with the Smart Picks plugin, Smart Picks are one set across Mallard, Material and Lyrion; Focus can start from any of Lyrion's library views.
+- **Lyrion's own mixes.** The Dynamic Playlists screen starts Random Mix and the Dynamic Playlists plugin's lists on the room, with Stop.
+- **Audio Time-Machine on Home.** With the Audio Time-Machine plugin in Lyrion, a Home row of its ways to play (On This Day, Time-Travel Drift, its era stations, a random chart) starts one with a tap.
+- **Your play history from Lyrion.** Recently played, Not played, the play-count sorts and Smart Picks count plays from Squeezebox players, Jivelite and other skins too.
+
+### What's changed
+
+- **This phone is one zone at home and away**, on Lyrion's subnet or not: going away and coming home carry This phone's own queue, and another app's phone player is never taken or cleared.
+- Away from home, tracks always come as Opus at your bitrate (also over a VPN or someone else's Wi-Fi), and tracks the phone already holds play from its cache.
+- An artist's Albums and Also appears on follow Lyrion's roles; More on Qobuz / TIDAL leaves out albums you have, and a long press says "I have this album".
+- Apps & radio on the web page is a full screen; the Random Album tile offers the album it picked; Mallard gains mute per room, Share on a playlist, label search results and a Filter on the random wall.
+- **Not played in 6 months** lists only albums you played before and not in the last six months, from Lyrion's play history and Mallard's; a new install has none, so the row stays hidden until there are some. Random Album still picks from albums never played.
+
+### What's fixed
+
+- A Play or Pause from another remote while the phone changes networks is no longer lost.
+- Qobuz's settings page fits a phone in both apps.
+- Release dates, Cover Art Archive covers and labels work for MusicBrainz-tagged albums; TIDAL albums show their release date.
+- An artist's Overview on an iPad is no longer empty, and an artist page no longer lists another artist's albums under Appears on.
+- Two copies of one album under different titles are one tile with two versions.
+
+## Mallard v0.7.11
+
+- Added - Audio Time-Machine's row on Home, the Dynamic Playlists screen's Lyrion mixes, mute per room, Share on a playlist, labels in search, a Filter on the random wall, and removing several favourites at once.
+- Changed - This phone is one zone at home and away; away, tracks come as Opus (or from the phone's cache) whatever the network.
+- Changed - Not played in 6 months lists only albums played before and not lately, hidden while there are none.
+- Fixed - A Play or Pause from another remote while changing networks; Qobuz's settings page fits the screen and never opens blank.
 ## v1.6.71
 
 Mallard plugin **v1.6.71**

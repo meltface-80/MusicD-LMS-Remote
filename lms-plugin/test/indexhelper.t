@@ -57,7 +57,7 @@ my $dbfile = "$tmp/cache/library.db";
 my $w = DBI->connect("dbi:SQLite:dbname=$dbfile", '', '', { RaiseError => 1, PrintError => 0, AutoCommit => 1 });
 $w->do('PRAGMA journal_mode = WAL');
 $w->do($_) for (
-	'CREATE TABLE albums (id INTEGER PRIMARY KEY, title TEXT, titlesort TEXT, titlesearch TEXT, disc INT, discc INT, year INT, artwork TEXT, compilation INT, release_type TEXT, extid TEXT, contributor INT)',
+	'CREATE TABLE albums (id INTEGER PRIMARY KEY, title TEXT, titlesort TEXT, titlesearch TEXT, disc INT, discc INT, year INT, artwork TEXT, compilation INT, release_type TEXT, extid TEXT, contributor INT, musicbrainz_id TEXT)',
 	'CREATE TABLE contributors (id INTEGER PRIMARY KEY, name TEXT)',
 	'CREATE TABLE tracks (id INTEGER PRIMARY KEY, album INT, urlmd5 TEXT, audio INT, content_type TEXT, bitrate INT, vbr_scale INT, samplerate INT, samplesize INT, tracknum INT, disc INT, added_time INT, channels INT)',
 	'CREATE TABLE genres (id INTEGER PRIMARY KEY, name TEXT)',
@@ -75,6 +75,8 @@ $ia->execute(@$_) for (
 	[7, 'Nobody',                           'NOBODY',         undef, undef, 1999, undef,               0,    'ALBUM', undef,             99],   # no contributor row: Lyrion's join leaves it out
 	[8, 'Rock & Roll (Live)!',              'ROCK AND ROLL',  undef, undef, 1980, undef,               1,    'LIVE',  'qobuz:album:123', 4],
 	[9, 'Ten',                              'TEN',            3,     10,    1991, undef,               0,    'ALBUM', undef,             1]);
+$w->do("UPDATE albums SET musicbrainz_id = 'b1a2c3d4-0000-4000-8000-0000000000aa' WHERE id = 1");   # Kid A's release id (item 300)
+$w->do("UPDATE albums SET musicbrainz_id = '' WHERE id = 3");
 $w->do('INSERT INTO contributors VALUES (?,?)', undef, @$_) for ([1, 'Radiohead'], [2, $u->("Sigur R\x{f3}s")], [3, 'Massive Attack'], [4, 'AC/DC'], [5, 'Daft Punk']);
 $w->do('INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', undef, @$_) for (
 	[1, 1, 'k1', 1, 'flc', 1411000, undef, 44100, 16, 1, 1, 1700000000, 2],
@@ -137,6 +139,7 @@ my $commit = eval { $w->commit; 1 };
 ok('…and the scanner\'s write commits after it: never held up', $commit);
 my %rb = map { $_->{id} => $_ } @$r;
 ok('the index\'s rows, in Lyrion\'s order and its offsets', join(',', map { $_->{id} } @$r) eq '2,5,1,3,4,6,8,9' && $rb{2}{offset} == 0 && $rb{9}{offset} == 7 && $rb{3}{title} eq 'Mezzanine (Disc 1 of 2)');
+ok('…each album\'s MusicBrainz release id, which Lyrion\'s albums query has no tag for (item 300); none where it has none', $f->{1}{mbid} eq 'b1a2c3d4-0000-4000-8000-0000000000aa' && !exists $f->{3}{mbid} && !exists $f->{2}{mbid});
 ok('…their facts, with the plays and the date from Lyrion\'s persistent database', $f->{1}{playcount} == 5 && $f->{1}{added} == 1500000000 && $f->{1}{genre} eq 'Electronic' && $f->{8}{bitrate} eq '320kbps CBR');
 ok('…the title and artist as characters, through the JSON', $rb{2}{title} eq "\x{c1}g\x{e6}tis byrjun" && $rb{2}{subtitle} eq "Sigur R\x{f3}s");
 ok('its progress as it went, and no half-written file left', -f "$out.progress" && do { open(my $pf, '<', "$out.progress"); my $v = <$pf>; $v == 1 } && !-e "$out.tmp");

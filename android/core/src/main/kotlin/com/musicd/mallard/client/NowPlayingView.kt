@@ -40,6 +40,8 @@ data class NowPlayingView(
     val shuffleMode: Int = 0,
     /** Random album radio is on for this room. */
     val radio: Boolean = false,
+    /** Lyrion's Don't Stop The Music is there: the radio button is hidden (item 9). */
+    val dstm: Boolean = false,
     /** The track's signal path (item 180): its lines under the album, its steps a tap away. */
     val signal: Signal? = null,
     /** The service the track streams from ("qobuz", "tidal"), whose mark the cover wears (items 201/202); null for a file. */
@@ -67,9 +69,6 @@ data class NowPlayingView(
     /** The format as the mini player's kicker reads it, after the room: the format alone, "FLAC 24/96", "Opus 256" (no kbps). */
     val formatWord: String? get() = formatText?.substringBefore(" \u00b7 ")?.replace(Regex("\\s*kbps$", RegexOption.IGNORE_CASE), "")?.trim()?.ifEmpty { null }
 
-    /** A volume a step up ([direction] 1) or down (-1) from where it is, within its scale. */
-    fun volumeStep(direction: Int): Double? = volume?.stepped(direction)
-
     /** Where the track is at [nowMs]: moved on by the clock while it plays. */
     fun position(nowMs: Long): Double {
         val p = if (playing) seekSeconds + (nowMs - answeredAtMs).coerceAtLeast(0) / 1000.0 else seekSeconds
@@ -92,7 +91,7 @@ data class NowPlayingView(
                 canNext = z.nextAllowed, canPrevious = z.previousAllowed, answeredAtMs = answeredAtMs,
                 shuffle = z.shuffle, loop = z.loop, format = np.format,
                 volume = z.outputs.firstNotNullOfOrNull { it.scale }, muted = z.outputs.any { it.muted }, artists = np.artists, trackId = np.trackId,
-                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio, signal = np.signal, source = np.source
+                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio, dstm = z.dstm, signal = np.signal, source = np.source
             )
         }
 

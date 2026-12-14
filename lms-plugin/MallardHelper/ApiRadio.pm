@@ -8,6 +8,7 @@ package Plugins::MallardHelper::ApiRadio;
 # The radio's players are the store's "radio-zones": a change refused while a server mirrors the store.
 
 use strict;
+use Plugins::MallardHelper::LyrionHistory;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::HomeSingles;
@@ -20,7 +21,7 @@ sub routes { ('radio' => \&_get, 'shortcut/play-random' => sub { _shortcut(@_, 0
 sub posts { ('radio' => \&_set, 'play-unheard' => \&_unheard) }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
-sub _plays { my ($p) = Plugins::MallardHelper::Store::doc('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { Plugins::MallardHelper::LyrionHistory::plays(shift) }   # the log with Lyrion's own plays (item 291)
 
 sub _get {
 	my ($q, $done) = @_;
@@ -47,7 +48,7 @@ sub _set {
 # An album not played in 6 months, else any (one per album); a single only while singles are shown on Home (item 286).
 sub _unheardPick {
 	my $ix = shift;
-	my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - 6 * 30 * 24 * 60 * 60 * 1000);
+	my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays($ix), time() * 1000 - 6 * 30 * 24 * 60 * 60 * 1000);
 	my $show = Plugins::MallardHelper::HomeSingles::shown();
 	my $pool = Plugins::MallardHelper::HomeSingles::keep(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard), $show);
 	$pool = Plugins::MallardHelper::HomeSingles::keep($ix->{shown} || $ix->{records}, $show) unless @$pool;

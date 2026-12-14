@@ -23,7 +23,13 @@
     const m = /^\s*\d+\s+albums?\s+·\s+(.+?)\s*$/.exec(String(text || ""));
     return m ? m[1] : "";
   }
-  window.__artistPage = { nameOf };
+  /** The artist the count bar names: its words alone, never the order pill app.js puts beside them (item 292: an artist
+   *  with two albums or more read as "NameNewest first ▾", so Overview found nothing). @param {Element} bar */
+  function nameIn(bar) {
+    const words = bar.querySelector(".count-text");
+    return nameOf(words ? words.textContent : "");
+  }
+  window.__artistPage = { nameOf, nameIn };
 
   function tab(t) {
     root.dataset.artistTab = t;
@@ -87,7 +93,7 @@
 
   function sync() {
     const on = !count.classList.contains("hidden");
-    const name = on ? nameOf(count.textContent) : "";
+    const name = on ? nameIn(count) : "";
     if (!name) {
       if (!on && built) { built = ""; ask++; delete root.dataset.artistTab; }
       return;

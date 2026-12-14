@@ -45,12 +45,6 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** Home's rows in the owner's order, each on or off. */
     fun homeRows(): List<HomeRow> = HomeRows.parse(get("/api/settings/home-rows"))
 
-    /** Recently played: the albums played in the last 30 days, the latest first. */
-    fun recentlyPlayed(): AlbumRow = AlbumRow.parse(get("/api/home/history?count=24"))
-
-    /** Not played: a random handful of the albums not played for six months. */
-    fun notPlayed(): AlbumRow = AlbumRow.parse(get("/api/home/unplayed?months=6&count=30"))
-
     /** The Focus sheet's facets. */
     fun facets(): Facets = Facets.parse(get("/api/library/facets"))
 
@@ -116,12 +110,13 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** Home's other rows: today's Smart Picks; the genres, as the Browse by genre cards. */
     fun smartPicks(): SmartPicks = SmartPicks.parse(get("/api/smart-picks"))
     fun genres(): List<Genre> = Genre.list(get("/api/filters/genres"))
+    fun decades(): List<Genre> = Genre.decades(get("/api/filters/decades"))
     fun genreGroups(): GenreGroups = GenreGroups.parse(get("/api/home/genre-groups"))
     fun genreCards(): List<GenreCard> = GenreCard.build(genres(), genreGroups())
 
-    /** Random Album's choice, to be offered (Play now, Play next, Queue): one album not played for six months. */
+    /** Random Album's choice, to be offered (Play now, Play next, Queue): one album not played for six months, never played too (any=1: item 312). */
     fun pickUnheard(): PickedAlbum {
-        val a = get("/api/home/unplayed?months=6&count=1").optJSONArray("albums")?.optJSONObject(0)
+        val a = get("/api/home/unplayed?months=6&count=1&any=1").optJSONArray("albums")?.optJSONObject(0)
             ?: get("/api/random-albums?count=1&fresh=1").optJSONArray("albums")?.optJSONObject(0)
             ?: throw java.io.IOException("No album to offer")
         return PickedAlbum(AlbumSummary.parse(a))

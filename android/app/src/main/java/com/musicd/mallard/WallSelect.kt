@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,9 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.FavouriteKey
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /*
  * Albums selected on a wall (bug list item 52; the page's album-grid.js and
@@ -64,12 +68,18 @@ internal fun SelectBar(onCancel: () -> Unit, modifier: Modifier = Modifier, hint
 }
 
 /** What a selection's act needs no room for: Listen later, Merge albums, Unmerge. */
-internal val NoRoomActs = setOf("favourite", "merge")
+internal val NoRoomActs = setOf("favourite", "unfavourite", "merge")
 
-/** The ⋯ with the count, and its menu; [n] albums picked ([picks]: which); [onAct]: play_now, play_next, queue, later, merge, unmerge, clear; [plugin]: a plugin's albums, the first three and clear alone. */
+/** The ⋯ with the count, and its menu; [n] albums picked ([picks]: which); [onAct]: play_now, play_next, queue, later, merge, unmerge, clear; [plugin]: a plugin's albums, the first three and clear alone; [client]: asked, as the menu opens, which picks are favourites
+ * (every one → Remove from Favourites, item 7). */
 @Composable
-internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier = Modifier, picks: List<AlbumSummary> = emptyList(), plugin: Boolean = false) {
+internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier = Modifier, picks: List<AlbumSummary> = emptyList(), plugin: Boolean = false, client: ServerClient? = null) {
     var open by remember { mutableStateOf(false) }
+    var allFav by remember(picks) { mutableStateOf(false) }
+    LaunchedEffect(open, picks) {
+        if (open && client != null && !plugin) withContext(Dispatchers.IO) { runCatching { client.favouriteKeys() }.getOrNull() }
+            ?.let { keys -> allFav = FavouriteKey.allIn(picks.map { it.title to it.subtitle }, keys) }
+    }
     val plural = if (n == 1) "" else "s"
     Box(modifier) {
         Row(Modifier.parity("library.select-menu wall.select-menu artist.select-menu", Contract.label("library.select-menu", if (n == 1) 1 else 0, n.toString())).height(40.dp).clip(RoundedCornerShape(999.dp))
@@ -90,7 +100,7 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
                 modifier = Modifier.parity("library.select-queue wall.select-queue artist.select-queue", Contract.label("library.select-queue")))
             // A plugin's albums (a page added to Home, item 270) aren't the library's: play, play next and queue alone.
             if (!plugin) {
-            DropdownMenuItem(text = { Text("Add to Favourites", fontSize = 15.sp) }, onClick = { open = false; onAct("favourite") },
+            DropdownMenuItem(text = { Text(if (allFav) "Remove from Favourites" else "Add to Favourites", fontSize = 15.sp) }, onClick = { open = false; onAct(if (allFav) "unfavourite" else "favourite") },
                 modifier = Modifier.parity("library.select-later wall.select-later artist.select-later", Contract.label("library.select-later")))
             // Add to playlist (the web's albumActPlaylist): every track of the picked albums; the selection let go after.
             DropdownMenuItem(text = { Text("Add to playlist", fontSize = 15.sp) }, onClick = {
@@ -115,6 +125,7 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
  */
 internal fun selectAct(c: ServerClient, picks: List<AlbumSummary>, zoneId: String, zoneName: String?, act: String): String {
     if (act == "merge") { val j = c.mergeAlbums(picks); MenuKept.stale(); return "Merged ${picks.size} albums" + (j.optString("title").takeIf { it.isNotEmpty() }?.let { " into “$it”" } ?: "") }
+    if (act == "unfavourite") { val j = c.favouriteMany(picks, false); val n = j.optInt("removed", picks.size); return if (n == 1) "Removed from Favourites" else "$n albums removed from Favourites" }
     if (act == "favourite") { val j = c.favouriteMany(picks, true); val n = j.optInt("added", picks.size); return if (n == 1) "Added to Favourites" else "$n albums added to Favourites" }
     val j = c.playMulti(picks, zoneId, act)
     val verb = when (act) { "play_now" -> "Playing"; "shuffle" -> "Shuffling"; "play_next" -> "Playing next:"; else -> "Queued" }

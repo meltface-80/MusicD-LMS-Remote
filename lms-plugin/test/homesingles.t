@@ -59,7 +59,8 @@ my $call = sub { my ($fn, $q) = @_; my @got; $fn->($q, sub { @got = @_ }); @got 
 ok('keep: the singles out when hidden, all when shown', @{ $H->can('keep')->(\@recs, 0) } == 30 && $none->($H->can('keep')->(\@recs, 0)) && @{ $H->can('keep')->(\@recs, 1) } == 40);
 
 # ---- Home's rows and walls, singles hidden (the default) -----------------------------------------------------------------
-%doc = (settings => {});
+# every album last played a year ago: Not played is what was played before, not since (item 312)
+%doc = (settings => {}, plays => [ map { +{ ts => (time() - 365 * 86400) * 1000, album => $_->{title}, artist => $_->{subtitle}, track => 't', duration => 0 } } @recs ]);
 my ($code, $a) = $call->(\&Plugins::MallardHelper::ApiBrowse::_unplayed, { count => 96 });
 ok('Not played: no single, its total without them', $code == 200 && @{ $a->{albums} } == 30 && $none->($a->{albums}) && $a->{total} == 30);
 

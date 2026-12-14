@@ -4,9 +4,11 @@ package Plugins::MallardHelper::WebApp;
 # public/ folder as web/ (a link in the repository, files in the zip) and serves it on Lyrion's port, at the SAME
 # root-absolute paths the page uses everywhere (/api/…, /style.css, /icons/…, /fonts/…, /shelf, /display), so the page
 # is one copy for the server and the plugin and Mallard can point at Lyrion as it points at the server. Lyrion has none of
-# these paths. ONLY the app's home cannot be "/" (Lyrion's own web UI): it is /mallard/, and each page served here carries
-# <meta name="mallard-home"> so its links home go there (the server serves no such tag: home is "/").
-#   /mallard/  the web app        /display  the wall        /shelf  the Shelf (shelf-off.html while it is off)
+# these paths. ONLY the app's home cannot be "/" (Lyrion's own web UI): it is /mallard-app/, and each page served here
+# carries <meta name="mallard-home"> so its links home go there (the server serves no such tag: home is "/").
+# /mallard/ IS THE MALLARD SKIN (bug-list item 298, step 5: Lyrion serves HTML/mallard/ there as a skin); this page, the
+# app as it was, stays at /mallard-app/ beside it.
+#   /mallard-app/  the web app    /display  the wall        /shelf  the Shelf (shelf-off.html while it is off)
 #   /<file>, /icons/…, /fonts/…   only names web/ holds (listed at start: a name Lyrion uses is never taken)
 # Each file: its own Content-Type (Lyrion's types.conf has no woff2 or webmanifest), an ETag (304 when unchanged),
 # "no-cache" as the server's express.static, gzip where the browser takes it.
@@ -16,7 +18,7 @@ use utf8;
 use File::Basename ();
 use File::Spec::Functions qw(catdir catfile);
 
-use constant HOME => '/mallard/';
+use constant HOME => '/mallard-app/';
 my $DIR;
 my %kept;   # path → { stamp, body, gz }
 my %TYPES = (html => 'text/html; charset=utf-8', js => 'application/javascript; charset=utf-8', css => 'text/css; charset=utf-8',
@@ -32,21 +34,21 @@ sub init {
 	return unless -d $DIR && opendir(my $dh, $DIR);
 	my (@dirs, @files);
 	for my $n (sort readdir $dh) {
-		next if $n =~ /^\./ || $n eq 'index.html';   # index.html is Lyrion's own name at the root: the app's is /mallard/
+		next if $n =~ /^\./ || $n eq 'index.html';   # index.html is Lyrion's own name at the root: the app's is /mallard-app/
 		-d catdir($DIR, $n) ? push(@dirs, $n) : push(@files, $n);
 	}
 	closedir $dh;
-	my $re = join '|', (map { quotemeta($_) . '/' } @dirs), (map { quotemeta($_) . '$' } @files), 'display$', 'shelf$', 'mallard(?:/(?!api/).*)?$';
-	Slim::Web::Pages->addRawFunction(qr{^/(?:$re)}, \&_handle);   # after Api.pm's: /mallard/api/ and /api/ stay the API's
+	my $re = join '|', (map { quotemeta($_) . '/' } @dirs), (map { quotemeta($_) . '$' } @files), 'display$', 'shelf$', 'mallard-app(?:/.*)?$';
+	Slim::Web::Pages->addRawFunction(qr{^/(?:$re)}, \&_handle);   # after Api.pm's: /api/ stays the API's; /mallard/ the skin's
 }
 
 # The file a path names (relative to web/), or undef.
 sub fileFor {
 	my $path = shift;
-	return 'index.html' if $path eq '/mallard/' || $path eq '/mallard/index.html';
+	return 'index.html' if $path eq HOME || $path eq HOME . 'index.html';
 	return 'display.html' if $path eq '/display';
 	return Plugins::MallardHelper::Settings::enabled((Plugins::MallardHelper::Store::view('settings'))[0], 'shelf') ? 'shelf.html' : 'shelf-off.html' if $path eq '/shelf';
-	(my $rel = $path) =~ s{^/(?:mallard/)?}{};
+	(my $rel = $path) =~ s{^/(?:mallard-app/)?}{};
 	return undef if !length $rel || $rel =~ m{(?:^|/)\.} || $rel =~ m{\\};   # no "..", no hidden files
 	return $rel;
 }
@@ -99,7 +101,7 @@ sub _handle {
 		Plugins::MallardHelper::Api::reply($client, $response, \$b);   # queued, as Lyrion's own pages (Api.pm reply); HEAD: no body
 	};
 	return $send->(405, '', 'Allow' => 'GET, HEAD') unless $req->method eq 'GET' || $req->method eq 'HEAD';
-	return $send->(301, '', 'Location' => HOME) if $path eq '/mallard';
+	return $send->(301, '', 'Location' => HOME) if $path eq '/mallard-app';
 	my $rel = fileFor($path);
 	my $file = defined $rel ? _file($rel) : undef;
 	return $send->(404, 'Not found', 'Content-Type' => 'text/plain; charset=utf-8') unless $file;

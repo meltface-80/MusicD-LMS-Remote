@@ -29,6 +29,13 @@ object FavouriteKey {
     }
 
     /**
+     * Whether every one of [albums] (title, artist) is a favourite already ([keys]: /api/favourites/keys): then a
+     * selection's menu offers Remove from Favourites instead of Add, as the page's (app.js allFav). None picked is never.
+     */
+    fun allIn(albums: List<Pair<String?, String?>>, keys: Set<String>): Boolean =
+        albums.isNotEmpty() && albums.all { (t, a) -> of(t, a)?.let { it in keys } == true }
+
+    /**
      * What to say once the heart is set: the favourite is the app's own and it landed; mirroring it into LMS's Favorites
      * is a second thing that can fail on its own ([lmsReason]: ok, no-address, not-connected, failed). "no-address" is
      * the expected answer for a catalogue album the library hasn't scanned, so it is information, not an error.

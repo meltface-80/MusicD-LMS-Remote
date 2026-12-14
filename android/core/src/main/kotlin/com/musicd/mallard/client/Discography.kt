@@ -7,13 +7,23 @@ import java.net.URLEncoder
  * An artist's albums on the streaming services that the library hasn't (owner, bug-list item 32; the web's
  * artist-disc.js; GET /api/artist-discography, lib/discography.js): each the plugin's album row (its tokens, its page),
  * marked with its [AppRow.service], under [heading] ("More on Qobuz and TIDAL"). None while no service has them.
+ * Item 294: [short] says which of [albums] are singles or EPs (left out until asked: [shown]); [marked] are those the owner
+ * said "I have this" of (POST /api/artist-discography/owned), kept apart to be put back. = the web's artist-disc.js.
  */
-data class ArtistDiscography(val heading: String, val albums: List<AppRow>) {
+data class ArtistDiscography(val heading: String, val albums: List<AppRow>, val short: List<Boolean> = albums.map { false }, val marked: List<AppRow> = emptyList()) {
+    /** How many of [albums] are singles or EPs. */
+    val shortCount: Int get() = short.count { it }
+    /** What the shelf shows: [albums], the singles and EPs only [withShorts]. */
+    fun shown(withShorts: Boolean): List<AppRow> = albums.filterIndexed { i, _ -> withShorts || !short.getOrElse(i) { false } }
+    /** Nothing to show: no album, none marked. */
+    val empty: Boolean get() = albums.isEmpty() && marked.isEmpty()
+
     companion object {
+        private fun rows(a: org.json.JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
         fun parse(j: JSONObject): ArtistDiscography {
-            val a = j.optJSONArray("albums")
-            val rows = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(AppRow::parse) }
-            return ArtistDiscography(j.optString("heading"), rows)
+            val got = rows(j.optJSONArray("albums")).map { it to AppRow.parse(it) }
+            return ArtistDiscography(j.optString("heading"), got.map { it.second }, got.map { it.first.optInt("short", 0) == 1 || it.first.optBoolean("short", false) },
+                rows(j.optJSONArray("marked")).map(AppRow::parse))
         }
     }
 }
@@ -45,6 +55,11 @@ data class AlbumVersion(val label: String, val source: String, val current: Bool
 }
 
 private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+/** Say "I have this album" ([on]) of [title] on [artist]'s page, or take it back (item 294). */
+fun ServerClient.markOwned(artist: String, title: String, on: Boolean) {
+    post("/api/artist-discography/owned", JSONObject().put("artist", artist).put("title", title).put("on", on))
+}
 
 /** [artist]'s albums on the services the library hasn't, for the room [zone]'s player. */
 fun ServerClient.artistDiscography(artist: String, zone: String): ArtistDiscography =
