@@ -44,7 +44,7 @@ ok($in > 0.3 && $in <= 0.5, 'half a second by default, never 0 (which would fire
 my @guarded = (
 	['Plays.pm', '_tick'], ['Radio.pm', '_tick'], ['Index.pm', '_soon'], ['Index.pm', '$step'],
 	['LyrionPlays.pm', '_flush'], ['LabelScan.pm', '_hourly'], ['SmartBuild.pm', '_tick'], ['ReleaseDates.pm', '$next'],
-	['OnlineRescan.pm', '_look'], ['OnlineRescan.pm', '_retry'], ['OnlineRescan.pm', '_afterChange'],
+	['FavSync.pm', '_pass'], ['OnlineRescan.pm', '_look'], ['OnlineRescan.pm', '_retry'], ['OnlineRescan.pm', '_afterChange'],
 	['LaterCovers.pm', '_pass'], ['LaterCovers.pm', '$next'], ['Backup.pm', '_tick'], ['Leftovers.pm', '$step'],
 	['FileTags.pm', 'look'], ['FileTags.pm', '$step'], ['Phones.pm', '_sweep'],
 	['LyrionViews.pm', '_step'], ['LyrionViews.pm', '_look'], ['IndexJob.pm', '$look'], ['StreamGenres.pm', '$next'], ['OnlineGenres.pm', '$next'],
