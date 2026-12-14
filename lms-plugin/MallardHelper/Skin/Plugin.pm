@@ -10,6 +10,7 @@ package Plugins::MallardHelper::Skin::Plugin;
 
 use strict;
 use Async::Util;
+use Plugins::MallardHelper::Skin::FromMaterial;
 use Config;
 use Encode;
 use Scalar::Util qw(blessed);
@@ -575,23 +576,27 @@ sub registerPluginJS {
 }
 
 sub getPluginCSS {
-    return \@PLUGIN_CSS;
+    return Plugins::MallardHelper::Skin::FromMaterial::files(\@PLUGIN_CSS, 'getPluginCSS');
 }
 
 sub getPluginJS {
-    return \@PLUGIN_JS;
+    return Plugins::MallardHelper::Skin::FromMaterial::files(\@PLUGIN_JS, 'getPluginJS');
 }
 
 sub getHomeExtra {
     # prefix identifiers to not conflict with built-in extras
-    return $HOME_EXTRAS->{'3rdparty_' . $_[0]};
+    return $HOME_EXTRAS->{'3rdparty_' . $_[0]} || Plugins::MallardHelper::Skin::FromMaterial::homeExtra($_[0]);
 }
 
 sub getHomExtrasIDs {
-    return map { s/^3rdparty_//; $_ } keys %$HOME_EXTRAS;
+    return Plugins::MallardHelper::Skin::FromMaterial::homeExtraIds(map { s/^3rdparty_//; $_ } keys %$HOME_EXTRAS);
 }
 
 sub getHomeExtra3rdPartyItems {
+    return Plugins::MallardHelper::Skin::FromMaterial::homeItems(_ownHomeExtra3rdPartyItems());
+}
+
+sub _ownHomeExtra3rdPartyItems {
     return Encode::decode_utf8(encode_json([ map {
         my $item = $HOME_EXTRAS->{$_};
         {
@@ -2147,8 +2152,9 @@ sub _cliCommand {
     }
 
     if ($cmd eq 'plugin-actions') {
-        if (scalar(keys(%{$PLUGIN_CUSTOM_ACTIONS}))>0) {
-            $request->addResult("actions", Encode::decode_utf8(encode_json($PLUGIN_CUSTOM_ACTIONS)));
+        my $actions = Plugins::MallardHelper::Skin::FromMaterial::actions($PLUGIN_CUSTOM_ACTIONS);
+        if (scalar(keys(%{$actions}))>0) {
+            $request->addResult("actions", Encode::decode_utf8(encode_json($actions)));
         }
         $request->setStatusDone();
         return;
@@ -3201,7 +3207,13 @@ sub _customActionsHandler {
         $filePath = Slim::Utils::Prefs::dir() . "/plugin/mallard-skin.actions.json";
     }
     $response->code(RC_OK);
-    if (-e $filePath) {
+    my $merged = Plugins::MallardHelper::Skin::FromMaterial::actionsFile($filePath);
+    if (defined $merged) {
+        utf8::encode($merged) if utf8::is_utf8($merged);
+        $response->content_type('application/json');
+        $response->header('Content-Length' => length $merged);
+        Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$merged, 1, 0);
+    } elsif (-e $filePath) {
         Slim::Web::HTTP::sendStreamingFile( $httpClient, $response, 'application/json', $filePath, '', 'noAttachment' );
     } else {
         $response->code(RC_OK);

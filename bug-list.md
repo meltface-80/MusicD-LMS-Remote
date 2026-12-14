@@ -1698,6 +1698,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      real Lyrion beside stock Material 6.5.2, beside the MusicD meets Material fork, and alone: no console errors,
      requests only to its own paths, only its own localStorage keys and IndexedDB, its own prefs file, and pixel for
      pixel the same as stock Material on a phone and a desktop. lib/skinnames.test.js (9); CI rebuilds it and compares.
+     Step 2: other plugins' Material integrations read from whichever Material runs (Skin/FromMaterial.pm, the build's
+     overlay, hooked in by tools/skin/patches.js): their home rows (listed and filled by their own handlers), the CSS/JS
+     they gave Material, their registered row actions and Material's shared actions.json — the skin's own first, read only,
+     nothing with no Material. Their messages need nothing: Lyrion's push channel already brings `material-skin
+     notification` to the skin's page (a forward showed each twice, on both skins). On a real Lyrion with stock Material,
+     with the fork and with none: Listen Later's home row listed and filled, 36 action sections, a plugin's message shown
+     once on each skin, no console errors. frommaterial.t (23), lib/skinnames.test.js (10).
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

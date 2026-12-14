@@ -11,12 +11,12 @@
  * - the artwork specs it asks Lyrion for.
  * Material's internal result names (`material_home_…`, `material_skin_…` params) stay: they pass only between its own
  * two halves, and other plugins' home extras speak them.
- * Upstream's files are never edited by hand: tools/skin/build.js applies this to a pinned commit.
+ * Upstream's files are never edited by hand: tools/skin/build.js applies this to a pinned commit, then the patches
+ * (tools/skin/patches.js) and the skin's own files (tools/skin/overlay).
  */
 
 /**
  * @typedef {{ re: RegExp, to: string, only?: RegExp }} Rule
- * @typedef {{ file: RegExp, from: string, to: string }} Patch
  */
 
 /**
@@ -42,16 +42,6 @@ function rules(dir) {
     { re: /(?<![\w.-])\/material(?=["'?#])/g, to: "/" + dir },
   ];
 }
-
-/**
- * Changes that are not renames: each must apply exactly once, or the build stops (upstream moved).
- * @type {Patch[]}
- */
-const PATCHES = [
-  // the skin is the Mallard plugin's: its version (cache-busting ?r=, the About box) is the plugin's own
-  { file: /^Skin\/Plugin\.pm$/, from: "Slim::Utils::PluginManager->dataForPlugin($class)->{version}",
-    to: "Plugins::MallardHelper::Plugin::VERSION()" },
-];
 
 /**
  * The strings this skin says differently: its name in Lyrion's skin list (`<DIR>_SKIN`) and its log and settings
@@ -85,6 +75,12 @@ const LEFTOVERS = [
   /(?<![\w.-])material\//, /(?<![\w.-])\/material(?=["'?#])/, /HTML\/material\b/, /(['"])keyval-store\1/, /'Material Skin \(/,
 ];
 
+/**
+ * The ONE file allowed to name Material: the overlay's window onto an installed Material (stock or the owner's fork),
+ * which reads what other plugins registered there (Skin/FromMaterial.pm). Read-only, and held so by lib/skinnames.test.js.
+ */
+const READS_MATERIAL = /^Skin\/FromMaterial\.pm$/;
+
 /** The text files the renames read (everything else is copied as it is). */
 const TEXT = /\.(pm|pl|html|js|css|json|yml|txt|webmanifest|conf|xml|svg)(\.[a-z_]+)?$|\/cmdwrappers_\w+$|\/index\.html\.[a-z_]+$/;
 
@@ -114,21 +110,6 @@ function placeOf(up, dir) {
 }
 
 /**
- * Each patch applied to [text] (the file [rel]): exactly once, or an error naming it.
- * @param {string} text @param {string} rel @returns {string}
- */
-function patch(text, rel) {
-  let out = text;
-  for (const p of PATCHES) {
-    if (!p.file.test(rel)) continue;
-    const n = out.split(p.from).length - 1;
-    if (n !== 1) throw new Error(`patch for ${rel} found ${n} times: ${p.from}`);
-    out = out.replace(p.from, () => p.to);
-  }
-  return out;
-}
-
-/**
  * Every leftover in [text], as "line: match" — empty when the file is clean.
  * @param {string} text @returns {string[]}
  */
@@ -140,4 +121,4 @@ function leftovers(text) {
   return found;
 }
 
-module.exports = { rules, rename, placeOf, patch, leftovers, ownStrings, withStrings, PATCHES, TEXT };
+module.exports = { rules, rename, placeOf, leftovers, ownStrings, withStrings, READS_MATERIAL, TEXT };

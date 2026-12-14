@@ -292,7 +292,15 @@ tags, no automatic releases, no cluttered history.
   renames it by tools/skin/names.js and minifies it with Material's own mkrel steps (python3, java) into
   lms-plugin/MallardHelper: Skin/ (Perl, `Plugins::MallardHelper::Skin::`), HTML/<dir>/, HTML/EN/plugins/MallardHelper/skin/,
   HTML/EN/html/mallard-skin/, custom-types.conf, and its strings at the end of strings.txt between markers. CI runs
-  `--check`; lib/skinnames.test.js holds the names. Change names.js (or later, the overlay), rebuild, repack the helper.
+  `--check`; lib/skinnames.test.js holds the names. After the renames come tools/skin/patches.js (hooks into Material's
+  RENAMED source, before minifying; each applies exactly once or the build stops) and tools/skin/overlay/ (the skin's own
+  files, laid out as upstream's MaterialSkin/; hashed into the build's version, so ?r= moves). Change those, rebuild,
+  repack the helper.
+- OTHER PLUGINS' INTEGRATIONS come from whichever Material runs (owner: stock or his fork): overlay `FromMaterial.pm`, the
+  ONE file allowed to name `Plugins::MaterialSkin` (names.js READS_MATERIAL) — home rows, plugin CSS/JS, registered actions
+  and <prefs>/material-skin/actions.json, READ ONLY, through ->can at call time, the skin's own first (frommaterial.t).
+  Never forward `material-skin notification`: Lyrion's Cometd already delivers it to the skin's page (forwarded, every
+  message showed twice on BOTH skins). A home row needs a player to fill (OPMLBased `items` is needs-client).
 - IT MUST NEVER MEET MATERIAL (stock, or the owner's fork, both `Plugins::MaterialSkin`): folder/URL, packages, commands
   (`mallard-skin…`), prefs (`plugin.mallard-skin`, <prefs>/mallard-skin/), strings, artwork specs, `lms-mallard::`
   localStorage, `mallard-keyval-store` IndexedDB. Material's internal result names (`material_home_…`,
