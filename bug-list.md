@@ -2158,6 +2158,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      lms-plugin/test/index.t (+9; four failing on the old Index.pm). On a real Lyrion 9.2: eight answers (library,
      facets, two albums, stats, artists, random, search) the same, types included, from a fresh build and after a
      restart from disk (no build after it: the file was not written again). *On dev (testing).*
+     Done (in dev): the "Lyrion is starting" status. On the very first start (no rows kept yet) `/mallard/api/status`
+     says `building` while the index is read; the web page (`library-starting.js`) and Mallard's Home
+     (`LibraryStartingNote`, core `LibraryStarting`) show the same words under the top bar until it is ready, looking
+     every 3 s. lib/librarystarting.test.js, LibraryStartingTest (each seen failing). Real Lyrion: kept file removed,
+     status went building → ready; the page showed the note under the bar and took it away.
 
 242. **The label search asks the Qobuz plugin, not Lyrion's album info four times** (owner, 6 Dec, from the server log of
      1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
