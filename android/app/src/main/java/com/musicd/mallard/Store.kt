@@ -34,6 +34,9 @@ object Store {
 
     fun splash(context: Context): Boolean = prefs(context).getBoolean("splash", true)
     fun setSplash(context: Context, on: Boolean) { prefs(context).edit().putBoolean("splash", on).apply() }
+    /** An artist's More on shows the services' singles and EPs (item 294; off until asked). */
+    fun discShorts(context: Context): Boolean = prefs(context).getBoolean("discShorts", false)
+    fun setDiscShorts(context: Context, on: Boolean) { prefs(context).edit().putBoolean("discShorts", on).apply() }
     /** Split screen (item 218, SplitShell.kt): off unless switched on in Settings → Appearance, on this device only. */
     fun split(context: Context): Boolean = prefs(context).getBoolean("split", false)
     fun setSplit(context: Context, on: Boolean) { prefs(context).edit().putBoolean("split", on).apply() }
