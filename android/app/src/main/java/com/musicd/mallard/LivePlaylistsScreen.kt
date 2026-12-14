@@ -65,9 +65,10 @@ internal fun LivePlaylistsScreen(zoneId: String, client: () -> ServerClient?, na
         val c = client() ?: return@LaunchedEffect
         withContext(Dispatchers.IO) { runCatching { c.livePlaylists() } }.fold({ lists = it; failed = null }, { failed = Failure.said(it, "Couldn't ask the server") })
     }
-    CollectionFrame(zoneId, client, nav) {
+    CollectionFrame(zoneId, client, nav) { zone ->
         val list = lists
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
+            item { LyrionMixes(zone, client) }   // Random Mix and the Dynamic Playlists plugin's lists (item 297)
             item {
                 WallHead("Dynamic Playlists", WallPrefs(), (failed ?: if (list != null && list.isEmpty()) "None yet. In the Library, set a Focus and a Sort, then save it as a Dynamic Playlist — it fills itself from whatever matches." else null)?.let { it to (failed != null) })
             }

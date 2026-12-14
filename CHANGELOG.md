@@ -19,6 +19,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Recently played, Not played in 6 months, the play-count sorts and Smart Picks count Lyrion's own play history too, so music played on Squeezebox players, Jivelite or another skin counts.
 - Fixed - An artist's More on Qobuz / TIDAL no longer lists albums you have under another of their names or with another album artist; its singles and EPs wait behind a switch; and a long press says "I have this album" (undone from "albums you have" below it), in both apps.
 - Added - Focus can start from one of Lyrion's own library views (made in Lyrion or by a plugin) and narrow it with anything else in Focus, in both apps; a bookmarked Focus is already one of Lyrion's library views ("Bookmark: its name"), and Focus now says so.
+- Added - The Dynamic Playlists screen starts Lyrion's own mixes on the chosen room, in both apps: Random Mix (songs, artists, albums or years) and the lists of the Dynamic Playlists plugin, each with Stop while it plays. (Don't Stop The Music stays in each player's settings.)
 
 ## v1.6.71
 
