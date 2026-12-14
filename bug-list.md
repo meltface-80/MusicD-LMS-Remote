@@ -45,6 +45,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
    muting, the radio refused while DSTM is there, a decade's random albums all of it, a playlist's share made (2 tracks).
 10. **Web app parity.** Apps/Radio browser, Play next, power and grouping from Now playing, artist Play all,
     More by / Appears on, Random Album dialog, previous/next album, size settings.
+   Done (in dev): the Apps/Radio browser, Play next, power and grouping, artist Play all, More by / Appears on and the
+   size settings were there; previous/next album went (Mallard's album page has none of its own, by design). Now the
+   RANDOM ALBUM DIALOG on the web page, as Mallard's RandomPickDialog: Home's Random Album tile spins, picks an album
+   not played for six months (else any; /api/home/unplayed then /api/random-albums, core LibraryClient.pickUnheard)
+   and offers Play now / Play next / Queue (/api/play by offset) instead of playing at once (public/random-pick.js|css).
+   lib/randompick.test.js (the same choosing and choices as Mallard's; seen failing). Real Lyrion 9.2 in Chromium: the
+   tile opened the dialog, Play next put the album in Lyrion's queue and closed it, Escape closes.
 11. **Plugins phases 3–5.** Context menus, plugin settings, Material-only extras gated on detecting Material.
 12. **Mallard: remove the Mandarin code that is no longer reached.**
 13. **Shelf** (owner request): Mandarin's full-screen record-shop browser of the whole library (spines in 3D, choices

@@ -28,6 +28,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard: albums selected that are all favourites can be removed from Favourites together, as on the web page (item 7).
 - Added - Mallard: the search shows the record labels it finds, as the web page does, each opening its label (item 8).
 - Added - Mallard: mute one room from its volume sheet, the random album radio button on Now playing, Share on a playlist, and a Filter (genre or decade) on the random albums wall, as on the web page (item 9).
+- Changed - Web page: the Random Album tile shows the album it picked, with Play now, Play next and Queue, as Mallard does, instead of playing it at once (item 10).
 
 ## v1.6.71
 
