@@ -15,6 +15,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - The Mallard skin is ready: choose "Mallard" in Lyrion's skin list (Settings → Interface), or open /mallard. The previous Mallard web page moved to /mallard-app while its own screens (Smart Picks, the Shelf, Tags, Dynamic Playlists) come to the skin.
 - Fixed - An artist's Overview on an iPad or phone was empty for any artist with more than one album (the page read the artist's name with the sort button's words on the end).
 - Changed - Apps & radio in the web app is a full screen on every device, with larger words, icons and covers, instead of a narrow card.
+- Fixed - An artist's Albums and Also appears on follow Lyrion's own roles, as Lyrion and Material file them: an album with two album artists is an album of both, and a guest on a few tracks sees it under Also appears on.
 
 ## v1.6.71
 

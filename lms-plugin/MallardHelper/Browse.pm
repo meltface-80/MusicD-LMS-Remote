@@ -28,14 +28,41 @@ sub artistSpellings {
 	return \@out;
 }
 
+# Where Lyrion files one album on an artist's page (item 293, Slim/Menu/BrowseLibrary/Releases.pm): 1 under their Albums,
+# 0 under their other roles (Mallard's "Also appears on"). [roleIds] the artist's roles on it (Lyrion's `albums artist_id:
+# tags:R` role_ids: 1 ARTIST, 5 ALBUMARTIST, 6 TRACKARTIST, 2 COMPOSER…); [otherAlbumArtist] true when someone else is its
+# album artist. Album artist: theirs; an artist (Lyrion's /ARTIST/ also matches TRACKARTIST) with no other album artist:
+# theirs; else an Appearance. A compilation they aren't album artist of stays an Appearance: Mallard has no Compilations
+# heading of its own.
+sub lyrionRole {
+	my ($roleIds, $compilation, $otherAlbumArtist) = @_;
+	my %has = map { ($_ => 1) } grep { /^[0-9]+$/ } split /\s*,\s*/, ($roleIds // '');
+	return 1 if $has{5};
+	return 0 if $compilation;
+	return ($has{1} || $has{6}) && !$otherAlbumArtist ? 1 : 0;
+}
+
 # An artist's albums: [lmsIds] the Lyrion album ids its contributors appear on, each adding its album's main version.
 sub artistAlbums {
-	my ($index, $artist, $lmsIds, $sort) = @_;
+	my ($index, $artist, $lmsIds, $sort, $roles) = @_;
 	$sort = 'year' unless defined $sort && ($sort eq 'year_asc' || $sort eq 'title');
+	$roles = {} unless ref $roles eq 'HASH';
 	my $key = _artistKey($artist);
 	my $norm = Plugins::MallardHelper::Search::normalize($artist);
-	my $isMain = sub { grep { _keyOf($_) eq $key } @{ $_[0]{mainArtists} || [] } };
-	my $isCredited = sub { my $al = shift; (grep { _keyOf($_) eq $key } @{ $al->{artistNames} || [] })
+	# Lyrion's own word first (item 293): [roles] maps a Lyrion album id to 1 when Lyrion files the album under this
+	# artist's Albums (Releases.pm: album artist, or artist with no other album artist), 0 when under their other roles.
+	my $lyrion = sub {
+		my $al = shift;
+		my @ids = map { '' . $_ } grep { defined } ($al->{id}, @{ $al->{partIds} || [] });
+		return 1 if grep { defined $roles->{$_} && $roles->{$_} == 1 } @ids;
+		return (grep { defined $roles->{$_} && $roles->{$_} == 0 } @ids) ? 0 : undef;
+	};
+	my $isMain = sub {
+		my $said = $lyrion->($_[0]);
+		defined $said ? $said == 1 : scalar grep { _keyOf($_) eq $key } @{ $_[0]{mainArtists} || [] };
+	};
+	my $isCredited = sub { my $al = shift; my $said = $lyrion->($al);
+		(defined $said && $said == 0) || (grep { _keyOf($_) eq $key } @{ $al->{artistNames} || [] })
 		|| (length $norm && index(Plugins::MallardHelper::Search::normalize($al->{subtitle} // ''), $norm) >= 0) };
 	my (@primary, %primary, @featured, %featured);   # offsets in the order first set, as a JavaScript Map
 	my $set = sub { my ($list, $has, $rec) = @_; push @$list, $rec->{offset} unless exists $has->{ $rec->{offset} }; $has->{ $rec->{offset} } = $rec };
@@ -192,7 +219,7 @@ sub mergesList {
 
 # For the parity test: an index from bare records.
 sub _index { my $recs = shift; { records => $recs, shown => [ grep { !defined $_->{versionOf} } @$recs ], byId => { map { ("$_->{id}" => $_) } @$recs }, byOffset => { map { ($_->{offset} => $_) } @$recs } } }
-sub _artistAlbums { my ($recs, $artist, $ids, $sort) = @_; artistAlbums(_index($recs), $artist, $ids, $sort) }
+sub _artistAlbums { my ($recs, $artist, $ids, $sort, $roles) = @_; artistAlbums(_index($recs), $artist, $ids, $sort, $roles) }
 sub _artistSpellings { my ($recs, $artist) = @_; artistSpellings(_index($recs), $artist) }
 sub _decades { decades(_index(shift)) }
 sub _byName { my ($recs, $t, $a) = @_; my $r = findRecordByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
