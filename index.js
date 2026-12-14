@@ -2457,7 +2457,7 @@ app.get("/api/home/unplayed", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 96) count = 12;
   try {
     await ensureIndex();
-    const candidates = browse.unplayedPool(index, playsLog.getPlayedTitlesSince(Date.now() - months * 30 * 24 * 60 * 60 * 1000));
+    const heard = playsLog.getPlayedTitlesSince(Date.now() - months * 30 * 24 * 60 * 60 * 1000), candidates = req.query.any ? browse.unplayedPool(index, heard) : browse.lapsedPool(index, playsLog.getPlayedTitlesSince(0), heard);   // item 312: played before, not since; any=1 never played too
     res.json({ albums: browse.draw(candidates.length, count).map((i) => albumOut(candidates[i])), total: candidates.length, months });
   } catch (e) {
     res.status(500).json({ error: e.message });

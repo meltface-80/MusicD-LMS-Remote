@@ -114,9 +114,9 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     fun genreGroups(): GenreGroups = GenreGroups.parse(get("/api/home/genre-groups"))
     fun genreCards(): List<GenreCard> = GenreCard.build(genres(), genreGroups())
 
-    /** Random Album's choice, to be offered (Play now, Play next, Queue): one album not played for six months. */
+    /** Random Album's choice, to be offered (Play now, Play next, Queue): one album not played for six months, never played too (any=1: item 312). */
     fun pickUnheard(): PickedAlbum {
-        val a = get("/api/home/unplayed?months=6&count=1").optJSONArray("albums")?.optJSONObject(0)
+        val a = get("/api/home/unplayed?months=6&count=1&any=1").optJSONArray("albums")?.optJSONObject(0)
             ?: get("/api/random-albums?count=1&fresh=1").optJSONArray("albums")?.optJSONObject(0)
             ?: throw java.io.IOException("No album to offer")
         return PickedAlbum(AlbumSummary.parse(a))
