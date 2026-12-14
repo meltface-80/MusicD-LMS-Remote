@@ -12,7 +12,9 @@ data class Health(val version: String, val connected: Boolean, val lms: String, 
                   /** A server that has MOVED everything into Lyrion and retired (Step 80): it only says where ([movedTo]). */
                   val retired: Boolean = false, val movedTo: String? = null,
                   /** Mallard in Lyrion with no library read yet ([ready] false) and reading it now ([building]; item 243). */
-                  val ready: Boolean = true, val building: Boolean = false) {
+                  val ready: Boolean = true, val building: Boolean = false,
+                  /** Lyrion's own address on its LAN (Mallard in Lyrion 1.6.72): the phone's tracks are the files only on its subnet (HomeSubnet). */
+                  val lan: String? = null) {
     companion object {
         fun parse(j: JSONObject): Health {
             // Every MusicD LMS Remote answers with "paired"; newer ones also name themselves.
@@ -28,7 +30,8 @@ data class Health(val version: String, val connected: Boolean, val lms: String, 
                 retired = j.optBoolean("retired", false),
                 movedTo = if (!j.has("moved_to") || j.isNull("moved_to")) null else j.optString("moved_to").ifEmpty { null },
                 ready = j.optBoolean("ready", true),
-                building = j.optBoolean("building", false)
+                building = j.optBoolean("building", false),
+                lan = if (!j.has("lan") || j.isNull("lan")) null else j.optString("lan").ifEmpty { null }
             )
         }
     }

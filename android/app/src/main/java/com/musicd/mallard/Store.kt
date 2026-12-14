@@ -135,6 +135,18 @@ object Store {
     /** Away from home over Mallard's own Tailscale, and its engine forwarding (Away.kt): then the server is at 127.0.0.1. */
     @Volatile var awayVia: Boolean = false
 
+    /** Lyrion's own LAN address, as it last said it (/api/status `lan`): the subnet the phone's tracks are the files on. */
+    fun serverLan(context: Context): String? = prefs(context).getString("server_lan", null)
+    fun setServerLan(context: Context, address: String?) {
+        if (address != null && address != serverLan(context)) prefs(context).edit().putString("server_lan", address).apply()
+    }
+
+    /**
+     * The phone's tracks come as Opus (with Opus chosen): off the server's own subnet, whatever the way there (HomeSubnet,
+     * owner 14 Dec). Set by every look at the network (Away.kt); Opus until the first look says otherwise.
+     */
+    @Volatile var transcode: Boolean = true
+
     /** The address the app talks to the server on now: through the phone's Tailscale away, the saved one at home. */
     fun active(context: Context): ServerAddress? = server(context)?.let { if (awayVia) PhoneTailscale.AWAY else it }
 
