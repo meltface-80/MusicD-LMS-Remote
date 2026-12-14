@@ -7,7 +7,7 @@ package Plugins::MallardHelper::ApiBrowse;
 #   GET /mallard/api/filters/genres           Lyrion's genres with their album counts, biggest first (kept 5 minutes)
 #   GET /mallard/api/filters/decades          the decades, newest first
 #   GET /mallard/api/filters/tags, /mallard/api/home/genre-groups   the server's empty answers
-#   GET /mallard/api/home/unplayed            albums not played in [months]
+#   GET /mallard/api/home/unplayed            albums played before, not in [months] (item 312); any=1: never played too
 #   GET /mallard/api/random-albums            lib/randomalbums.js: today's set (kept in the store's home-picks, as the
 #                                             server keeps it), or a genre's or a decade's draw
 #   GET /mallard/api/home/history             Home's "Recently played"
@@ -136,8 +136,11 @@ sub _unplayed {
 	my $count = _int($q->{count}); $count = 12 if !defined $count || $count <= 0 || $count > 96;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays($ix), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
-		my $pool = _home(Plugins::MallardHelper::Browse::unplayedPool($ix, $heard));
+		my $plays = _plays($ix);
+		my $heard = Plugins::MallardHelper::Views::playedTitlesSince($plays, time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
+		# Home's row and its wall: played before, not since (item 312); `any` (Random Album) also takes the never played
+		my $pool = _home(_one($q->{any}) ? Plugins::MallardHelper::Browse::unplayedPool($ix, $heard)
+			: Plugins::MallardHelper::Browse::lapsedPool($ix, Plugins::MallardHelper::Views::playedTitlesSince($plays, 0), $heard));
 		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, months => $months });
 	});
 }

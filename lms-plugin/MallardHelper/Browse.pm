@@ -109,6 +109,14 @@ sub unplayedPool {
 	return [ grep { my $t = lc($_->{title} // ''); $t =~ s/^\s+|\s+$//g; !(length $t && $heard->{$t}) } @{ _shown($index) } ];
 }
 
+# Home's "Not played in 6 months" (owner, 14 Dec, item 312: "this should only start to show albums that were played more than
+# 6 months ago using the LMS play history data"): the shown albums whose title is among [played] (every title the play history
+# holds, Lyrion's own counts with it: LyrionHistory.pm) and not among [heard] (those played lately). A new library shows none.
+sub lapsedPool {
+	my ($index, $played, $heard) = @_;
+	return [ grep { my $t = lc($_->{title} // ''); $t =~ s/^\s+|\s+$//g; length $t && $played->{$t} && !$heard->{$t} } @{ _shown($index) } ];
+}
+
 # [n] distinct places of [len], drawn at random.
 sub draw {
 	my ($len, $n) = @_;
@@ -226,5 +234,6 @@ sub _byName { my ($recs, $t, $a) = @_; my $r = findRecordByName(_index($recs), $
 sub _albumByName { my ($recs, $t, $a) = @_; my $r = findAlbumByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
 sub _history { my ($recs, $rows, $count, $now) = @_; [ map { $_->{offset} } @{ history(_index($recs), $rows, $count, $now) } ] }
 sub _unplayed { my ($recs, $titles) = @_; [ map { $_->{offset} } @{ unplayedPool(_index($recs), { map { ($_ => 1) } @$titles }) } ] }
+sub _lapsed { my ($recs, $played, $heard) = @_; [ map { $_->{offset} } @{ lapsedPool(_index($recs), { map { ($_ => 1) } @$played }, { map { ($_ => 1) } @$heard }) } ] }
 
 1;

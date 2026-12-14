@@ -58,7 +58,7 @@
     await new Promise(r => setTimeout(r, 2000));
     let album = null;
     try {
-      album = await firstOf("/api/home/unplayed?months=6&count=1") || await firstOf("/api/random-albums?count=1&fresh=1");
+      album = await firstOf("/api/home/unplayed?months=6&count=1&any=1") || await firstOf("/api/random-albums?count=1&fresh=1");
       if (!album) toast("No album to offer", "error");
     } catch (e) {
       toast(e.message || "Could not choose an album", "error");

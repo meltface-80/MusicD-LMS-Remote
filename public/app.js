@@ -333,7 +333,7 @@ window.__qualityBadge = function (a) {
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew" || id === "timemachine";
+  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "unplayed" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew" || id === "timemachine";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {
@@ -503,8 +503,8 @@ window.__qualityBadge = function (a) {
       frag.appendChild(tile);
     }
     if (today) { today.innerHTML = ""; today.appendChild(frag); }
-    if (!albums.length) { homeUnplayed.innerHTML = '<div class="home-carousel-empty">Nothing here yet — play some music and check back.</div>'; return; }
-    for (const a of albums) homeUnplayed.appendChild(homeTile(a));
+    const sec = homeUnplayed.closest(".home-section"); if (!albums.length) { homeUnplayed.innerHTML = ""; if (sec) sec.classList.add("hidden"); return; }   // played before, not lately (item 312): none, no row
+    for (const a of albums) homeUnplayed.appendChild(homeTile(a)); if (sec && homeRowOn("unplayed")) sec.classList.remove("hidden");
   }
 
   async function loadHomeUnplayed() {

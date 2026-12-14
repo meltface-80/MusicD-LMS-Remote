@@ -27,6 +27,7 @@ Update the plugin from Settings → System (or Lyrion's plugin list), and the ap
 - Away from home, tracks always come as Opus at your bitrate (also over a VPN or someone else's Wi-Fi), and tracks the phone already holds play from its cache.
 - An artist's Albums and Also appears on follow Lyrion's roles; More on Qobuz / TIDAL leaves out albums you have, and a long press says "I have this album".
 - Apps & radio on the web page is a full screen; the Random Album tile offers the album it picked; Mallard gains mute per room, Share on a playlist, label search results and a Filter on the random wall.
+- **Not played in 6 months** lists only albums you played before and not in the last six months, from Lyrion's play history and Mallard's; a new install has none, so the row stays hidden until there are some. Random Album still picks from albums never played.
 
 ### What's fixed
 
@@ -40,6 +41,7 @@ Update the plugin from Settings → System (or Lyrion's plugin list), and the ap
 
 - Added - Audio Time-Machine's row on Home, the Dynamic Playlists screen's Lyrion mixes, mute per room, Share on a playlist, labels in search, a Filter on the random wall, and removing several favourites at once.
 - Changed - This phone is one zone at home and away; away, tracks come as Opus (or from the phone's cache) whatever the network.
+- Changed - Not played in 6 months lists only albums played before and not lately, hidden while there are none.
 - Fixed - A Play or Pause from another remote while changing networks; Qobuz's settings page fits the screen and never opens blank.
 ## v1.6.71
 

@@ -2005,6 +2005,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Web home-timemachine.js, Mallard HomeTimeMachine.kt + core TimeMachine.kt (the same words: lib/timemachine.test.js,
      TimeMachineTest). timemachine.t (26); a real Lyrion with Audio Time-Machine 0.0.4: 2000s Radio queued 24 tracks and lit,
      On This Day (nothing dated today in the sandbox's library) said so, Stop ended it.
+312. **Not played in 6 months shows albums never played** (owner, 14 Dec: "For a new install of Lyrion (like me) I should not
+     see anything as I have no LMS play history. This should only start to show albums that were played more than 6 months
+     ago using the LMS play history data. For new users it's hidden until/unless they have albums listened to more than 6
+     months ago."). The row took every album not played lately, so a new install's whole library sat there. Done (in dev):
+     the row and its wall are albums PLAYED BEFORE (Lyrion's own history and Mallard's log, LyrionHistory::plays) and not in
+     the six months since (Browse.pm lapsedPool = lib/browse.js, held by lib/plugin-parity.test.js: no history, nothing);
+     with none the row is hidden on the web page (app.js renderHomeUnplayed, rowHidesWhenEmpty) as it already was in
+     Mallard. Random Album still takes a never-played album: it asks `any=1` (random-pick.js, core LibraryClient.pickUnheard).
+     A real Lyrion: a fresh history answered none and the web page hid the row; an album whose Lyrion plays were a year old
+     was listed, and none once played yesterday; `any=1` still picked one.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh
