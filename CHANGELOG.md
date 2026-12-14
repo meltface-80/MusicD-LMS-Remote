@@ -25,6 +25,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - The plugin now reads each album's MusicBrainz release id from Lyrion's database (Lyrion's albums query never gave it), so release dates, Cover Art Archive covers, MusicBrainz labels and Fresh Releases' matching work for tagged albums.
 - Added - On the very first start, while the plugin reads the library, the web page and Mallard's Home say so ("Lyrion has just started Mallard…") until screens can fill (item 243).
 - Fixed - Two copies of one album filed under different titles (MusicBrainz says they are one release group) are one tile with two versions (item 121).
+- Added - Mallard: albums selected that are all favourites can be removed from Favourites together, as on the web page (item 7).
 
 ## v1.6.71
 
