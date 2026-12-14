@@ -111,6 +111,7 @@ internal fun handOver(nav: NavHostController, what: String, arg: String?) {
             else nav.navigate(ShellRoute.phoneAlbum(arg, NativeShell.zone))
         what == "now-playing" && !arg.isNullOrEmpty() -> nav.navigate(ShellRoute.nowPlaying(arg)) { launchSingleTop = true }   // the phone's own music (item 173)
         what == "search-from" -> { SearchKept.reset(""); SearchKept.first = arg; nav.navigate(ShellRoute.search("", NativeShell.zone)) }   // a plugin's Search row (item 55)
+        what == "wallfilter" && !arg.isNullOrEmpty() -> nav.navigate(ShellRoute.wall("genre", NativeShell.zone, arg))   // the random wall's Filter (item 9): a genre's or a decade's
         what == "label" && !arg.isNullOrEmpty() -> nav.navigate(com.musicd.mallard.client.CollectionRoute.label(arg, NativeShell.zone))   // a search's label (item 8): over it, Back returns
         what == "tag" && !arg.isNullOrEmpty() -> nav.navigate(com.musicd.mallard.client.CollectionRoute.tag(arg, NativeShell.zone))   // a tag pill (item 165): over the page, Back returns
         what == "library-view" && arg != null -> nav.navigate(ShellRoute.library(arg, NativeShell.prefs.orEmpty(), NativeShell.zone))   // a bookmark on Home (item 183)

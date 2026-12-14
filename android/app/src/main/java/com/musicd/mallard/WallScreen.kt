@@ -70,6 +70,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
     // Music on device's view (its Focus and Sort), kept on this phone as the page keeps its own.
     var local by remember { mutableStateOf(LocalView.parse(null)) }
     var focusOpen by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     // The app's own walls: their albums aren't the server's to play as a batch, so nothing is selected on them.
     val own = kind == "phone" || kind == "downloads"
@@ -131,6 +132,10 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
         if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks, client = client())
         else if (kind == "phone") LibraryPills(local.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true })
         else Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The random wall's Filter (item 9, the page's #filter-toggle): a genre's or a decade's random albums.
+            if (kind == "random" || kind == "genre") FilledIconButton(onClick = { filterOpen = true }, colors = barDisc(), modifier = Modifier.size(40.dp)) {
+                Icon(painterResource(R.drawable.tn_filter), contentDescription = "Filter", modifier = Modifier.size(19.dp))
+            }
             if (kind == "random" || kind == "genre") FilledIconButton(onClick = { wall.loaded = false; load(refresh = true) }, enabled = wall.loaded, colors = barDisc(),
                 modifier = Modifier.parity("wall.reshuffle", Contract.label("wall.reshuffle")).size(40.dp)) {
                 Icon(painterResource(R.drawable.tn_reshuffle), contentDescription = null, modifier = Modifier.size(20.dp))
@@ -142,6 +147,13 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })
             else TouchNav("", onTap = onNav)
         }
+        if (filterOpen) RandomFilterSheet(client, if (kind == "genre") filter else null, onPick = { f ->
+            filterOpen = false
+            when {
+                f == null -> if (kind == "genre") onBack()
+                f != filter -> onPage("wallfilter", WallFilter.routeQuery(f))
+            }
+        }, onClose = { filterOpen = false })
         if (focusOpen) LocalFocusSheet(local, wall.albums.toList(), onChange = ::changeLocal, onClose = { focusOpen = false })
         // A sort chosen closes the sheet; the one on, tapped again, reverses in place (Random reshuffles and closes), as the page's.
         if (sortOpen) LocalSortSheet(local, onChoose = { id -> val same = id == local.sort; val v = local.choose(id); changeLocal(v); if (!same || !v.sortOption.hasDir) sortOpen = false }, onClose = { sortOpen = false })

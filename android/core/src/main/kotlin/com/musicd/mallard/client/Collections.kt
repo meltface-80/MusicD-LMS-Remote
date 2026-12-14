@@ -138,6 +138,31 @@ fun ServerClient.playLivePlaylist(id: String, zoneId: String, kind: String, max:
 fun ServerClient.deleteLivePlaylist(id: String) { post("/api/live-playlists/delete", JSONObject().put("id", id)) }
 
 /** A shared playlist (its MDRP1 text, or a .musicd file's) read against this library: what matched, what didn't. */
+/**
+ * A stored playlist made into a share (/api/share/encode, item 9; the page's __sharePlaylist): the MDRP1 text, how many
+ * tracks it carries, and what was left out — [warnings] in the page's words (openShareSheet).
+ */
+data class ShareOut(val blob: String, val tracks: Int, val truncated: Boolean, val skipped: Int, val bytes: Int) {
+    fun warnings(): List<String> {
+        val out = ArrayList<String>()
+        if (truncated) out += "This playlist is longer than one share can carry — the end was left out."
+        if (skipped > 0) out += "$skipped entr" + (if (skipped == 1) "y" else "ies") + " had no title and were left out."
+        if (bytes > 40000) out += "This is " + Math.round(bytes / 1024.0) + " KB — too big to paste reliably."
+        return out
+    }
+
+    /** What goes with the text: the count, then the page's note on what a share is. */
+    fun said(): String = "$tracks track" + (if (tracks == 1) "" else "s") + ". This describes the music, not the music itself. Whoever imports it gets whatever their own library can match."
+
+    companion object {
+        fun parse(j: JSONObject) = ShareOut(j.optString("blob", ""), j.optInt("track_count", 0), j.optBoolean("truncated", false), j.optInt("skipped", 0), j.optInt("bytes", 0))
+    }
+}
+
+/** The server reads the playlist itself ([id]): it has the album, track number and length a drawn row hasn't. */
+fun ServerClient.shareEncode(name: String, id: String): ShareOut =
+    ShareOut.parse(post("/api/share/encode", JSONObject().put("name", name).put("playlist_id", id), 60_000))
+
 fun ServerClient.readShare(blob: String): ShareImport = ShareImport.parse(post("/api/share/import", JSONObject().put("blob", blob), 60_000))
 /** What matched, saved as a stored playlist called [name]: the answer's added, created and skipped. */
 fun ServerClient.saveShare(name: String, items: JSONArray): JSONObject =

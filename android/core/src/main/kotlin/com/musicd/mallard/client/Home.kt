@@ -65,6 +65,8 @@ data class SmartPicks(val day: String, val enabled: Boolean, val serviceReady: B
 data class Genre(val title: String, val subtitle: String, val count: Int) {
     companion object {
         fun list(j: JSONObject): List<Genre> = j.optJSONArray("genres").each { Genre(it.optString("title", ""), it.optString("subtitle", ""), it.optInt("count", 0)) }
+        /** The decades (/api/filters/decades), newest first: "1990s" over "9 albums" (item 9, the random wall's filter). */
+        fun decades(j: JSONObject): List<Genre> = j.optJSONArray("decades").each { Genre(it.optString("title", ""), it.optString("subtitle", ""), 0) }.filter { it.title.isNotEmpty() }
     }
 }
 
