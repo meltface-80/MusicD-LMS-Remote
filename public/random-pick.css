@@ -1,0 +1,42 @@
+/* Random Album: the album chosen, and three choices (bug-list item 10; Mandarin's .random-pick-box, as Mallard's
+   RandomPickDialog). The confirm dialog's box and buttons, the cover, title and artist above choices that stack on a phone. */
+.random-pick-box {
+  position: relative;
+  max-width: 360px; padding-top: 18px; text-align: center;
+  /* Never taller than the screen: a phone held sideways would run the box off both ends. */
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain;
+}
+.random-pick-close {
+  position: absolute; top: 10px; right: 10px;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--text-dim); cursor: pointer;
+}
+.random-pick-close:hover { color: var(--text); }
+.random-pick-art {
+  position: relative; width: 62%; width: min(62%, 30vh); width: min(62%, 30dvh);
+  margin: 6px auto 14px; aspect-ratio: 1 / 1;
+  border-radius: 8px; overflow: hidden;
+  background: var(--bg-elev-2);
+  box-shadow: 0 6px 20px rgba(0,0,0,.35);
+}
+.random-pick-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.random-pick-art.no-image::after {
+  content: "♪";
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px; color: var(--text-faint);
+}
+.random-pick-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.random-pick-artist { margin: 4px 0 16px; font-size: 14px; color: var(--text-dim); overflow-wrap: anywhere; }
+.random-pick-actions { display: flex; flex-direction: column; gap: 8px; }
+.random-pick-actions .confirm-btn { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.random-pick-actions .confirm-btn:disabled { opacity: .6; cursor: default; }
+.random-pick-icon { flex: 0 0 auto; }
+/* A phone held sideways: the choices beside one another, not stacked. */
+@media (max-height: 500px) {
+  .random-pick-actions { flex-direction: row; }
+  .random-pick-actions .confirm-btn { flex: 1 1 0; }
+  .random-pick-artist { margin-bottom: 10px; }
+}
