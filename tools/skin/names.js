@@ -20,8 +20,8 @@
  */
 
 /**
- * The renames for a skin folder [dir] (lower case, e.g. "xmallard": Lyrion leaves a skin whose name starts with "x" out
- * of its list, which keeps it hidden while it is built). Applied in order.
+ * The renames for a skin folder [dir] (lower case, "mallard"; a name starting with "x" would be left out of Lyrion's skin
+ * list, which kept it hidden while it was built). Applied in order.
  * @param {string} dir @returns {Rule[]}
  */
 function rules(dir) {

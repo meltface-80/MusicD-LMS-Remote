@@ -11,7 +11,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui, interactive-widget=resizes-content">
   <link href="html/font/font.css?r=202512" rel="stylesheet">
-  <link href="html/css/lib.min.css?r=6.5.2-5de67ebb" rel="stylesheet">
+  <link href="html/css/lib.min.css?r=6.5.2-e5f2b45a" rel="stylesheet">
   [% PERL %]
   my $version=Plugins::MallardHelper::Skin::Plugin->getPluginVersion();
   my $windowTitle=Plugins::MallardHelper::Skin::Plugin->getWindowTitle();
@@ -59,8 +59,8 @@
   print("  <meta name=\"apple-mobile-web-app-title\" content=\"${windowTitle}\">\n");
   print("  <meta name=\"application-name\" content=\"${windowTitle}\">\n");
   print("  <meta name=\"theme-color\" content=\"#${themeColor}\">\n");
-  print("  <link href=\"/xmallard/customcss/mobile\" rel=\"stylesheet\" id=\"customcss\">\n");
-  print("  <link href=\"/xmallard/material.webmanifest?themeColor=${themeColor}\" rel=\"manifest\">\n");
+  print("  <link href=\"/mallard/customcss/mobile\" rel=\"stylesheet\" id=\"customcss\">\n");
+  print("  <link href=\"/mallard/material.webmanifest?themeColor=${themeColor}\" rel=\"manifest\">\n");
   print("  <link href=\"html/images/icon.png\" rel=\"icon shortcut\" type=\"image/png\" sizes=\"512x512\">\n");
   if ($mobile == 0) {
     print("  <link href=\"html/images/icon-80.png\" rel=\"icon shortcut\" type=\"image/png\" sizes=\"80x80\">\n");
@@ -220,7 +220,7 @@
   print("const LMS_3RDPARTY_HOME_EXTRA=$homeExtra;");
   print("</script>\n");
   [% END %]
-  <script src="html/js/material.min.js?r=6.5.2-5de67ebb"></script>
+  <script src="html/js/material.min.js?r=6.5.2-e5f2b45a"></script>
   [% PERL %]
   my $ua=$stash->get("userAgent");
   my $query=$stash->get("url_query");
@@ -233,14 +233,14 @@
     print("  <script src=\"$js\"></script>");
   }
   [% END %]
-  <script src="xmallard/custom.js"></script>
+  <script src="mallard/custom.js"></script>
   <script type="text/javascript">
    function loadOtherFiles() {
      var script = document.createElement("script");
-     script.src = "html/js/material-deferred.min.js?r=6.5.2-5de67ebb";
+     script.src = "html/js/material-deferred.min.js?r=6.5.2-e5f2b45a";
      document.body.appendChild(script);
      var link = document.createElement("link");
-     link.href = "html/css/lib-deferred.min.css?r=6.5.2-5de67ebb";
+     link.href = "html/css/lib-deferred.min.css?r=6.5.2-e5f2b45a";
      link.rel = "stylesheet";
      document.body.appendChild(link);
    }

@@ -74,17 +74,17 @@ my $MINI_URL_PARSER_RE = qr{^mini$}i;
 my $NOW_PLAYING_URL_PARSER_RE = qr{^now-playing$}i;
 my $NOW_PLAYING_ONLY_URL_PARSER_RE = qr{^np-only$}i;
 my $MOBILE_URL_PARSER_RE = qr{^mobile$}i;
-my $SVG_URL_PARSER_RE = qr{xmallard/svg/([a-z0-9-]+)}i;
-my $CSS_URL_PARSER_RE = qr{xmallard/customcss/([a-z0-9-]+)}i;
-my $JS_URL_PARSER_RE = qr{xmallard/custom.js}i;
-my $OTHER_JS_URL_PARSER_RE = qr{xmallard/customjs/([a-z0-9-]+)}i;
-my $ACTIONS_URL_PARSER_RE = qr{xmallard/customactions\.json}i;
-my $MAIFEST_URL_PARSER_RE = qr{xmallard/material\.webmanifest}i;
-my $USER_THEME_URL_PARSER_RE = qr{xmallard/usertheme/.+}i;
-my $USER_COLOR_URL_PARSER_RE = qr{xmallard/usercolor/.+}i;
-my $BACKDROP_URL_PARSER_RE = qr{xmallard/backdrops/.+}i;
-my $GENRE_URL_PARSER_RE = qr{xmallard/genres/.+}i;
-my $PLAYLIST_URL_PARSER_RE = qr{xmallard/playlists/.+}i;
+my $SVG_URL_PARSER_RE = qr{mallard/svg/([a-z0-9-]+)}i;
+my $CSS_URL_PARSER_RE = qr{mallard/customcss/([a-z0-9-]+)}i;
+my $JS_URL_PARSER_RE = qr{mallard/custom.js}i;
+my $OTHER_JS_URL_PARSER_RE = qr{mallard/customjs/([a-z0-9-]+)}i;
+my $ACTIONS_URL_PARSER_RE = qr{mallard/customactions\.json}i;
+my $MAIFEST_URL_PARSER_RE = qr{mallard/material\.webmanifest}i;
+my $USER_THEME_URL_PARSER_RE = qr{mallard/usertheme/.+}i;
+my $USER_COLOR_URL_PARSER_RE = qr{mallard/usercolor/.+}i;
+my $BACKDROP_URL_PARSER_RE = qr{mallard/backdrops/.+}i;
+my $GENRE_URL_PARSER_RE = qr{mallard/genres/.+}i;
+my $PLAYLIST_URL_PARSER_RE = qr{mallard/playlists/.+}i;
 
 my $DEFAULT_COMPOSER_GENRES = string('PLUGIN_MALLARD_SKIN_DEFAULT_COMPOSER_GENRES');
 my $DEFAULT_CONDUCTOR_GENRES = string('PLUGIN_MALLARD_SKIN_DEFAULT_CONDUCTOR_GENRES');
@@ -433,7 +433,7 @@ sub initCLI {
 }
 
 sub initTranslationList() {
-    my $dir = dirname(__FILE__) . "/../HTML/xmallard/html/lang/";
+    my $dir = dirname(__FILE__) . "/../HTML/mallard/html/lang/";
 
     opendir(DIR, $dir);
     my @files = grep(/\.json$/,readdir(DIR));
@@ -450,7 +450,7 @@ sub initTranslationList() {
 }
 
 sub initRoleList() {
-    my $dir = dirname(__FILE__) . "/../HTML/xmallard/html/images/";
+    my $dir = dirname(__FILE__) . "/../HTML/mallard/html/images/";
 
     opendir(DIR, $dir);
     my @paths = grep(/\.svg$/,readdir(DIR));
@@ -499,7 +499,7 @@ sub initOthers {
 
     $windowTitle = $prefs->get('windowTitle');
     if (!$windowTitle || $windowTitle eq '') {
-        $windowTitle = 'Lyrion Music Server';
+        $windowTitle = 'Mallard';
     }
 
     my @parts = split /\./, $::VERSION;
@@ -1423,7 +1423,7 @@ sub _cliCommand {
         my @variants=('light', 'dark');
         if ($platform) {
             foreach my $variant (@{variants}) {
-                my $path = dirname(__FILE__) . "/../HTML/xmallard/html/css/themes/" . $platform . "/" . $variant;
+                my $path = dirname(__FILE__) . "/../HTML/mallard/html/css/themes/" . $platform . "/" . $variant;
                 if (-d $path) {
                     opendir DIR, $path;
                     my @items = readdir(DIR);
@@ -1977,7 +1977,7 @@ sub _cliCommand {
                 $request->addResultLoop('item_loop', $cnt, 'addAction', 'go');
                 $request->addResultLoop('item_loop', $cnt, 'type', 'redirect');
                 $request->addResultLoop('item_loop', $cnt, 'text', 'TuneIn');
-                $request->addResultLoop('item_loop', $cnt, 'svg', '/xmallard/svg/tunein');
+                $request->addResultLoop('item_loop', $cnt, 'svg', '/mallard/svg/tunein');
                 $request->addResultLoop('item_loop', $cnt, 'mskcategory', 'radio');
                 my $actions = { go => { cmd => [ 'radios' ], params => { menu => 'radio' } } };
                 $request->addResultLoop('item_loop', $cnt, 'actions', $actions);
@@ -2907,14 +2907,14 @@ sub _svgHandler {
     my $request = $response->request;
     my $dir = dirname(__FILE__);
     my $svgName = basename($request->uri->path);
-    my $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . ".svg";
+    my $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . ".svg";
     my $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . ".svg";
     my $colour = "#f00";
     my $colour2 = "#";
 
     if ((! -e $filePath) && (! -e $altFilePath)) {
         $svgName = lc $svgName;
-        $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . ".svg";
+        $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . ".svg";
         $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . ".svg";
     }
     # If this is for a release type then fallback to release.svg if it does not exist
@@ -2926,7 +2926,7 @@ sub _svgHandler {
             my $newSvgName = "release-" . $type;
             if ($newSvgName ne $svgName) {
                 $svgName = $newSvgName;
-                $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . ".svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . ".svg";
                 $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . ".svg";
             }
 
@@ -2935,29 +2935,29 @@ sub _svgHandler {
                 my $end = substr($svgName, -1);
                 if ($end eq "s") {
                     $svgName = substr($svgName, 0, -1);
-                    $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . ".svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . ".svg";
                     $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . ".svg";
                 }
             }
             if ((! -e $filePath) && (! -e $altFilePath)) {
                 if (rindex($svgName, "release-live")==0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-live.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-live.svg";
                 } elsif (rindex($svgName, "release-studio")==0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-studio.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-studio.svg";
                 } elsif (rindex($svgName, "release-remix")==0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-remix.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-remix.svg";
                 } elsif (rindex($svgName, "composer")>0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-composer.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-composer.svg";
                 } elsif (rindex($svgName, "conductor")>0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-conductor.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-conductor.svg";
                 } elsif ((rindex($svgName, "orchestra")>0) || (rindex($svgName, "appearanceband")>0)) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-orchestra.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-orchestra.svg";
                 } elsif (rindex($svgName, "appearance")>0) {
-                    $filePath = $dir . "/../HTML/xmallard/html/images/release-appearance.svg";
+                    $filePath = $dir . "/../HTML/mallard/html/images/release-appearance.svg";
                 }
             }
             if ((! -e $filePath) && (! -e $altFilePath)) {
-                $filePath = $dir . "/../HTML/xmallard/html/images/release.svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/release.svg";
             }
         }
     }
@@ -2992,14 +2992,14 @@ sub _svgHandler {
                         }
                     }
                 }
-                $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . ".svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . ".svg";
                 $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . ".svg";
             }
             my $lookFor = $useRoleName==1 ? $roleName : $svgName;
             if ((! -e $filePath) && (! -e $altFilePath)) {
                 foreach my $k (keys %ROLE_ICON_MAP) {
                     if (rindex($lookFor, $k)>=0) {
-                        $filePath = $dir . "/../HTML/xmallard/html/images/role-" . $ROLE_ICON_MAP{$k} . ".svg";
+                        $filePath = $dir . "/../HTML/mallard/html/images/role-" . $ROLE_ICON_MAP{$k} . ".svg";
                         $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/role-" . $ROLE_ICON_MAP{$k} . ".svg";
                         last;
                     }
@@ -3008,14 +3008,14 @@ sub _svgHandler {
             if ((! -e $filePath) && (! -e $altFilePath)) {
                 foreach my $role (@listOfRoles) {
                     if (rindex($lookFor, $role)>=0) {
-                        $filePath = $dir . "/../HTML/xmallard/html/images/role-" . $role . ".svg";
+                        $filePath = $dir . "/../HTML/mallard/html/images/role-" . $role . ".svg";
                         $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/role-" . $role . ".svg";
                         last;
                     }
                 }
             }
             if ((! -e $filePath) && (! -e $altFilePath)) {
-                $filePath = $dir . "/../HTML/xmallard/html/images/artist.svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/artist.svg";
             }
         }
     }
@@ -3024,11 +3024,11 @@ sub _svgHandler {
         if ((! -e $filePath) && (! -e $altFilePath)) {
             my $end = substr($svgName, -1);
             if ($end ne "s") {
-                $filePath = $dir . "/../HTML/xmallard/html/images/" . $svgName . "s.svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/" . $svgName . "s.svg";
                 $altFilePath = Slim::Utils::Prefs::dir() . "/mallard-skin/images/" . $svgName . "s.svg";
             }
             if ((! -e $filePath) && (! -e $altFilePath)) {
-                $filePath = $dir . "/../HTML/xmallard/html/images/dice-multiple.svg";
+                $filePath = $dir . "/../HTML/mallard/html/images/dice-multiple.svg";
             }
         }
     }
@@ -3052,10 +3052,10 @@ sub _svgHandler {
     # Check for plugin icon...
     if (! -e $filePath) {
         my $skin = $serverprefs->get('skin');
-        my $path = substr $request->uri->path, 14; # remove /xmallard/svg/
-        # Plugin images from 'Extra's might have '/xmallard/html/images/' prefix
+        (my $path = $request->uri->path) =~ s{^/[^/]+/svg/}{}; # remove /mallard/svg/
+        # Plugin images from 'Extra's might have '/mallard/html/images/' prefix
         # if so we need to remove this
-        $path=~ s/material\/html\/images\///g;
+        $path=~ s/(?:material|mallard)\/html\/images\///g;
         main::DEBUGLOG && $log->debug("Looking for: " . $path);
         $filePath = $skinMgr->fixHttpPath($skin, $path);
     }
@@ -3141,9 +3141,9 @@ sub _customCssHandler {
     if ('msk--' eq substr($fileName, 0, 5)) {
         my $dir = dirname(__FILE__);
         $fileName = substr($fileName, 5);
-        $filePath = $dir . "/../HTML/xmallard/html/css/other/" . $fileName . ".min.css";
+        $filePath = $dir . "/../HTML/mallard/html/css/other/" . $fileName . ".min.css";
         if (! -e $filePath) {
-            $filePath = $dir . "/../HTML/xmallard/html/css/other/" . $fileName . ".css";
+            $filePath = $dir . "/../HTML/mallard/html/css/other/" . $fileName . ".css";
         }
     } else {
         $filePath = Slim::Utils::Prefs::dir() . "/mallard-skin/css/" . $fileName . ".css";
@@ -3177,9 +3177,9 @@ sub _customJsHandler{
     } elsif ('msk--' eq substr($fileName, 0, 5)) {
         my $dir = dirname(__FILE__);
         $fileName = substr($fileName, 5);
-        $filePath = $dir . "/../HTML/xmallard/html/js/other/" . $fileName . ".min.js";
+        $filePath = $dir . "/../HTML/mallard/html/js/other/" . $fileName . ".min.js";
         if (! -e $filePath) {
-            $filePath = $dir . "/../HTML/xmallard/html/js/other/" . $fileName . ".js";
+            $filePath = $dir . "/../HTML/mallard/html/js/other/" . $fileName . ".js";
         }
     } else {
         $filePath = Slim::Utils::Prefs::dir() . "/mallard-skin/js/" . $fileName . ".js";
@@ -3231,7 +3231,7 @@ sub _manifestHandler {
 
     my $request = $response->request;
     my $ua = $request->header('user-agent');
-    my $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/material.webmanifest";
+    my $filePath = dirname(__FILE__) . "/../HTML/mallard/html/material.webmanifest";
     my $manifest = read_file($filePath);
     my $query = $request->uri()->query();
     my $iOS = index($ua, 'iPad') != -1 || index($ua, 'iPhone') != -1 || index($ua, 'SafariViewService') != -1 || index($ua, 'MobileSafari') != -1 || (index($ua, 'Macintosh') != -1 && index($ua, '(KHTML, like Gecko) Version') != -1);
@@ -3242,7 +3242,7 @@ sub _manifestHandler {
         my $queryPos = index($referer, '?');
         if ($queryPos !=-1) {
             my $query = substr($referer, $queryPos);
-            $manifest =~ s/\"start_url\": \"\/material\"/\"start_url\": \"\/material\/$query\"/g;
+            $manifest =~ s/\"start_url\": \"\/mallard\"/\"start_url\": \"\/mallard\/$query\"/g;
         }
     }
 
@@ -3308,9 +3308,9 @@ sub _userThemeHandler {
     $response->code(RC_OK);
     if (! -e $filePath) {
         # Not found, fallback to a default one...
-        $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/css/themes/" . ($dark == 1 ? "dark" : "light") . ".css";
+        $filePath = dirname(__FILE__) . "/../HTML/mallard/html/css/themes/" . ($dark == 1 ? "dark" : "light") . ".css";
         if (! -e $filePath) {
-            $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/css/themes/" . ($dark == 1 ? "dark" : "light") . ".min.css";
+            $filePath = dirname(__FILE__) . "/../HTML/mallard/html/css/themes/" . ($dark == 1 ? "dark" : "light") . ".min.css";
         }
     }
     $response->code(RC_OK);
@@ -3326,9 +3326,9 @@ sub _userColorHandler {
     $response->code(RC_OK);
     if (! -e $filePath) {
         # Not found, fallback to a default one...
-        $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/css/colors/blue.css";
+        $filePath = dirname(__FILE__) . "/../HTML/mallard/html/css/colors/blue.css";
         if (! -e $filePath) {
-            $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/css/colors/blue.min.css";
+            $filePath = dirname(__FILE__) . "/../HTML/mallard/html/css/colors/blue.min.css";
         }
     }
     $response->code(RC_OK);
@@ -3344,7 +3344,7 @@ sub _backdropHandler {
     my $filePath = Slim::Utils::Prefs::dir() . "/mallard-skin/backdrops/" . $fileName;
     my $user = 0;
     if (! -e $filePath) {
-        $filePath = dirname(__FILE__) . "/../HTML/xmallard/html/backdrops/" . $fileName;
+        $filePath = dirname(__FILE__) . "/../HTML/mallard/html/backdrops/" . $fileName;
         $user = 1;
     }
     $response->code(RC_OK);
@@ -3376,7 +3376,7 @@ sub _sendFallbackImage {
         my $placeholder = $filePath . ".missing";
         File::Slurp::write_file($placeholder, { err_mode => 'carp' }, '' ) unless -f $placeholder;
     }
-    my $fileNotFoundPath = dirname(__FILE__) . "/../HTML/xmallard/html/images/" . $notfound . ".png";
+    my $fileNotFoundPath = dirname(__FILE__) . "/../HTML/mallard/html/images/" . $notfound . ".png";
     Slim::Web::HTTP::sendStreamingFile( $httpClient, $response, "image/png", $fileNotFoundPath, '', 'noAttachment' );
 }
 

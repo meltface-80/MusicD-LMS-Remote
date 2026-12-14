@@ -286,8 +286,10 @@ tags, no automatic releases, no cluttered history.
 ## The Mallard skin (item 298)
 
 - Owner, 14 Dec: a Lyrion skin with MATERIAL'S functions and MALLARD'S look, Lyrion the only data and playback state (no
-  store of its own). It is Mallard: inside the Mallard plugin, named "Mallard" in Lyrion's skin list, and once ready it
-  replaces today's web app at /mallard/. Until then it is the hidden folder `xmallard` (Lyrion lists no skin starting "x").
+  store of its own). It is Mallard: inside the Mallard plugin, the skin folder `mallard`, named "Mallard" in Lyrion's skin
+  list, at /mallard/ (STEP 5: it replaced the web app there, which moved to /mallard-app/ — WebApp.pm, webapp.t).
+  Upstream counts "/material/" by hand in places (Skin/Plugin.pm's svg `substr … 14`, its images regex): each is a patch.
+  Its name and icons are Mallard's (`tools/make-icons.py --skin` writes them into the overlay).
 - GENERATED, NEVER EDITED: `npm run skin:build` (tools/skin/build.js) fetches Material at tools/skin/pin.json's commit,
   renames it by tools/skin/names.js and minifies it with Material's own mkrel steps (python3, java) into
   lms-plugin/MallardHelper: Skin/ (Perl, `Plugins::MallardHelper::Skin::`), HTML/<dir>/, HTML/EN/plugins/MallardHelper/skin/,
@@ -662,7 +664,7 @@ tags, no automatic releases, no cluttered history.
   keys — read someone else's hash with `map { $h->{$_} } qw(…)`, never `@$h{qw(…)}`.
   STEP 6 (1.4.53, `WebApp.pm`): web/ IS public/ (a committed link; packed into the zip, lib/lmshelper.test.js holds it). Served at
   the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
-  index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
+  index.html, which are Lyrion's): the app is /mallard-app/ (/mallard/ is the skin), and the plugin's pages carry <meta name="mallard-home">, which
   any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
 - **Tags** (item 83; `lib/tags.js` = `Tags.pm`, `lib/tag-routes.js` = `ApiTags.pm`): an album's tags keyed by favourites'
   `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
