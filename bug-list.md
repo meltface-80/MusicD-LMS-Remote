@@ -2015,6 +2015,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Mallard. Random Album still takes a never-played album: it asks `any=1` (random-pick.js, core LibraryClient.pickUnheard).
      A real Lyrion: a fresh history answered none and the web page hid the row; an album whose Lyrion plays were a year old
      was listed, and none once played yesterday; `any=1` still picked one.
+313. **README and the website, checked against the code** (owner, 14 Dec: "Ensure Readme.md and the GitHub.io site are
+     accurate and factual in what they now say about this latest version, what it does, what it doesn't do and that it'll
+     not fully replace Material as a 1:1 frontend to Lyrion Music Server. Must be factual based on code"). Done (in dev):
+     README and docs/apps.html gain "What it doesn't do" — the skin is Material 6.5.2 copied (tools/skin/pin.json), its own
+     settings and storage, other plugins' Material add-ons only while Material is installed (FromMaterial.pm), none of
+     Mallard's own screens; the apps have no alarms or sleep timer, a fixed player-settings list, no track-by-track
+     playlist editing, services only through Apps, parameterised Dynamic Playlists left to Lyrion. Corrected: four places
+     (not three), the skin no longer "every screen and setting Material has", This phone's handover (Handover.kt, items
+     306/308) and volume (PhoneLevel.pm, item 266; no longer "fixed at 100%"), Windows without the Opus headroom
+     (Opus.pm canRaise), Not played (item 312), favourites and bookmarks both ways, the Smart Picks plugin, Listen Later
+     built in, Audio Time-Machine, Lyrion's mixes, the Focus facets (Views.pm), tags on artists and tracks, "five
+     themes", the /mallard vs /mallard-app addresses, and what is off by default.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

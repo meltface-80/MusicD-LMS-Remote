@@ -25,11 +25,13 @@
     <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and plays it. Mallard is one of its
         plugins: Lyrion installs it, runs it and offers its updates.</li>
     <li><b>The plugin</b> builds its own index of the library from Lyrion's database, rebuilt when a scan finishes, and adds
-        what Lyrion doesn't keep: play history, favourites, tags, bookmarks, Dynamic Playlists, album edits, merges, rescued covers, labels and Smart Picks.
+        what Lyrion doesn't keep: its own play history (read together with Lyrion's play counts), tags, bookmarks, Dynamic Playlists, album edits, merges, rescued covers, labels and Smart Picks. Favourites are kept in step with Lyrion's own Favorites, and tags and bookmarks are also shown to Lyrion as library views.
         They live in Lyrion's preferences folder (<code>plugin/mallard.db</code>, with the covers and backups beside it) —
-        never in your music files — and back up from Settings → System. It serves the apps' API, the web app, the Shelf and
-        the wall display on Lyrion's own port.</li>
-    <li><b>The web app, the wall display and the Android app</b> are its screens. Play, queue and the transport go to
+        never in your music files — and back up from Settings → System. It serves the apps' API, the Mallard skin, the web
+        app, the Shelf and the wall display on Lyrion's own port.</li>
+    <li><b>The Mallard skin</b> (<code>/mallard</code>) is a copy of Material 6.5.2 inside the plugin, renamed and
+        restyled; it talks to Lyrion as Material does and doesn't have Mallard's own screens.</li>
+    <li><b>The web app</b> (<code>/mallard-app</code>), <b>the wall display</b> and <b>the Android app</b> are Mallard's own screens. Play, queue and the transport go to
         whichever Lyrion player you choose.</li>
     <li><b>This phone</b>: each phone is one of Lyrion's players, run by the plugin, so Lyrion's queue and every remote see
         it. The music itself comes from the plugin: it fetches each track — your file, or a Qobuz or TIDAL track through

@@ -5,6 +5,11 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+- Changed - Test builds now lead to plugin v1.6.73 and Mallard app v0.7.12.
+- Changed - README and the website say what Mallard does and doesn't, from the code: it doesn't replace Material one for one.
+
 ## v1.6.72
 
 Mallard plugin **v1.6.72**
@@ -15,7 +20,7 @@ Update the plugin from Settings → System (or Lyrion's plugin list), and the ap
 
 ### What's new
 
-- **The Mallard skin.** Choose "Mallard" in Lyrion's skin list (Settings → Interface), or open /mallard: Material's functions in Mallard's look (its dark theme, the light Brass theme, Mallard's type, Home's greeting), beside your own Material, never touching it, and showing what other plugins add to Material. The previous Mallard web page is at /mallard-app.
+- **The Mallard skin.** Choose "Mallard" in Lyrion's skin list (Settings → Interface), or open /mallard: Material's functions in Mallard's look (its dark theme, the light Brass theme, Mallard's type, Home's greeting), beside your own Material, never touching it, and showing what other plugins add to Material while Material is installed. The previous Mallard web page is at /mallard-app.
 - **Works both ways with Lyrion.** Favourites, bookmarks (Lyrion's library views) and, with the Smart Picks plugin, Smart Picks are one set across Mallard, Material and Lyrion; Focus can start from any of Lyrion's library views.
 - **Lyrion's own mixes.** The Dynamic Playlists screen starts Random Mix and the Dynamic Playlists plugin's lists on the room, with Stop.
 - **Audio Time-Machine on Home.** With the Audio Time-Machine plugin in Lyrion, a Home row of its ways to play (On This Day, Time-Travel Drift, its era stations, a random chart) starts one with a tap.
