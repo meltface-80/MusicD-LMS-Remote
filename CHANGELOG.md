@@ -9,6 +9,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 - Changed - Test builds now lead to plugin v1.6.73 and Mallard app v0.7.12.
 - Changed - README and the website say what Mallard does and doesn't, from the code: it doesn't replace Material one for one.
+- Fixed - Split Screen Mode's Queue could stay empty (often on a computer), and didn't follow another room chosen.
 
 ## v1.6.72
 
