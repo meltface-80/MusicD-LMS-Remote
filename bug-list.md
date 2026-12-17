@@ -2027,6 +2027,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (Opus.pm canRaise), Not played (item 312), favourites and bookmarks both ways, the Smart Picks plugin, Listen Later
      built in, Audio Time-Machine, Lyrion's mixes, the Focus facets (Views.pm), tags on artists and tracks, "five
      themes", the /mallard vs /mallard-app addresses, and what is off by default.
+314. **Split Screen: the Queue is empty in Firefox on Windows 11** (owner, 17 Dec: "the latest firefox browser on a Windows 11
+     machine won't display the Queue in split screen mode"; a Samsung TV, Chrome and Safari on an iPad and an Android tablet
+     showed it). Not Firefox: Chromium at a desktop size did the same. split-screen.js pinned Now playing on the right at the
+     page's first look, before the rooms had loaded, so it was pinned with no room; its Queue asked for nothing (app.js
+     loadQueue needs the room) and it was never pinned again while open. It also kept the first room after another was
+     chosen. Done (in dev): pin() pins again whenever the room shown differs from the one it was pinned for (every 3 s, on the
+     modal's change, at once on a room chosen), keeping the Queue tab open. Fake-Lyrion e2e at 1600 × 900: before, the Queue
+     asked nothing and stayed empty; after, its 5 tracks, and choosing another room showed that room's 2, still on Queue.
 274. **Settings → Home Screen lists a removed plugin's rows; two "New Releases"** (owner, 6 Dec: "there are two new releases
      in the home screen settings. The 2nd down is orphaned … I removed the listenbrainz fresh releases plugin and the
      ListenBrainz for you remains in the list also"). The second New Releases was no orphan: it was ListenBrainz Fresh

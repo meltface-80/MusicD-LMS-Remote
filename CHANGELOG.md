@@ -5,10 +5,25 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.6.73
 
-- Changed - Test builds now lead to plugin v1.6.73 and Mallard app v0.7.12.
-- Changed - README and the website say what Mallard does and doesn't, from the code: it doesn't replace Material one for one.
+Mallard plugin **v1.6.73**
+
+Mallard app **v0.7.12**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **What Mallard doesn't do.** The README and the website say what Mallard does and doesn't do, checked against the code — including that it doesn't replace Material one for one.
+
+### What's fixed
+
+- In Split Screen Mode, the Queue on the right could stay empty (most often in a computer's browser, Firefox especially), and didn't follow another room chosen.
+
+## Mallard v0.7.12
+
+- Changed - No changes to the app itself; released alongside plugin v1.6.73.
 
 ## v1.6.72
 
