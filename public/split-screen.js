@@ -106,17 +106,28 @@
   }
 
   const opening = w.__openAlbum;
+  // The room Now playing was pinned for: pinned before the rooms are known (the page's first look), it has none, and
+  // its Queue asks for nothing until it is pinned again for the room the page shows (also after another is chosen)
+  let pinnedZone = "";
   function pin() {
     if (!root.classList.contains("split") || !modal || !opening) return;
-    if (!modal.classList.contains("hidden") && modal.classList.contains("np-mode")) return;
-    const np = w.__getCurrentNp && w.__getCurrentNp();
     const zone = /** @type {HTMLSelectElement | null} */ (document.getElementById("zone-select"));
+    const room = zone ? zone.value : "";
+    const open = !modal.classList.contains("hidden") && modal.classList.contains("np-mode");
+    if (open && (pinnedZone === room || !room)) return;
+    const queue = open && modal.classList.contains("tab-queue");
+    const np = w.__getCurrentNp && w.__getCurrentNp();
+    pinnedZone = room;
     opening(np ? { title: np.line3 || np.line1 || "", subtitle: np.line2 || "", image_key: np.image_key } : { title: "", subtitle: "" },
-      { source: "now-playing", zoneId: zone ? zone.value : undefined });
+      { source: "now-playing", zoneId: room || undefined });
+    const tab = queue && modal.querySelector('.modal-tab[data-tab="queue"]');
+    if (tab instanceof HTMLElement) tab.click();   // the Queue it was showing, now the room's
   }
   if (modal) new MutationObserver(() => { if (root.classList.contains("split")) setTimeout(pin, 0); })
     .observe(modal, { attributes: true, attributeFilter: ["class"] });
   setInterval(pin, 3000);   // the zone list and Now playing come after the first look
+  const zones = document.getElementById("zone-select");
+  if (zones) zones.addEventListener("change", () => setTimeout(pin, 0));
   // Pinned before anything was known to play, the cover was hidden (app.js openAlbum with no image_key) and the poll
   // only changes its src: show it once it has one
   const art = /** @type {HTMLImageElement | null} */ (document.getElementById("modal-img"));
